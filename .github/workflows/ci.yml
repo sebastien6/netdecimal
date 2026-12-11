@@ -25,6 +25,7 @@ jobs:
       - name: Set up
         run: |
           python -m venv .venv
+          .venv/bin/pip install --upgrade pip
           .venv/bin/pip install maturin pytest hypothesis ruff mypy
       - name: Rust tests, clippy, format
         run: |
@@ -59,7 +60,8 @@ jobs:
             curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal >/dev/null
             . ~/.cargo/env
             python3.11 -m venv .venv-al
+            .venv-al/bin/pip install -q --upgrade pip
             .venv-al/bin/pip install -q maturin pytest hypothesis
-            .venv-al/bin/maturin develop --release
+            VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release
             .venv-al/bin/python -m pytest -q tests
           '
