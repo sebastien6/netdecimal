@@ -3,6 +3,10 @@ updates:
   - package-ecosystem: cargo
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # num-bigint appears in the signature of the doc(hidden) fit_big; a major bump needs a deliberate release.
+      - dependency-name: num-bigint
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }
