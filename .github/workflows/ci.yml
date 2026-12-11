@@ -15,7 +15,7 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -25,6 +25,7 @@ jobs:
       - name: Set up
         run: |
           python -m venv .venv
+          .venv/bin/pip install --upgrade pip
           .venv/bin/pip install maturin pytest hypothesis ruff mypy
       - name: Rust tests, clippy, format
         run: |
@@ -43,14 +44,14 @@ jobs:
   deny:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: EmbarkStudios/cargo-deny-action@v2
 
   amazonlinux:
     # Build and test inside Amazon Linux on arm64, the main target platform.
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Build the extension and run the tests in amazonlinux:2023
         run: |
           docker run --rm -v "$PWD":/w -w /w amazonlinux:2023 bash -c '
@@ -59,7 +60,8 @@ jobs:
             curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal >/dev/null
             . ~/.cargo/env
             python3.11 -m venv .venv-al
+            .venv-al/bin/pip install -q --upgrade pip
             .venv-al/bin/pip install -q maturin pytest hypothesis
-            .venv-al/bin/maturin develop --release
+            VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release
             .venv-al/bin/python -m pytest -q tests
           '
