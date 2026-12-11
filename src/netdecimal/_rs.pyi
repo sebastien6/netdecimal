@@ -78,3 +78,21 @@ def mean(values: Iterable[Operand]) -> NetDecimal:
 
 def dot(xs: Iterable[Operand], ys: Iterable[Operand]) -> NetDecimal:
     """Dot product of two sequences of the same length; ``ValueError`` when the lengths differ."""
+
+class Raw:
+    """JSON text already formatted; ``dumps`` inserts it as is (not validated)."""
+
+    text: str
+    def __init__(self, text: str) -> None: ...
+
+def dumps(tree: object, *, dates: str = "datetime") -> bytes:
+    """The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order); ``TypeError`` for an unknown type (counted)."""
+
+def loads(data: bytes | str, *, numbers: str = "decimal") -> object:
+    """Parse JSON; integers to ``int``, numbers with a fraction or exponent to ``NetDecimal`` (``numbers="float"``: ``float``)."""
+
+def unknown_type_count() -> int:
+    """Values ``dumps`` refused because of their type."""
+
+def reset_unknown_type_count() -> None:
+    """Reset ``unknown_type_count()``."""

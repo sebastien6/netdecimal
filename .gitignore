@@ -18,3 +18,14 @@ tools/live_oracle/out*/
 tools/live_oracle/oracle*/
 benchmarks/results/*.json
 .venv-al/
+tools/wire_oracle/obj/
+tools/wire_oracle/bin/
+
+# coverage reports
+coverage.xml
+.coverage
+rust-lcov.info
+sonar-coverage.xml
+/site/
+tools/docs/node_modules/
+.ash/ash_output/

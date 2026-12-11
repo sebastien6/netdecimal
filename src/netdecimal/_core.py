@@ -9,6 +9,7 @@ Floats are refused: build values from text or integers.
 from __future__ import annotations
 
 import enum
+import math
 import struct
 from collections.abc import Iterable
 from decimal import (
@@ -100,7 +101,7 @@ def _from_double_exact_parts(x: float) -> tuple[bool, int, int]:
     Raises:
         OverflowError: For ``nan``, the infinities and a magnitude of 2**96 or more.
     """
-    if x != x or x in (float("inf"), float("-inf")):
+    if not math.isfinite(x):
         raise OverflowError("Value was either too large or too small for a Decimal.")
     num, den = abs(x).as_integer_ratio()  # den is a power of two: the exact decimal has log2(den) decimals
     k = den.bit_length() - 1

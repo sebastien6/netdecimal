@@ -154,3 +154,12 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn fit_big_of_a_huge_scale_is_zero_without_allocating_it() {
+    let u = BigUint::from(u128::MAX) * BigUint::from(u128::MAX);
+    for s in [1_000, 100_000, u32::MAX] {
+        let d = nd::fit_big(true, &u, s, true).unwrap();
+        assert_eq!((d.mantissa(), d.scale(), d.is_negative()), (0, 28, false));
+    }
+}

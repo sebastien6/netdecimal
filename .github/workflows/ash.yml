@@ -1,0 +1,56 @@
+name: ASH
+# AWS Automated Security Helper (Apache-2.0, free): Semgrep, Bandit, Checkov, gitleaks, detect-secrets, Grype, Syft,
+# zizmor, actionlint and others in one scan. Results: Security → Code scanning, the job summary and a pull request comment.
+# Starts informational (fail-on-findings: false). Set it to true once the first findings are dealt with.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 3 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ash:
+    # Dependabot and fork pull requests get a read-only token, which the scan needs to write.
+    if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: awslabs/automated-security-helper/.github/workflows/run-ash-security-scan.yml@2a208bcf79af46ba76e0dc2c19545dd1a6d57190 # v3.8.1
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    with:
+      ash-version: v3.8.1
+      fail-on-findings: false
+      config: .ash/.ash.yaml
+      # Scanners this repository has no use for. Each install-* input is switched off too, or the tool is installed for nothing.
+      #   npm-audit needs package-lock.json; node/ uses pnpm, so it can only error here.
+      #   cdk-nag, cfn-guard, cfn-lint, cfn-nag: no CDK, no CloudFormation, no Guard rules.
+      #   opengrep: same rules and same findings as semgrep, which stays.
+      #   checkov: infrastructure as code (none here); its workflow checks are covered by zizmor and actionlint.
+      install-cfn-nag: false
+      install-cfn-guard: false
+      install-opengrep: false
+      ash-args: >-
+        --exclude-scanners npm-audit
+        --exclude-scanners cdk-nag
+        --exclude-scanners cfn-guard
+        --exclude-scanners cfn-lint
+        --exclude-scanners cfn-nag
+        --exclude-scanners opengrep
+        --exclude-scanners checkov
+      collect-sarif-report: false # uploaded by the next job, which also works on push and schedule
+      collect-junit-xml-report: false
+
+  sarif:
+    needs: ash
+    if: ${{ !cancelled() && needs.ash.outputs.artifact-id != '' }}
+    uses: awslabs/automated-security-helper/.github/workflows/upload-ash-sarif.yml@2a208bcf79af46ba76e0dc2c19545dd1a6d57190 # v3.8.1
+    permissions:
+      contents: read
+      security-events: write
+    with:
+      artifact-id: ${{ needs.ash.outputs.artifact-id }}

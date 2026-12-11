@@ -13,8 +13,9 @@ jobs:
   check-version:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: A release tag must point at a commit that is on main
         if: github.ref_type == 'tag'
@@ -27,7 +28,10 @@ jobs:
           v_rs=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           v_py=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
           v_init=$(grep -m1 '^__version__' src/netdecimal/__init__.py | cut -d'"' -f2)
-          echo "core=$v_core rs=$v_rs pyproject=$v_py __init__=$v_init"
+          v_node=$(grep -m1 '"version"' node/package.json | cut -d'"' -f4)
+          v_node_rs=$(grep -m1 '^version' node/Cargo.toml | cut -d'"' -f2)
+          echo "core=$v_core rs=$v_rs pyproject=$v_py __init__=$v_init node=$v_node node-crate=$v_node_rs"
+          [ "$v_node" = "$v_py" ] && [ "$v_node_rs" = "$v_py" ]
           [ "$v_core" = "$v_rs" ] && [ "$v_rs" = "$v_py" ] && [ "$v_py" = "$v_init" ]
           if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$v_py" ]; fi
 
@@ -41,17 +45,17 @@ jobs:
           - { os: ubuntu-24.04-arm, target: aarch64, manylinux: "2_17" }
           - { os: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
           - { os: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2 }
-          - { os: macos-latest, target: aarch64, manylinux: auto }
-          - { os: macos-15-intel, target: x86_64, manylinux: auto }
           - { os: windows-latest, target: x64, manylinux: auto }
           - { os: windows-11-arm, target: aarch64, manylinux: auto }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
@@ -60,9 +64,9 @@ jobs:
         if: matrix.manylinux != 'musllinux_1_2'
         shell: bash
         run: |
-          python -m pip install netdecimal --no-index --find-links dist
-          python -c "import netdecimal; assert netdecimal.BACKEND == 'rust'; assert str(netdecimal.NetDecimal('1.50') * 2) == '3.00'"
-      - uses: actions/upload-artifact@v4
+          python -m zipfile -e dist/*.whl smoke # a wheel is a zip: nothing to resolve or install
+          PYTHONPATH=smoke python -c "import netdecimal; assert netdecimal.BACKEND == 'rust'; assert str(netdecimal.NetDecimal('1.50') * 2) == '3.00'"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux }}
           path: dist
@@ -71,12 +75,14 @@ jobs:
     needs: check-version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: PyO3/maturin-action@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           command: sdist
           args: --out dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sdist
           path: dist
@@ -86,19 +92,26 @@ jobs:
     needs: wheels
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: wheels-ubuntu-24.04-arm-aarch64-2_17
           path: dist
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - name: Install the wheel and run the tests in amazonlinux:2023
         run: |
-          docker run --rm -v "$PWD":/w -w /w amazonlinux:2023 bash -c '
+          docker run --rm -v "$PWD":/w -v "$(command -v uv)":/usr/local/bin/uv:ro -w /w amazonlinux:2023 bash -c '
             set -e
-            dnf install -y python3.11 python3.11-pip >/dev/null
-            python3.11 -m pip install -q dist/*.whl pytest hypothesis
-            python3.11 -c "import netdecimal; print(netdecimal.BACKEND); assert netdecimal.BACKEND == \"rust\""
-            python3.11 -m pytest -q tests
+            dnf install -y python3.11 >/dev/null
+            export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
+            uv sync --locked --only-group test --no-build
+            uv pip install --python .venv-al/bin/python --no-deps dist/*.whl
+            .venv-al/bin/python -c "import netdecimal; print(netdecimal.BACKEND); assert netdecimal.BACKEND == \"rust\""
+            .venv-al/bin/python -m pytest -q tests
           '
 
   publish-pypi:
@@ -109,21 +122,218 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
+          # Only the Python files: the run also holds the Node binaries, which PyPI rejects.
+          pattern: "{wheels-*,sdist}"
           merge-multiple: true
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true # so that a release can be run again
+
+  test-crate:
+    # Compiles and tests the crate as crates.io will receive it, with no publishing permission.
+    needs: check-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - run: cargo test --locked -p netdecimal-core
+      - run: cargo publish --locked --dry-run -p netdecimal-core
 
   publish-crate:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check-version, wheels]
+    needs: [check-version, wheels, test-crate]
     runs-on: ubuntu-latest
     environment: crates
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing (OpenID Connect), no stored token
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test -p netdecimal-core
-      - run: cargo publish -p netdecimal-core
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Is this version already on crates.io?
+        id: released
+        run: |
+          v=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -A netdecimal-release "https://crates.io/api/v1/crates/netdecimal-core/$v")
+          echo "netdecimal-core $v: HTTP $code"
+          if [ "$code" = 200 ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        if: steps.released.outputs.yes != 'true'
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+        if: steps.released.outputs.yes != 'true'
+        id: auth
+      - run: cargo publish --locked --no-verify -p netdecimal-core # verified by test-crate, without the token
+        if: steps.released.outputs.yes != 'true'
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  node-binaries:
+    needs: check-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, file: linux-x64-gnu, zig: ".2.17" }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, file: linux-arm64-gnu, zig: ".2.17" }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, file: linux-x64-musl, zig: "" }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, file: linux-arm64-musl, zig: "" }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, file: win32-x64-msvc }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, file: win32-arm64-msvc }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: node
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Build (Linux, with zig so that old glibc and musl work)
+        if: runner.os == 'Linux'
+        env:
+          RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
+        run: |
+          uv sync --locked --only-group zig --no-build
+          PATH="$PWD/.venv/bin:$PATH" cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
+          cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        env:
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/src"
+        run: |
+          cargo build --locked --release --target "${{ matrix.target }}"
+          cp "target/${{ matrix.target }}/release/netdecimal_node.dll" "netdecimal.${{ matrix.file }}.node"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: node-${{ matrix.file }}
+          path: node/*.node
+          if-no-files-found: error
+
+  node-packages:
+    # Installs, builds and tests with no publishing permission, and packs what publish-npm uploads.
+    needs: node-binaries
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: node/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false # release job: never restore a cache into what gets published
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: node/artifacts
+          pattern: node-*
+          merge-multiple: true
+      - name: Build, test and pack the platform packages and the main package
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm test
+          pnpm napi create-npm-dirs
+          pnpm napi artifacts --output-dir artifacts
+          pnpm napi prepublish -t npm --no-gh-release --skip-optional-publish
+          mkdir -p tarballs/platform tarballs/main
+          for dir in npm/*/; do npm pack "./$dir" --ignore-scripts --pack-destination tarballs/platform; done
+          npm pack --ignore-scripts --pack-destination tarballs/main
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-tarballs
+          path: node/tarballs
+          if-no-files-found: error
+
+  publish-npm:
+    # Off until the npm package and its trusted publisher exist: then set the repository variable NPM_PUBLISH to "true".
+    # No checkout and no dependencies: nothing here can run code while the publishing token exists.
+    if: startsWith(github.ref, 'refs/tags/v') && vars.NPM_PUBLISH == 'true'
+    needs: [check-version, node-packages]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write # npm trusted publishing (OpenID Connect), no stored token
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false # release job: never restore a cache into what gets published
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: npm-tarballs
+          path: tarballs
+      - name: Publish the platform packages, then the main package
+        run: |
+          for file in tarballs/platform/*.tgz tarballs/main/*.tgz; do
+            spec=$(tar -xOzf "$file" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name}@${p.version}`')
+            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then echo "$spec is already published"; continue; fi
+            npm publish "./$file" --access public --ignore-scripts
+          done
+
+  github-release:
+    # A GitHub Release for the tag, with the wheels, the sdist and the npm tarballs attached and signed.
+    # Signed with Sigstore (keyless, from this workflow's identity); the bundle is attached as <tag>.sigstore.json and every
+    # file is verified against it before the job ends. Verify later: gh attestation verify <file> --repo sebastien6/netdecimal
+    # Runs only after the registries took the release; the npm job may be switched off (NPM_PUBLISH), so "skipped" is fine.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.publish-pypi.result == 'success' && needs.publish-crate.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.publish-npm.result) }}
+    needs: [publish-pypi, publish-crate, publish-npm, node-packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its files
+      id-token: write # Sigstore signing certificate
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: release
+          # Python files only (the run also holds the Node binaries) and the npm tarballs.
+          pattern: "{wheels-*,sdist,npm-tarballs}"
+          merge-multiple: true
+      - name: List the files to release
+        run: |
+          mkdir -p assets
+          find release \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.tgz' \) -exec cp {} assets/ \;
+          ls -l assets
+          test "$(ls assets | wc -l)" -gt 0
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        id: attest
+        with:
+          subject-path: assets/*
+      - name: Verify every signature, then create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          for file in assets/*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
+          cp "$BUNDLE" "assets/$TAG.sigstore.json"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" assets/* --verify-tag --generate-notes --title "$TAG" --repo "$GITHUB_REPOSITORY"
+          fi

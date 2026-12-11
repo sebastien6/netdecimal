@@ -1,15 +1,29 @@
 # netdecimal
 
-The arithmetic of .NET `System.Decimal` for Python, with no .NET needed. A compiled (Rust) backend is used when a wheel exists for your platform; everywhere else the pure-Python reference runs, with the same results.
+[![ci](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml)
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=sebastien6_netdecimal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sebastien6_netdecimal)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sebastien6/netdecimal/badge)](https://scorecard.dev/viewer/?uri=github.com/sebastien6/netdecimal)
+[![release](https://github.com/sebastien6/netdecimal/actions/workflows/release.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/release.yml)
+[![PyPI](https://img.shields.io/pypi/v/netdecimal)](https://pypi.org/project/netdecimal/)
+[![npm](https://img.shields.io/npm/v/netdecimal)](https://www.npmjs.com/package/netdecimal)
+[![crates.io](https://img.shields.io/crates/v/netdecimal-core)](https://crates.io/crates/netdecimal-core)
+[![docs.rs](https://img.shields.io/docsrs/netdecimal-core)](https://docs.rs/netdecimal-core)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/sebastien6/netdecimal/blob/main/LICENSE)
+
+The arithmetic of .NET `System.Decimal` for Python and for TypeScript / Node, with no .NET needed. In Python, a compiled (Rust) backend is used when a wheel exists for your platform; everywhere else the pure-Python reference runs, with the same results.
 
 ```bash
 pip install netdecimal          # Python 3.11 or later
+npm install netdecimal          # Node 22.12 or later (TypeScript or JavaScript)
 cargo add netdecimal-core       # the same arithmetic as a Rust crate, no Python
 ```
 
-Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), macOS arm64 and x86_64, Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
+Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
 
-This repository holds both: `core/` is the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core), `rust/` is the PyO3 binding, `src/` is the Python package.
+**API documentation:** [Python](https://sebastien6.github.io/netdecimal/python/netdecimal.html) · [TypeScript / Node](https://sebastien6.github.io/netdecimal/typescript/index.html) · [Rust](https://docs.rs/netdecimal-core)
+
+This repository holds: `core/`, the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core); `rust/`, the PyO3 binding; `src/`, the Python package; `node/`, the TypeScript package.
 
 A .NET decimal is a 96-bit integer with a scale from 0 to 28. Python's `decimal.Decimal` has neither limit and rounds to significant digits, so migrated code gets different last digits, scales and overflow behaviour. `NetDecimal` computes exactly with `decimal` and fits every result to the .NET rules: scale capped at 28, 96-bit range (`OverflowError`), half-to-even rounding of a result that does not fit, scale of the operands kept (`1.50 * 2 == 3.00`), trailing zeros of a quotient stripped.
 
@@ -36,6 +50,16 @@ NetDecimal(0.1)                             # TypeError, as before
 ```
 In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The .NET 10 behaviour was checked on .NET 11 only.
 
+## TypeScript / Node
+The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
+
+## How close to .NET
+![Share of answers identical to .NET 8](https://raw.githubusercontent.com/sebastien6/netdecimal/main/benchmarks/results/parity.png)
+
+Real .NET 8, the Python package and the Node package on the same random inputs (`tools/parity`): 5,000,000 arithmetic operations
+(56 differ, all `%` of extreme operands where .NET 8 itself is not exact), 5,000,000 `(decimal)double` casts and 1,000,000 JSON
+documents (no difference).
+
 ## How it was checked
 `from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. 200,000 recorded answers per mode are replayed by `tests/test_from_double.py` (no .NET needed).
 
@@ -44,3 +68,22 @@ In the exact mode the scale is the number of decimals the double really has, cap
 Known differences (same value, other scale): the scale .NET gives to a zero result (`0` or `0.0` depending on the size of the operands) and the scale of a few quotients.
 
 Apache License 2.0 (see `LICENSE` and `NOTICE`). Contributions: see `CONTRIBUTING.md`; releases: see `CHANGELOG.md`.
+
+
+## JSON, as .NET writes it (`netdecimal.wire`)
+
+`netdecimal.wire` needs the compiled backend (wheels for Linux x86_64/aarch64 and Windows); on a platform without a wheel `import netdecimal.wire` raises `ImportError`, while the rest of the package still works in pure Python.
+
+```python
+from netdecimal import NetDecimal
+from netdecimal.wire import dumps, loads, Raw
+
+dumps({"price": NetDecimal("1.50"), "ratio": 1e-5, "n": 2**70})  # b'{"price":1.50,"ratio":1E-05,"n":1180591620717411303424}'
+loads(b'{"price":1.50}')                                         # {'price': NetDecimal('1.50')}  (scale kept, never a float)
+```
+
+- **Encoding** follows Newtonsoft.Json defaults: compact, UTF-8, keys in insertion order; `NetDecimal` as its exact text, with `.0` added to a whole number as .NET writes a `decimal` (`1.50`, `100.0`); `float` with the shortest round-trip digits and the `E` exponent form (`1E-05`, `1E+22`, fixed notation below 1E+17, `-0.0`, `"NaN"`); `datetime` as ISO 8601 (fraction without trailing zeros, `Z` or `+HH:MM`; a `date` is written as midnight, or `YYYY-MM-DD` with `dates="date"`); strings escaped as `StringEscapeHandling.Default` (also U+0085, U+2028, U+2029; `<`, `>`, `&`, `'` untouched); integers of any size; `Raw(text)` inserted as is. A lone surrogate is written as U+FFFD, as .NET does in UTF-8.
+- **Fail closed**: any other type (`decimal.Decimal`, `set`, `bytes`, a non-str key) raises `TypeError` and increments `unknown_type_count()`.
+- **Decoding**: integers to `int` (any size), every number with a fraction or an exponent to `NetDecimal` from the exact text (`numbers="float"` for `float`), `NaN`/`Infinity` refused, a repeated key keeps the last value, a number beyond 96 bits raises `OverflowError`.
+- **`shadow(old_bytes, tree)`** encodes with `dumps`, compares with the bytes of the encoder you are replacing, counts and logs a difference (`shadow_mismatch_count()`).
+- Speed: about 5x the time of plain `orjson.dumps` on a 2 MB answer (4.5 ms against 0.9 ms; orjson cannot write exact decimals), `loads` about 2.8x that of `orjson.loads` (9 ms against 3 ms) while keeping decimals exact (`benchmarks/bench_wire.py`).

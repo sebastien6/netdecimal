@@ -22,7 +22,7 @@ def run(op: str, a: str, b: str, dp: str, mode: str) -> str:
         r = {"add": lambda: x + y, "sub": lambda: x - y, "mul": lambda: x * y, "div": lambda: x / y, "rem": lambda: x % y,
              "round": lambda: x.round(int(dp), MidpointRounding.AWAY_FROM_ZERO if mode == "away" else MidpointRounding.TO_EVEN),
              "trunc": x.truncate, "floor": x.floor, "ceil": x.ceiling}[op]
-        return str(r() if op not in ("trunc", "floor", "ceil") else r())
+        return str(r())
     except OverflowError:
         return "ERR:overflow"
     except ZeroDivisionError:
