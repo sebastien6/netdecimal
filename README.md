@@ -1,5 +1,12 @@
 # netdecimal
 
+[![ci](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml)
+[![PyPI](https://img.shields.io/pypi/v/netdecimal)](https://pypi.org/project/netdecimal/)
+[![crates.io](https://img.shields.io/crates/v/netdecimal-core)](https://crates.io/crates/netdecimal-core)
+[![docs.rs](https://img.shields.io/docsrs/netdecimal-core)](https://docs.rs/netdecimal-core)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 The arithmetic of .NET `System.Decimal` for Python, with no .NET needed. A compiled (Rust) backend is used when a wheel exists for your platform; everywhere else the pure-Python reference runs, with the same results.
 
 ```bash
