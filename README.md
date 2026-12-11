@@ -7,7 +7,7 @@ pip install netdecimal          # Python 3.11 or later
 cargo add netdecimal-core       # the same arithmetic as a Rust crate, no Python
 ```
 
-Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), macOS arm64 and x86_64, Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
+Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
 
 This repository holds both: `core/` is the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core), `rust/` is the PyO3 binding, `src/` is the Python package.
 

@@ -41,8 +41,6 @@ jobs:
           - { os: ubuntu-24.04-arm, target: aarch64, manylinux: "2_17" }
           - { os: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
           - { os: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2 }
-          - { os: macos-latest, target: aarch64, manylinux: auto }
-          - { os: macos-15-intel, target: x86_64, manylinux: auto }
           - { os: windows-latest, target: x64, manylinux: auto }
           - { os: windows-11-arm, target: aarch64, manylinux: auto }
     runs-on: ${{ matrix.os }}
