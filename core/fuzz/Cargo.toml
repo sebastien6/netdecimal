@@ -1,0 +1,46 @@
+[package]
+name = "netdecimal-core-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+netdecimal-core = { path = ".." }
+num-bigint = "0.4"
+
+[workspace]
+
+[[bin]]
+name = "fuzz_parse"
+path = "fuzz_targets/fuzz_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_ops"
+path = "fuzz_targets/fuzz_ops.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_fit"
+path = "fuzz_targets/fuzz_fit.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_from_f64"
+path = "fuzz_targets/fuzz_from_f64.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_from_f64_exact"
+path = "fuzz_targets/fuzz_from_f64_exact.rs"
+test = false
+doc = false

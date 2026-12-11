@@ -1,0 +1,419 @@
+"""NetDecimal: System.Decimal semantics on top of ``decimal.Decimal``.
+
+A .NET decimal is a 96-bit integer with a scale from 0 to 28. Python's ``Decimal`` has no such limits and rounds to a number of
+significant digits, so every result is computed exactly and then fitted to the .NET representation: the scale is capped at 28, the
+integer must fit in 96 bits (overflow raises ``OverflowError``) and a result that needs rounding is rounded half to even.
+Floats are refused: build values from text or integers.
+"""
+
+from __future__ import annotations
+
+import enum
+import struct
+from collections.abc import Iterable
+from decimal import (
+    ROUND_CEILING,
+    ROUND_DOWN,
+    ROUND_FLOOR,
+    ROUND_HALF_EVEN,
+    ROUND_HALF_UP,
+    Decimal,
+    InvalidOperation,
+    localcontext,
+)
+from typing import Union
+
+_LIMIT = 2**96
+_PREC = 200
+_ONE = Decimal(1)
+
+Operand = Union["NetDecimal", Decimal, int, str]
+
+
+class MidpointRounding(enum.Enum):
+    """The two modes of ``Math.Round`` that matter: ToEven (default in .NET) and AwayFromZero."""
+
+    TO_EVEN = "even"
+    AWAY_FROM_ZERO = "away"
+
+
+def _scale(d: Decimal) -> int:
+    return max(-d.as_tuple().exponent, 0)  # type: ignore[operator]
+
+
+def _unscaled(d: Decimal) -> int:
+    return int("".join(map(str, d.as_tuple().digits)) or "0")
+
+
+def _fit(d: Decimal) -> Decimal:
+    """Fit an exact value to the .NET representation (96-bit integer, scale 0 to 28)."""
+    with localcontext() as ctx:
+        ctx.prec = _PREC
+        scale = -d.as_tuple().exponent  # type: ignore[operator]
+        if scale < 0:
+            d = d.quantize(_ONE)
+            scale = 0
+        if d == 0:
+            return Decimal(0).scaleb(-min(scale, 28)) if scale else Decimal(0)
+        target = min(scale, 28)
+        while True:
+            q = d.quantize(_ONE.scaleb(-target), rounding=ROUND_HALF_EVEN) if target < scale else d
+            if _unscaled(q) < _LIMIT:
+                return q
+            if target == 0:
+                raise OverflowError("Value was either too large or too small for a Decimal.")
+            target -= 1
+
+
+def _to_decimal(value: Operand) -> Decimal:
+    if isinstance(value, NetDecimal):
+        return value._d
+    if isinstance(value, (bool, float)):
+        raise TypeError("build a NetDecimal from text or an integer, never from a float")
+    if isinstance(value, int):
+        return _fit(Decimal(value))
+    if isinstance(value, (str, Decimal)):
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            try:
+                d = Decimal(value.strip() if isinstance(value, str) else value)
+            except InvalidOperation as exc:
+                raise ValueError(f"not a valid decimal: {value!r}") from exc
+            if not d.is_finite():
+                raise ValueError(f"not a finite decimal: {value!r}")
+            return _fit(d)
+    raise TypeError(f"cannot build a NetDecimal from {type(value).__name__}")
+
+
+_DOUBLE_POWERS_10 = tuple(float(f"1e{i}") for i in range(29))  # the double nearest to each power of ten, as the literals of .NET
+
+
+def _from_double_exact_parts(x: float) -> tuple[bool, int, int]:
+    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET 10 and later (the exact value, rounded to fit).
+
+    Args:
+        x: The float.
+
+    Returns:
+        ``(negative, magnitude, scale)``; ``(False, 0, 0)`` for zero.
+
+    Raises:
+        OverflowError: For ``nan``, the infinities and a magnitude of 2**96 or more.
+    """
+    if x != x or x in (float("inf"), float("-inf")):
+        raise OverflowError("Value was either too large or too small for a Decimal.")
+    num, den = abs(x).as_integer_ratio()  # den is a power of two: the exact decimal has log2(den) decimals
+    k = den.bit_length() - 1
+    n = num * 5**k  # the exact value is n / 10**k
+    limit = 1 << 96
+    scale = min(k, 28)
+    while True:
+        drop = k - scale
+        q, r = divmod(n, 10**drop)
+        twice = 2 * r
+        if twice > 10**drop or (twice == 10**drop and q & 1):
+            q += 1
+        if q < limit:
+            break
+        if scale == 0:
+            raise OverflowError("Value was either too large or too small for a Decimal.")
+        scale -= 1
+    if q == 0:
+        return (False, 0, 0)
+    return (x < 0, q, scale)
+
+
+def _from_double_parts(x: float) -> tuple[bool, int, int]:
+    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET up to .NET 9 (``DecCalc.VarDecFromR8``).
+
+    Args:
+        x: The float.
+
+    Returns:
+        ``(negative, magnitude, scale)``; ``(False, 0, 0)`` for zero.
+
+    Raises:
+        OverflowError: For ``nan``, the infinities and a magnitude of 2**96 or more.
+    """
+    bits = struct.unpack("<Q", struct.pack("<d", x))[0]
+    exp = ((bits >> 52) & 0x7FF) - 1022
+    if exp < -94:
+        return (False, 0, 0)  # too small for one unit of 1e-28 (also 0, -0 and the subnormals)
+    if exp > 96:
+        raise OverflowError("Value was either too large or too small for a Decimal.")  # nan and the infinities too
+    neg = x < 0
+    dbl = abs(x)
+    power = 14 - ((exp * 19728) >> 16)  # between -14 and 43
+    if power >= 0:
+        power = min(power, 28)
+        dbl *= _DOUBLE_POWERS_10[power]
+    elif power != -1 or dbl >= 1e15:
+        dbl /= _DOUBLE_POWERS_10[-power]
+    else:
+        power = 0
+    if dbl < 1e14 and power < 28:
+        dbl *= 10.0
+        power += 1
+    mant = round(dbl)  # half to even, as Math.Round
+    if mant == 0:
+        return (False, 0, 0)
+    if power < 0:
+        return (neg, mant * 10 ** (-power), 0)
+    lmax = min(power, 14)
+    for digits, den in ((8, 100_000_000), (4, 10_000), (2, 100), (1, 10)):
+        if lmax >= digits and mant % den == 0:
+            mant //= den
+            power -= digits
+            lmax -= digits
+    return (neg, mant, power)
+
+
+class NetDecimal:
+    """An immutable decimal that behaves like .NET ``System.Decimal``."""
+
+    __slots__ = ("_d",)
+    _d: Decimal
+
+    def __init__(self, value: Operand = 0) -> None:
+        object.__setattr__(self, "_d", _to_decimal(value))
+
+    def __setattr__(self, name: str, value: object) -> None:  # immutable
+        raise AttributeError("NetDecimal is immutable")
+
+    @staticmethod
+    def from_double(value: float | int, *, dotnet: int = 9) -> NetDecimal:
+        """The ``(decimal)double`` cast of .NET up to .NET 9: the float rounded to 15 significant digits (half to even).
+
+        ``from_double(0.1)`` is ``0.1`` and ``from_double(1 / 3)`` is ``0.333333333333333``. A float of 15 digits or more before
+        the point gets zeros after them (``1234567890123456789.0`` gives ``1234567890123460000``); a magnitude below about
+        ``1e-28`` gives zero. This is the one sanctioned way to turn a float into a ``NetDecimal`` (the constructor and the
+        operators still refuse floats). An ``int`` is first converted to a float, as ``(decimal)(double)i`` does.
+
+        ``dotnet`` is the major version of the .NET runtime to imitate (9 by default, which also covers .NET Framework and
+        .NET Core). From 10 on the cast is exact, rounded half to even to 28 decimals and 96 bits: ``from_double(0.1,
+        dotnet=10)`` is ``0.1000000000000000055511151231``.
+
+        Args:
+            value: A float, or an int (converted to a float first). A bool is refused.
+            dotnet: Major version of the .NET runtime to imitate: below 10 the 15-digit cast, from 10 the exact one.
+
+        Returns:
+            The value, with the scale .NET gives it.
+
+        Raises:
+            TypeError: When ``value`` is not a float or an int, or ``dotnet`` is not an int.
+            ValueError: When ``dotnet`` is below 1.
+            OverflowError: For ``nan``, the infinities and a magnitude of 2**96 or more.
+        """
+        if isinstance(value, bool) or not isinstance(value, (float, int)):
+            raise TypeError(f"from_double needs a float or an int, not {type(value).__name__}")
+        if not isinstance(dotnet, int):
+            raise TypeError(f"dotnet must be an int, not {type(dotnet).__name__}")
+        if dotnet < 1:
+            raise ValueError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)")
+        try:
+            x = float(value)
+        except OverflowError:
+            raise OverflowError("Value was either too large or too small for a Decimal.") from None
+        neg, mant, scale = (_from_double_exact_parts if dotnet >= 10 else _from_double_parts)(x)
+        digits = tuple(int(c) for c in str(mant))
+        return NetDecimal(Decimal((1 if neg and mant else 0, digits, -scale)))
+
+    # -- information -------------------------------------------------------------------------------------------------------------
+    @property
+    def scale(self) -> int:
+        """Number of digits after the decimal point (0 to 28), as ``decimal.GetBits`` reports it."""
+        return _scale(self._d)
+
+    def to_decimal(self) -> Decimal:
+        """The value as a Python ``Decimal`` (the scale is kept)."""
+        return self._d
+
+    def __str__(self) -> str:
+        s = format(self._d, "f")
+        return s[1:] if s.startswith("-") and self._d == 0 else s  # .NET has no negative zero in its text
+
+    def __repr__(self) -> str:
+        return f"NetDecimal('{self}')"
+
+    def __hash__(self) -> int:
+        return hash(self._d)
+
+    def __bool__(self) -> bool:
+        return self._d != 0
+
+    # -- comparison (by value, scale ignored, as .NET) ---------------------------------------------------------------------------
+    def _cmp(self, other: object) -> Decimal | None:
+        try:
+            return _to_decimal(other)  # type: ignore[arg-type]
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+    def __eq__(self, other: object) -> bool:
+        o = self._cmp(other)
+        return NotImplemented if o is None else self._d == o
+
+    def __lt__(self, other: Operand) -> bool:
+        o = self._cmp(other)
+        return NotImplemented if o is None else self._d < o
+
+    def __le__(self, other: Operand) -> bool:
+        o = self._cmp(other)
+        return NotImplemented if o is None else self._d <= o
+
+    def __gt__(self, other: Operand) -> bool:
+        o = self._cmp(other)
+        return NotImplemented if o is None else self._d > o
+
+    def __ge__(self, other: Operand) -> bool:
+        o = self._cmp(other)
+        return NotImplemented if o is None else self._d >= o
+
+    # -- arithmetic --------------------------------------------------------------------------------------------------------------
+    @classmethod
+    def _of(cls, d: Decimal) -> NetDecimal:
+        n = object.__new__(cls)
+        object.__setattr__(n, "_d", d)
+        return n
+
+    def __neg__(self) -> NetDecimal:
+        return self._of(-self._d if self._d != 0 else self._d)
+
+    def __pos__(self) -> NetDecimal:
+        return self
+
+    def __abs__(self) -> NetDecimal:
+        return self._of(abs(self._d))
+
+    def __add__(self, other: Operand) -> NetDecimal:
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            return self._of(_fit(self._d + _to_decimal(other)))
+
+    def __radd__(self, other: Operand) -> NetDecimal:
+        return NetDecimal(other) + self
+
+    def __sub__(self, other: Operand) -> NetDecimal:
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            return self._of(_fit(self._d - _to_decimal(other)))
+
+    def __rsub__(self, other: Operand) -> NetDecimal:
+        return NetDecimal(other) - self
+
+    def __mul__(self, other: Operand) -> NetDecimal:
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            return self._of(_fit(self._d * _to_decimal(other)))
+
+    def __rmul__(self, other: Operand) -> NetDecimal:
+        return NetDecimal(other) * self
+
+    def __truediv__(self, other: Operand) -> NetDecimal:
+        b = _to_decimal(other)
+        if b == 0:
+            raise ZeroDivisionError("Attempted to divide by zero.")
+        a = self._d
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            exact = a / b
+            preferred = max(_scale(a) - _scale(b), 0) if exact * b == a else 0
+            q = _fit(exact)
+            # .NET strips the trailing zeros of a quotient, down to the preferred scale
+            while _scale(q) > preferred:
+                shorter = q.quantize(_ONE.scaleb(-(_scale(q) - 1)))
+                if shorter != q:
+                    break
+                q = shorter
+            return self._of(q)
+
+    def __rtruediv__(self, other: Operand) -> NetDecimal:
+        return NetDecimal(other) / self
+
+    def __mod__(self, other: Operand) -> NetDecimal:
+        b = _to_decimal(other)
+        if b == 0:
+            raise ZeroDivisionError("Attempted to divide by zero.")
+        if abs(self._d) < abs(b):
+            return self
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            return self._of(_fit(self._d % b))
+
+    def __rmod__(self, other: Operand) -> NetDecimal:
+        return NetDecimal(other) % self
+
+    # -- rounding (System.Math / System.Decimal) --------------------------------------------------------------------------------
+    def round(self, decimals: int = 0, mode: MidpointRounding = MidpointRounding.TO_EVEN) -> NetDecimal:
+        """``Math.Round(value, decimals, mode)``: decimals from 0 to 28; no digits are added when decimals >= scale."""
+        if not 0 <= decimals <= 28:
+            raise ValueError("decimals must be between 0 and 28")
+        if decimals >= self.scale:
+            return self
+        rounding = ROUND_HALF_EVEN if mode is MidpointRounding.TO_EVEN else ROUND_HALF_UP
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            return self._of(self._d.quantize(_ONE.scaleb(-decimals), rounding=rounding))
+
+    def _integral(self, rounding: str) -> NetDecimal:
+        with localcontext() as ctx:
+            ctx.prec = _PREC
+            return self._of(self._d.quantize(_ONE, rounding=rounding))
+
+    def truncate(self) -> NetDecimal:
+        """``Math.Truncate``."""
+        return self._integral(ROUND_DOWN)
+
+    def floor(self) -> NetDecimal:
+        """``Math.Floor``."""
+        return self._integral(ROUND_FLOOR)
+
+    def ceiling(self) -> NetDecimal:
+        """``Math.Ceiling``."""
+        return self._integral(ROUND_CEILING)
+
+
+MAX_VALUE = NetDecimal("79228162514264337593543950335")
+MIN_VALUE = NetDecimal("-79228162514264337593543950335")
+
+
+def total(values: Iterable[Operand]) -> NetDecimal:
+    """Sum a sequence left to right, fitting every partial sum as .NET does (``Enumerable.Sum``); an empty sequence gives 0."""
+    acc = NetDecimal(0)
+    for v in values:
+        acc = acc + v
+    return acc
+
+
+def mean(values: Iterable[Operand]) -> NetDecimal:
+    """Average of a sequence: the sum divided by the number of items (``Enumerable.Average``).
+
+    Raises:
+        ValueError: the sequence is empty.
+    """
+    acc, n = NetDecimal(0), 0
+    for v in values:
+        acc = acc + v
+        n += 1
+    if n == 0:
+        raise ValueError("sequence contains no elements")
+    return acc / n
+
+
+def dot(xs: Iterable[Operand], ys: Iterable[Operand]) -> NetDecimal:
+    """Dot product of two sequences: the products, each fitted, added left to right.
+
+    Raises:
+        ValueError: the sequences have different lengths.
+    """
+    acc = NetDecimal(0)
+    it_y = iter(ys)
+    for x in xs:
+        try:
+            y = next(it_y)
+        except StopIteration:
+            raise ValueError("sequences have different lengths") from None
+        acc = acc + NetDecimal(x) * y
+    if next(it_y, None) is not None:
+        raise ValueError("sequences have different lengths")
+    return acc

@@ -1,0 +1,80 @@
+"""Type stub of the compiled extension ``netdecimal._rs`` (Rust). Same API as :class:`netdecimal._core.NetDecimal`."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from decimal import Decimal
+from typing import Final, TypeAlias
+
+from ._core import MidpointRounding
+
+Operand: TypeAlias = "NetDecimal | Decimal | int | str"
+
+class NetDecimal:
+    """An immutable decimal with the arithmetic of .NET ``System.Decimal`` (96-bit magnitude, scale 0 to 28).
+
+    Build values from text, integers or ``decimal.Decimal``, never from floats (``TypeError``).
+    """
+
+    def __init__(self, value: Operand = 0) -> None:
+        """Create a value; ``OverflowError`` if it needs more than 96 bits, ``ValueError`` if the text is not a number."""
+    @staticmethod
+    def from_double(value: float | int, *, dotnet: int = 9) -> NetDecimal:
+        """The ``(decimal)double`` cast of .NET up to .NET 9: the float rounded to 15 significant digits (half to even).
+
+        Args:
+            value: A float, or an int (converted to a float first). A bool is refused.
+            dotnet: Major version of the .NET runtime to imitate: below 10 the 15-digit cast, from 10 the exact one.
+
+        Returns:
+            The value, with the scale .NET gives it.
+
+        Raises:
+            TypeError: When ``value`` is not a float or an int, or ``dotnet`` is not an int.
+            ValueError: When ``dotnet`` is below 1.
+            OverflowError: For ``nan``, the infinities and a magnitude of 2**96 or more.
+        """
+    @property
+    def scale(self) -> int:
+        """Number of digits after the decimal point (0 to 28)."""
+    def to_decimal(self) -> Decimal:
+        """Return the value as a ``decimal.Decimal`` (the scale is kept)."""
+    def __neg__(self) -> NetDecimal: ...
+    def __pos__(self) -> NetDecimal: ...
+    def __abs__(self) -> NetDecimal: ...
+    def __add__(self, other: Operand) -> NetDecimal: ...
+    def __radd__(self, other: Operand) -> NetDecimal: ...
+    def __sub__(self, other: Operand) -> NetDecimal: ...
+    def __rsub__(self, other: Operand) -> NetDecimal: ...
+    def __mul__(self, other: Operand) -> NetDecimal: ...
+    def __rmul__(self, other: Operand) -> NetDecimal: ...
+    def __truediv__(self, other: Operand) -> NetDecimal: ...
+    def __rtruediv__(self, other: Operand) -> NetDecimal: ...
+    def __mod__(self, other: Operand) -> NetDecimal: ...
+    def __rmod__(self, other: Operand) -> NetDecimal: ...
+    def __lt__(self, other: Operand) -> bool: ...
+    def __le__(self, other: Operand) -> bool: ...
+    def __gt__(self, other: Operand) -> bool: ...
+    def __ge__(self, other: Operand) -> bool: ...
+    def __bool__(self) -> bool: ...
+    def __hash__(self) -> int: ...
+    def round(self, decimals: int = 0, mode: MidpointRounding = ...) -> NetDecimal:
+        """``Math.Round(value, decimals, mode)``; decimals from 0 to 28."""
+    def truncate(self) -> NetDecimal:
+        """``Math.Truncate``: the integral part."""
+    def floor(self) -> NetDecimal:
+        """``Math.Floor``."""
+    def ceiling(self) -> NetDecimal:
+        """``Math.Ceiling``."""
+
+MAX_VALUE: Final[NetDecimal]
+MIN_VALUE: Final[NetDecimal]
+
+def total(values: Iterable[Operand]) -> NetDecimal:
+    """Sum a sequence left to right, fitting every partial sum as .NET does; an empty sequence gives 0."""
+
+def mean(values: Iterable[Operand]) -> NetDecimal:
+    """Average of a sequence (sum divided by the item count); ``ValueError`` when empty."""
+
+def dot(xs: Iterable[Operand], ys: Iterable[Operand]) -> NetDecimal:
+    """Dot product of two sequences of the same length; ``ValueError`` when the lengths differ."""

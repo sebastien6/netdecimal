@@ -1,0 +1,27 @@
+[workspace]
+members = ["core"]
+exclude = ["core/fuzz"]
+
+[package]
+name = "netdecimal-rs"
+version = "1.0.0"
+edition = "2021"
+authors = ["Sebastien Durand"]
+license = "Apache-2.0"
+repository = "https://github.com/sebastien6/netdecimal"
+publish = false
+
+[lib]
+name = "_rs"
+path = "rust/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py311"] }
+netdecimal-core = { path = "core", version = "1.0.0" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

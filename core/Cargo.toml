@@ -1,0 +1,25 @@
+[package]
+name = "netdecimal-core"
+version = "1.0.0"
+edition = "2021"
+authors = ["Sebastien Durand"]
+description = "The arithmetic of the .NET System.Decimal (96-bit integer, scale 0 to 28, .NET rounding) in safe Rust."
+license = "Apache-2.0"
+repository = "https://github.com/sebastien6/netdecimal"
+readme = "README.md"
+keywords = ["decimal", "dotnet", "fixed-point", "arithmetic", "money"]
+categories = ["mathematics", "algorithms"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE", "Cargo.toml"]
+
+[dependencies]
+num-bigint = "0.4"
+num-traits = "0.2"
+num-integer = "0.1"
+
+[dev-dependencies]
+criterion = "0.5"
+proptest = "1"
+
+[[bench]]
+name = "ops"
+harness = false

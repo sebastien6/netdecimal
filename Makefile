@@ -1,0 +1,51 @@
+# netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
+PY ?= .venv/bin/python
+FUZZ_DURATION ?= 30
+.PHONY: plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python fuzz deny wheels check-wheels clean help
+
+all: lint test test-miri ## lint + tests + miri
+build: ## develop build of the extension (release)
+	VIRTUAL_ENV=$(PWD)/.venv .venv/bin/maturin develop --release
+test: test-rust test-python ## all tests
+test-rust: ## Rust unit/property/thread tests, debug build (overflow checks on)
+	cargo test -p netdecimal-core
+test-python: build ## Python tests (vectors recorded from .NET, both backends)
+	$(PY) -m pytest -q
+test-miri: ## undefined behaviour and data races (nightly)
+	MIRIFLAGS="-Zmiri-disable-isolation" PROPTEST_CASES=30 cargo +nightly miri test -p netdecimal-core
+lint: ## clippy -D warnings, rustfmt, ruff, mypy --strict
+	cargo clippy --workspace --all-targets -- -D warnings
+	cargo fmt --all -- --check
+	$(PY) -m ruff check src
+	$(PY) -m mypy
+fmt:
+	cargo fmt --all
+	$(PY) -m ruff format src tests
+doc: ## rustdoc, warnings are errors
+	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+bench-rust: ## criterion benchmarks of the core
+	cargo bench -p netdecimal-core --bench ops
+bench-rust-save: ## save a baseline
+	cargo bench -p netdecimal-core --bench ops -- --save-baseline current
+bench-rust-compare: ## compare with the saved baseline
+	cargo bench -p netdecimal-core --bench ops -- --baseline current
+bench-python: build ## Python-level benchmark (pure Python vs Rust vs decimal)
+	$(PY) benchmarks/bench_python.py
+plot: build ## charts of the benchmarks into benchmarks/results/perf.png (run bench-rust first for the criterion data)
+	$(PY) benchmarks/plot.py
+fuzz: ## libFuzzer targets, FUZZ_DURATION seconds each (nightly + cargo-fuzz)
+	cd core && for t in fuzz_parse fuzz_ops fuzz_fit fuzz_from_f64 fuzz_from_f64_exact; do cargo +nightly fuzz run $$t -- -max_total_time=$(FUZZ_DURATION); done
+deny: ## licenses and advisories
+	cargo deny check
+wheels: ## release wheels without Rust sources and without local paths (macOS arm64, Linux aarch64, Linux x86_64)
+	rm -rf dist
+	RUSTFLAGS="--remap-path-prefix=$(HOME)=/build --remap-path-prefix=$(PWD)=/src" VIRTUAL_ENV=$(PWD)/.venv .venv/bin/maturin build --release -o dist
+	for t in aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do RUSTFLAGS="--remap-path-prefix=$(HOME)=/build --remap-path-prefix=$(PWD)=/src" VIRTUAL_ENV=$(PWD)/.venv .venv/bin/maturin build --release --target $$t --zig --manylinux 2_17 -o dist; done
+check-wheels: ## a delivered wheel must hold no Rust source and no local path
+	@for w in dist/*.whl; do echo $$w; unzip -l $$w | grep -E '\.(rs|toml)$$' && echo "  SOURCE FOUND" || echo "  no Rust source"; unzip -p $$w 'netdecimal/_rs*' | strings | grep -E "$(HOME)|/Users/" && echo "  LOCAL PATH FOUND" || echo "  no local path"; done
+
+# ─── Help ─────────────────────────────────────────────────────────────────────
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
