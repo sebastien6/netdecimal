@@ -41,6 +41,20 @@ jobs:
           .venv/bin/python -m ruff check src
           .venv/bin/python -m mypy
 
+  coverage:
+    # Line coverage of the Rust crate, shown in the job summary.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Coverage
+        run: |
+          cargo llvm-cov -p netdecimal-core --summary-only | tee cov.txt
+          { echo '### Rust coverage (netdecimal-core)'; echo '```'; cat cov.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
   deny:
     runs-on: ubuntu-latest
     steps:
