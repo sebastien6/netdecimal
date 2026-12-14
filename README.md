@@ -51,3 +51,22 @@ In the exact mode the scale is the number of decimals the double really has, cap
 Known differences (same value, other scale): the scale .NET gives to a zero result (`0` or `0.0` depending on the size of the operands) and the scale of a few quotients.
 
 Apache License 2.0 (see `LICENSE` and `NOTICE`). Contributions: see `CONTRIBUTING.md`; releases: see `CHANGELOG.md`.
+
+
+## JSON, as .NET writes it (`netdecimal.wire`)
+
+`netdecimal.wire` needs the compiled backend (wheels for Linux x86_64/aarch64 and Windows); on a platform without a wheel `import netdecimal.wire` raises `ImportError`, while the rest of the package still works in pure Python.
+
+```python
+from netdecimal import NetDecimal
+from netdecimal.wire import dumps, loads, Raw
+
+dumps({"price": NetDecimal("1.50"), "ratio": 1e-5, "n": 2**70})  # b'{"price":1.50,"ratio":1E-05,"n":1180591620717411303424}'
+loads(b'{"price":1.50}')                                         # {'price': NetDecimal('1.50')}  (scale kept, never a float)
+```
+
+- **Encoding** follows Newtonsoft.Json defaults: compact, UTF-8, keys in insertion order; `NetDecimal` as its exact text (`1.50`, `0.0`); `float` with the shortest round-trip digits and the `E` exponent form (`1E-05`, `1E+22`, `-0.0`, `"NaN"`); `datetime` as ISO 8601 (fraction without trailing zeros, `Z` or `+HH:MM`; a `date` is written as midnight, or `YYYY-MM-DD` with `dates="date"`); strings escaped as `StringEscapeHandling.Default` (also U+0085, U+2028, U+2029; `<`, `>`, `&`, `'` untouched); integers of any size; `Raw(text)` inserted as is. A lone surrogate is written as U+FFFD, as .NET does in UTF-8.
+- **Fail closed**: any other type (`decimal.Decimal`, `set`, `bytes`, a non-str key) raises `TypeError` and increments `unknown_type_count()`.
+- **Decoding**: integers to `int` (any size), every number with a fraction or an exponent to `NetDecimal` from the exact text (`numbers="float"` for `float`), `NaN`/`Infinity` refused, a repeated key keeps the last value, a number beyond 96 bits raises `OverflowError`.
+- **`shadow(old_bytes, tree)`** encodes with `dumps`, compares with the bytes of the encoder you are replacing, counts and logs a difference (`shadow_mismatch_count()`).
+- Speed: about 5x the time of plain `orjson.dumps` on a 2 MB answer (4.5 ms against 0.9 ms; orjson cannot write exact decimals), `loads` about 2.8x that of `orjson.loads` (9 ms against 3 ms) while keeping decimals exact (`benchmarks/bench_wire.py`).
