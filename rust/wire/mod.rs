@@ -1,4 +1,6 @@
 //! `netdecimal._rs` JSON functions: `dumps` writes what Newtonsoft.Json writes, `loads` reads numbers as exact decimals.
+#![forbid(unsafe_code)]
+
 mod dec;
 mod enc;
 mod fmt;

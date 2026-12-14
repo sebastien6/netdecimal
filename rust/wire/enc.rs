@@ -3,7 +3,6 @@ use super::fmt::{write_datetime, write_f64, write_str};
 use super::{Raw, UNKNOWN};
 use crate::NetDecimal;
 use pyo3::exceptions::{PyTypeError, PyValueError};
-use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::types::PyAnyMethods;
 use pyo3::types::{
@@ -19,12 +18,11 @@ const KEY_SLOTS: usize = 512;
 pub struct Enc {
     pub out: Vec<u8>,
     pub date_only: bool,
-    /// Escaped `"key":` text per key object (keys repeat from row to row). The key objects are alive for the whole call
-    /// (the tree holds them and no Python code that could drop them runs), so an address identifies one string.
+    /// Escaped `"key":` text per key object (keys repeat from row to row). Each cached key is kept alive in `held` for the
+    /// whole call, so an address identifies one string.
     keys: Vec<(usize, u32, u32)>,
     key_bytes: Vec<u8>,
-    /// Number of calls into arbitrary Python code (`utcoffset`, `str` of an int subclass, `encode`); a dict is re-checked only then.
-    calls: u32,
+    held: Vec<Py<PyAny>>,
 }
 
 fn unknown(o: &Bound<'_, PyAny>, what: &str) -> PyErr {
@@ -53,20 +51,10 @@ fn lossy(s: &Bound<'_, PyString>) -> PyResult<String> {
 
 impl Enc {
     fn string(&mut self, s: &Bound<'_, PyString>) -> PyResult<()> {
-        let mut n: ffi::Py_ssize_t = 0;
-        // SAFETY: `s` is a str; the buffer is its cached UTF-8 form, valid while `s` lives, and null for a lone surrogate.
-        let p = unsafe { ffi::PyUnicode_AsUTF8AndSize(s.as_ptr(), &mut n) };
-        if p.is_null() {
-            unsafe { ffi::PyErr_Clear() };
-            write_str(&mut self.out, &lossy(s)?);
-        } else {
-            let t = unsafe {
-                std::str::from_utf8_unchecked(std::slice::from_raw_parts(
-                    p.cast::<u8>(),
-                    n as usize,
-                ))
-            };
-            write_str(&mut self.out, t);
+        // `to_str` is the cached UTF-8 form; it fails only for a lone surrogate.
+        match s.to_str() {
+            Ok(t) => write_str(&mut self.out, t),
+            Err(_) => write_str(&mut self.out, &lossy(s)?),
         }
         Ok(())
     }
@@ -79,14 +67,12 @@ impl Enc {
             self.out
                 .extend_from_slice(itoa::Buffer::new().format(v).as_bytes());
         } else {
-            self.calls += 1;
             self.out.extend_from_slice(o.str()?.to_str()?.as_bytes());
         }
         Ok(())
     }
 
     fn datetime(&mut self, d: &Bound<'_, PyDateTime>) -> PyResult<()> {
-        self.calls += 1;
         let offset = d.call_method0("utcoffset")?;
         let off = if offset.is_none() {
             None
@@ -138,38 +124,20 @@ impl Enc {
             date_only,
             keys: vec![(0, 0, 0); KEY_SLOTS],
             key_bytes: Vec::new(),
-            calls: 0,
+            held: Vec::new(),
         }
     }
 
-    /// A list or tuple, by borrowed item (no reference counting); a list that changes size during the call is an error.
-    fn seq(&mut self, o: &Bound<'_, PyAny>, depth: usize, is_list: bool) -> PyResult<()> {
-        let py = o.py();
-        // SAFETY: `o` is a list or a tuple; the items are borrowed from it and used while the GIL is held.
-        let len = unsafe {
-            if is_list {
-                ffi::PyList_Size(o.as_ptr())
-            } else {
-                ffi::PyTuple_Size(o.as_ptr())
-            }
-        };
+    fn seq_items<'py>(
+        &mut self,
+        items: impl Iterator<Item = Bound<'py, PyAny>>,
+        depth: usize,
+    ) -> PyResult<()> {
         self.out.push(b'[');
-        for i in 0..len {
+        for (i, item) in items.enumerate() {
             if i > 0 {
                 self.out.push(b',');
             }
-            let p = unsafe {
-                if is_list {
-                    ffi::PyList_GetItem(o.as_ptr(), i)
-                } else {
-                    ffi::PyTuple_GetItem(o.as_ptr(), i)
-                }
-            };
-            if p.is_null() {
-                return Err(PyErr::take(py)
-                    .unwrap_or_else(|| PyValueError::new_err("list changed size during dumps")));
-            }
-            let item = unsafe { Borrowed::from_ptr(py, p) };
             self.value(&item, depth + 1)?;
         }
         self.out.push(b']');
@@ -182,39 +150,31 @@ impl Enc {
                 "structure too deep, or circular reference",
             ));
         }
-        // Exact builtin types first (the hot path, one pointer comparison each), then the rest and the subclasses.
-        let p = o.as_ptr();
-        // SAFETY: `p` is a live object; the type objects are static.
-        let ty = unsafe { ffi::Py_TYPE(p) };
-        unsafe {
-            if ty == std::ptr::addr_of_mut!(ffi::PyUnicode_Type) {
-                return self.string(o.cast_unchecked::<PyString>());
-            }
-            if ty == std::ptr::addr_of_mut!(ffi::PyLong_Type) {
-                return self.int(o);
-            }
-            if ty == std::ptr::addr_of_mut!(ffi::PyDict_Type) {
-                return self.dict(o.cast_unchecked::<PyDict>(), depth);
-            }
-            if ty == std::ptr::addr_of_mut!(ffi::PyFloat_Type) {
-                write_f64(&mut self.out, ffi::PyFloat_AsDouble(p));
-                return Ok(());
-            }
-            if p == ffi::Py_None() {
-                self.out.extend_from_slice(b"null");
-                return Ok(());
-            }
-            if ty == std::ptr::addr_of_mut!(ffi::PyBool_Type) {
-                self.out.extend_from_slice(if p == ffi::Py_True() {
-                    b"true"
-                } else {
-                    b"false"
-                });
-                return Ok(());
-            }
-            if ty == std::ptr::addr_of_mut!(ffi::PyList_Type) {
-                return self.seq(o, depth, true);
-            }
+        // Exact builtin types first (the hot path), then the rest and the subclasses.
+        if let Ok(t) = o.cast_exact::<PyString>() {
+            return self.string(t);
+        }
+        if o.cast_exact::<PyInt>().is_ok() {
+            return self.int(o);
+        }
+        if let Ok(d) = o.cast_exact::<PyDict>() {
+            return self.dict(d, depth);
+        }
+        if let Ok(f) = o.cast_exact::<PyFloat>() {
+            write_f64(&mut self.out, f.value());
+            return Ok(());
+        }
+        if o.is_none() {
+            self.out.extend_from_slice(b"null");
+            return Ok(());
+        }
+        if let Ok(b) = o.cast_exact::<PyBool>() {
+            self.out
+                .extend_from_slice(if b.is_true() { b"true" } else { b"false" });
+            return Ok(());
+        }
+        if let Ok(l) = o.cast_exact::<PyList>() {
+            return self.seq_items(l.iter(), depth);
         }
         if let Ok(n) = o.cast_exact::<NetDecimal>() {
             let _ = write!(self.out, "{}", n.get().0);
@@ -237,11 +197,11 @@ impl Enc {
         if let Ok(d) = o.cast::<PyDict>() {
             return self.dict(d, depth);
         }
-        if o.cast::<PyList>().is_ok() {
-            return self.seq(o, depth, true);
+        if let Ok(l) = o.cast::<PyList>() {
+            return self.seq_items(l.iter(), depth);
         }
-        if o.cast::<PyTuple>().is_ok() {
-            return self.seq(o, depth, false);
+        if let Ok(t) = o.cast::<PyTuple>() {
+            return self.seq_items(t.iter(), depth);
         }
         if o.is_instance_of::<PyBool>() {
             self.out
@@ -275,6 +235,7 @@ impl Enc {
         self.string(s)?;
         self.out.push(b':');
         if self.key_bytes.len() < (1 << 20) {
+            self.held.push(k.clone().unbind());
             let a = self.key_bytes.len();
             self.key_bytes.extend_from_slice(&self.out[start..]);
             self.keys[slot] = (id, a as u32, self.key_bytes.len() as u32);
@@ -283,29 +244,16 @@ impl Enc {
     }
 
     fn dict(&mut self, d: &Bound<'_, PyDict>, depth: usize) -> PyResult<()> {
-        let py = d.py();
-        // SAFETY: PyDict_Next hands out borrowed references, valid while the dict is not resized; the size is checked each step.
-        let size = unsafe { ffi::PyDict_Size(d.as_ptr()) };
+        // A snapshot of the items (a list of tuples): Python code run while encoding cannot invalidate the iteration.
+        let items = d.items();
         self.out.push(b'{');
-        let mut pos: ffi::Py_ssize_t = 0;
-        let (mut k, mut v): (*mut ffi::PyObject, *mut ffi::PyObject) =
-            (std::ptr::null_mut(), std::ptr::null_mut());
-        let mut first = true;
-        let calls = self.calls;
-        while unsafe { ffi::PyDict_Next(d.as_ptr(), &mut pos, &mut k, &mut v) } != 0 {
-            if self.calls != calls && unsafe { ffi::PyDict_Size(d.as_ptr()) } != size {
-                return Err(PyValueError::new_err("dict changed size during dumps"));
-            }
-            if !first {
+        for (i, kv) in items.iter().enumerate() {
+            if i > 0 {
                 self.out.push(b',');
             }
-            first = false;
-            let (kb, vb) = unsafe { (Borrowed::from_ptr(py, k), Borrowed::from_ptr(py, v)) };
-            self.key(&kb)?;
-            self.value(&vb, depth + 1)?;
-        }
-        if self.calls != calls && unsafe { ffi::PyDict_Size(d.as_ptr()) } != size {
-            return Err(PyValueError::new_err("dict changed size during dumps"));
+            let kv = kv.cast::<PyTuple>()?;
+            self.key(&kv.get_item(0)?)?;
+            self.value(&kv.get_item(1)?, depth + 1)?;
         }
         self.out.push(b'}');
         Ok(())
