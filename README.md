@@ -55,6 +55,8 @@ Apache License 2.0 (see `LICENSE` and `NOTICE`). Contributions: see `CONTRIBUTIN
 
 ## JSON, as .NET writes it (`netdecimal.wire`)
 
+`netdecimal.wire` needs the compiled backend (wheels for Linux x86_64/aarch64 and Windows); on a platform without a wheel `import netdecimal.wire` raises `ImportError`, while the rest of the package still works in pure Python.
+
 ```python
 from netdecimal import NetDecimal
 from netdecimal.wire import dumps, loads, Raw
