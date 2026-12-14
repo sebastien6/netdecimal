@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project follows [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+- `netdecimal.wire`: JSON as .NET writes it. `dumps(tree) -> bytes` is byte-identical to Newtonsoft.Json default output (decimals keep their scale, doubles as `1E-05`, ISO 8601 dates, Newtonsoft string escaping, integers of any size, `Raw` text); an unknown type raises `TypeError` and is counted. `loads(data)` reads numbers with a fraction or an exponent as exact `NetDecimal`. `shadow(old_bytes, tree)` compares against another encoder.
+
 ## [1.0.0] - 2026-12-11
 
 First public release.

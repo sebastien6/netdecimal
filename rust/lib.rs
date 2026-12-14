@@ -10,6 +10,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyFloat, PyInt, PyString};
 use std::cmp::Ordering;
 
+mod wire;
+
 /// Converts a core error into the matching Python exception (`OverflowError`, `ZeroDivisionError`, `ValueError`).
 fn err(e: Error, text: &str) -> PyErr {
     match e {
@@ -67,7 +69,7 @@ fn to_d(o: &Bound<'_, PyAny>) -> PyResult<Decimal> {
 /// Example: `NetDecimal("1.50") * 2` is `3.00`.
 #[pyclass(frozen, module = "netdecimal._rs", name = "NetDecimal")]
 #[derive(Clone, Copy)]
-pub struct NetDecimal(Decimal);
+pub struct NetDecimal(pub(crate) Decimal);
 
 #[pymethods]
 impl NetDecimal {
@@ -319,5 +321,6 @@ fn _rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(total, m)?)?;
     m.add_function(wrap_pyfunction!(mean, m)?)?;
     m.add_function(wrap_pyfunction!(dot, m)?)?;
+    wire::register(m)?;
     Ok(())
 }
