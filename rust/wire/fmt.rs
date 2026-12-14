@@ -224,6 +224,28 @@ pub fn write_datetime(
     out.push(b'"');
 }
 
+/// A decimal as `Decimal`'s `Display` writes it (scale kept: `1.50`, `0.0050`, `-3`), straight into the buffer without a `String`.
+pub fn write_decimal(out: &mut Vec<u8>, neg: bool, mantissa: u128, scale: u32) {
+    let mut buf = itoa::Buffer::new();
+    let digits = buf.format(mantissa).as_bytes();
+    let scale = scale as usize;
+    if neg {
+        out.push(b'-');
+    }
+    if scale == 0 {
+        out.extend_from_slice(digits);
+    } else if digits.len() > scale {
+        let int = digits.len() - scale;
+        out.extend_from_slice(&digits[..int]);
+        out.push(b'.');
+        out.extend_from_slice(&digits[int..]);
+    } else {
+        out.extend_from_slice(b"0.");
+        out.resize(out.len() + (scale - digits.len()), b'0');
+        out.extend_from_slice(digits);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

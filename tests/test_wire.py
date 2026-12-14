@@ -294,3 +294,15 @@ def test_speed_close_to_plain_orjson():
     ours, ref = best(dumps), best(orjson.dumps)
     print(f"dumps {ours * 1000:.1f} ms, orjson {ref * 1000:.1f} ms")
     assert ours < 3 * ref  # measured about 2x; the margin absorbs a noisy machine
+
+
+def test_dumps_of_a_decimal_is_its_str_for_every_scale_and_size() -> None:
+    import random
+
+    rng = random.Random(1)
+    for _ in range(20000):
+        m = min(rng.choice([0, 1, 5, rng.getrandbits(rng.randint(1, 96))]), 2**96 - 1)
+        s = rng.randint(0, 28)
+        sign = rng.choice(["", "-"])
+        d = NetDecimal(f"{sign}{m}e-{s}") if s else NetDecimal(f"{sign}{m}")
+        assert dumps(d) == str(d).encode()

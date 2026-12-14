@@ -69,4 +69,4 @@ loads(b'{"price":1.50}')                                         # {'price': Net
 - **Fail closed**: any other type (`decimal.Decimal`, `set`, `bytes`, a non-str key) raises `TypeError` and increments `unknown_type_count()`.
 - **Decoding**: integers to `int` (any size), every number with a fraction or an exponent to `NetDecimal` from the exact text (`numbers="float"` for `float`), `NaN`/`Infinity` refused, a repeated key keeps the last value, a number beyond 96 bits raises `OverflowError`.
 - **`shadow(old_bytes, tree)`** encodes with `dumps`, compares with the bytes of the encoder you are replacing, counts and logs a difference (`shadow_mismatch_count()`).
-- Speed: about 6x the time of plain `orjson.dumps` on a 2 MB answer (5 ms against 0.9 ms; orjson cannot write exact decimals), `loads` about 2.8x that of `orjson.loads` while keeping decimals exact (`benchmarks/bench_wire.py`).
+- Speed: about 5x the time of plain `orjson.dumps` on a 2 MB answer (4.5 ms against 0.9 ms; orjson cannot write exact decimals), `loads` about 2.8x that of `orjson.loads` (9 ms against 3 ms) while keeping decimals exact (`benchmarks/bench_wire.py`).

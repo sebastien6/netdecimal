@@ -1,5 +1,5 @@
 //! `dumps`: a tree of Python objects to the JSON bytes Newtonsoft.Json writes (compact, UTF-8, no ASCII escaping).
-use super::fmt::{write_datetime, write_f64, write_str};
+use super::fmt::{write_datetime, write_decimal, write_f64, write_str};
 use super::{Raw, UNKNOWN};
 use crate::NetDecimal;
 use pyo3::exceptions::{PyTypeError, PyValueError};
@@ -177,7 +177,8 @@ impl Enc {
             return self.seq_items(l.iter(), depth);
         }
         if let Ok(n) = o.cast_exact::<NetDecimal>() {
-            let _ = write!(self.out, "{}", n.get().0);
+            let d = &n.get().0;
+            write_decimal(&mut self.out, d.is_negative(), d.mantissa(), d.scale());
             return Ok(());
         }
         if let Ok(r) = o.cast_exact::<Raw>() {
@@ -244,16 +245,16 @@ impl Enc {
     }
 
     fn dict(&mut self, d: &Bound<'_, PyDict>, depth: usize) -> PyResult<()> {
-        // A snapshot of the items (a list of tuples): Python code run while encoding cannot invalidate the iteration.
-        let items = d.items();
+        // Snapshots of the keys and of the values (two lists of references): Python code run while encoding cannot invalidate
+        // the iteration, and nothing is allocated per item.
+        let (keys, values) = (d.keys(), d.values());
         self.out.push(b'{');
-        for (i, kv) in items.iter().enumerate() {
+        for (i, (k, v)) in keys.iter().zip(values.iter()).enumerate() {
             if i > 0 {
                 self.out.push(b',');
             }
-            let kv = kv.cast::<PyTuple>()?;
-            self.key(&kv.get_item(0)?)?;
-            self.value(&kv.get_item(1)?, depth + 1)?;
+            self.key(&k)?;
+            self.value(&v, depth + 1)?;
         }
         self.out.push(b'}');
         Ok(())
