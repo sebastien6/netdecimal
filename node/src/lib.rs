@@ -1,0 +1,170 @@
+//! Node binding of `netdecimal-core`. A decimal crosses the boundary as one `bigint`: the 96-bit magnitude, then the scale
+//! (bits 96 to 103) and the sign (bit 104). No object is wrapped and nothing has a finalizer, so values are cheap and immutable.
+//! All arithmetic lives in the core crate; `ts/index.ts` is the public API.
+#![warn(missing_docs)]
+// The exported functions are only reached from Node, so a test build sees them as unused.
+#![cfg_attr(test, allow(dead_code))]
+use napi::bindgen_prelude::{BigInt, Error, Result};
+use napi_derive::napi;
+use netdecimal_core::{Decimal, MidpointRounding};
+use std::cmp::Ordering;
+
+mod wire;
+
+/// Turns a core error into a JavaScript error whose message is a code that `ts/errors.ts` maps to a class.
+fn err(e: netdecimal_core::Error) -> Error {
+    use netdecimal_core::Error as E;
+    Error::from_reason(match e {
+        E::Overflow => "ND_OVERFLOW",
+        E::DivideByZero => "ND_DIVIDE_BY_ZERO",
+        _ => "ND_FORMAT",
+    })
+}
+
+pub(crate) fn pack(d: Decimal) -> BigInt {
+    let m = d.mantissa();
+    let high = (m >> 64) as u64 | u64::from(d.scale()) << 32 | u64::from(d.is_negative()) << 40;
+    BigInt {
+        sign_bit: false,
+        words: vec![m as u64, high],
+    }
+}
+
+pub(crate) fn unpack(b: &BigInt) -> Result<Decimal> {
+    let low = b.words.first().copied().unwrap_or(0);
+    let high = b.words.get(1).copied().unwrap_or(0);
+    if b.sign_bit || b.words.len() > 2 || high >> 41 != 0 {
+        return Err(Error::from_reason("ND_FORMAT"));
+    }
+    let m = u128::from(low) | u128::from(high & 0xFFFF_FFFF) << 64;
+    Decimal::from_parts(high >> 40 != 0, m, ((high >> 32) & 0xFF) as u32).map_err(err)
+}
+
+fn out(r: netdecimal_core::Result) -> Result<BigInt> {
+    r.map(pack).map_err(err)
+}
+
+/// Text to value, with the rules of `decimal.Parse` in the invariant culture.
+#[napi]
+pub fn parse(text: String) -> Result<BigInt> {
+    out(text.parse::<Decimal>())
+}
+
+/// The text of a value, all decimals kept.
+#[napi]
+pub fn format(a: BigInt) -> Result<String> {
+    Ok(unpack(&a)?.to_string())
+}
+
+macro_rules! binary {
+    ($(#[$doc:meta])* $name:ident, $method:ident) => {
+        $(#[$doc])*
+        #[napi]
+        pub fn $name(a: BigInt, b: BigInt) -> Result<BigInt> {
+            out(unpack(&a)?.$method(&unpack(&b)?))
+        }
+    };
+}
+binary!(
+    /** `a + b`. */
+    add,
+    try_add
+);
+binary!(
+    /** `a - b`. */
+    sub,
+    try_sub
+);
+binary!(
+    /** `a * b`. */
+    mul,
+    try_mul
+);
+binary!(
+    /** `a / b`. */
+    div,
+    try_div
+);
+binary!(
+    /** `a % b`. */
+    rem,
+    try_rem
+);
+
+/// -1, 0 or 1; scale and the sign of zero are ignored.
+#[napi]
+pub fn compare(a: BigInt, b: BigInt) -> Result<i32> {
+    Ok(match unpack(&a)?.compare(&unpack(&b)?) {
+        Ordering::Less => -1,
+        Ordering::Equal => 0,
+        Ordering::Greater => 1,
+    })
+}
+
+/// Unary minus.
+#[napi]
+pub fn negate(a: BigInt) -> Result<BigInt> {
+    Ok(pack(-unpack(&a)?))
+}
+
+/// `Math.Round`; `decimals` is checked by the caller to be 0 to 28.
+#[napi]
+pub fn round(a: BigInt, decimals: u32, away_from_zero: bool) -> Result<BigInt> {
+    let mode = if away_from_zero {
+        MidpointRounding::AwayFromZero
+    } else {
+        MidpointRounding::ToEven
+    };
+    Ok(pack(unpack(&a)?.round(decimals, mode)))
+}
+
+/// `Math.Truncate` (0), `Math.Floor` (1) or `Math.Ceiling` (2).
+#[napi]
+pub fn integral(a: BigInt, mode: u32) -> Result<BigInt> {
+    let d = unpack(&a)?;
+    Ok(pack(match mode {
+        0 => d.trunc(),
+        1 => d.floor(),
+        _ => d.ceil(),
+    }))
+}
+
+/// The `(decimal)double` cast: `exact` is the behaviour of .NET 10 and later.
+#[napi]
+pub fn from_double(x: f64, exact: bool) -> Result<BigInt> {
+    out(if exact {
+        Decimal::from_f64_exact(x)
+    } else {
+        Decimal::from_f64(x)
+    })
+}
+
+fn sum(values: &[BigInt]) -> Result<Decimal> {
+    values.iter().try_fold(Decimal::ZERO, |acc, v| {
+        acc.try_add(&unpack(v)?).map_err(err)
+    })
+}
+
+/// Left-to-right sum, every partial sum fitted.
+#[napi]
+pub fn total(values: Vec<BigInt>) -> Result<BigInt> {
+    Ok(pack(sum(&values)?))
+}
+
+/// The sum divided by the count; the caller refuses an empty list.
+#[napi]
+pub fn mean(values: Vec<BigInt>) -> Result<BigInt> {
+    let count = Decimal::try_from(values.len() as i128).map_err(err)?;
+    out(sum(&values)?.try_div(&count))
+}
+
+/// Dot product; the caller checks that the lengths are equal.
+#[napi]
+pub fn dot(xs: Vec<BigInt>, ys: Vec<BigInt>) -> Result<BigInt> {
+    let mut acc = Decimal::ZERO;
+    for (x, y) in xs.iter().zip(&ys) {
+        let p = unpack(x)?.try_mul(&unpack(y)?).map_err(err)?;
+        acc = acc.try_add(&p).map_err(err)?;
+    }
+    Ok(pack(acc))
+}

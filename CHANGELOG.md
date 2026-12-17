@@ -2,6 +2,23 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project follows [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- TypeScript / Node package (`node/`): the arithmetic and the `wire` JSON of the Python package through napi-rs, for Node 22.12 or later.
+- `tools/wire_oracle` and `tools/parity`: comparison with the real Newtonsoft.Json and .NET; recorded answers in `tests/data/wire-dotnet.tsv.gz`.
+
+### Changed
+
+- `netdecimal-core` uses `num-bigint` 0.5 (its types appear in the hidden `fit_big`); `criterion` 0.8. GitHub Actions are pinned to commits.
+
+### Fixed
+
+- `netdecimal.wire.dumps` writes a `NetDecimal` of scale 0 as Newtonsoft.Json writes a `decimal`: `100.0`, not `100`. The API, `str()` and the arithmetic are unchanged; the JSON bytes of whole-number decimals change.
+- `netdecimal.wire.dumps` writes a `float` from 1E+15 up to 1E+17 in fixed notation, as .NET Core 3.0 and later do (`1000000000000000.0`, not `1E+15`).
+- `netdecimal.wire.dumps` breaks a tie of the last digit of a `float` to the even digit, as .NET does (`1216769381337202.2`, not `...202.3`).
+
 ## [1.1.0] - 2026-12-14
 
 - `netdecimal-core` is unchanged apart from its version (all packages are released with the same number).

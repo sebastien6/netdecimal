@@ -39,7 +39,7 @@ def o_float(x: float) -> str:
     exp10 -= len(digits) - len(stripped)
     digits = stripped.rstrip("0") or "0"
     sign = "-" if x < 0 else ""
-    if exp10 >= 15 or exp10 < -4:
+    if exp10 >= 17 or exp10 < -4:
         body = digits[0] + ("." + digits[1:] if len(digits) > 1 else "") + "E" + ("-" if exp10 < 0 else "+") + f"{abs(exp10):02d}"
     elif exp10 >= 0:
         body = (digits.ljust(exp10 + 1, "0") + ".0") if len(digits) <= exp10 + 1 else digits[: exp10 + 1] + "." + digits[exp10 + 1 :]
@@ -92,7 +92,7 @@ def oracle(v) -> str:
     if isinstance(v, float):
         return o_float(v)
     if isinstance(v, NetDecimal):
-        return str(v)
+        return str(v) if v.scale else f"{v}.0"
     if isinstance(v, str):
         return o_str(v)
     if isinstance(v, (dt.datetime, dt.date)):
@@ -113,14 +113,14 @@ def same(tree) -> None:
 # ---- fixed edge cases ------------------------------------------------------------------------------------------------------
 def test_decimals_keep_their_scale():
     for t in ("1.50", "0.0", "0", "-0.10", "79228162514264337593543950335", "0.0000000000000000000000000001", "-79228162514264337593543950335"):
-        assert dumps(NetDecimal(t)) == t.encode()
+        assert dumps(NetDecimal(t)) == (t if "." in t else t + ".0").encode()
         assert NUMBER.fullmatch(t)
 
 
 @pytest.mark.parametrize(
     ("x", "text"),
-    [(1.0, "1.0"), (1.5, "1.5"), (-0.0, "-0.0"), (0.0, "0.0"), (1e-5, "1E-05"), (1e22, "1E+22"), (1e15, "1E+15"), (1e14, "100000000000000.0"),
-     (0.0001, "0.0001"), (123456789012345680.0, "1.2345678901234568E+17"), (5e-324, "5E-324"), (1.7976931348623157e308, "1.7976931348623157E+308"),
+    [(1.0, "1.0"), (1.5, "1.5"), (-0.0, "-0.0"), (0.0, "0.0"), (1e-5, "1E-05"), (1e22, "1E+22"), (1e15, "1000000000000000.0"), (1e16, "10000000000000000.0"), (1e17, "1E+17"), (12345678901234568.0, "12345678901234568.0"), (1e14, "100000000000000.0"),
+     (0.0001, "0.0001"), (1216769381337202.25, "1216769381337202.2"), (123456789012345680.0, "1.2345678901234568E+17"), (5e-324, "5E-324"), (1.7976931348623157e308, "1.7976931348623157E+308"),
      (float("nan"), '"NaN"'), (float("inf"), '"Infinity"'), (float("-inf"), '"-Infinity"'), (100.0, "100.0"), (0.1, "0.1"), (-2.5e-7, "-2.5E-07")],
 )
 def test_doubles(x, text):
@@ -235,7 +235,7 @@ def test_dumps_matches_the_oracle(tree):
 def test_decimal_text_is_valid_json_number(ds):
     for d in ds:
         assert NUMBER.fullmatch(str(d))
-    assert json.loads(dumps(ds), parse_float=str, parse_int=str) == [str(d) for d in ds]
+    assert json.loads(dumps(ds), parse_float=str, parse_int=str) == [str(d) if d.scale else f"{d}.0" for d in ds]
 
 
 def test_deep_nesting_50():
@@ -305,4 +305,4 @@ def test_dumps_of_a_decimal_is_its_str_for_every_scale_and_size() -> None:
         s = rng.randint(0, 28)
         sign = rng.choice(["", "-"])
         d = NetDecimal(f"{sign}{m}e-{s}") if s else NetDecimal(f"{sign}{m}")
-        assert dumps(d) == str(d).encode()
+        assert dumps(d) == (str(d) if d.scale else f"{d}.0").encode()

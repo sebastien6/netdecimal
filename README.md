@@ -16,7 +16,7 @@ cargo add netdecimal-core       # the same arithmetic as a Rust crate, no Python
 
 Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
 
-This repository holds both: `core/` is the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core), `rust/` is the PyO3 binding, `src/` is the Python package.
+This repository holds: `core/`, the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core); `rust/`, the PyO3 binding; `src/`, the Python package; `node/`, the TypeScript package.
 
 A .NET decimal is a 96-bit integer with a scale from 0 to 28. Python's `decimal.Decimal` has neither limit and rounds to significant digits, so migrated code gets different last digits, scales and overflow behaviour. `NetDecimal` computes exactly with `decimal` and fits every result to the .NET rules: scale capped at 28, 96-bit range (`OverflowError`), half-to-even rounding of a result that does not fit, scale of the operands kept (`1.50 * 2 == 3.00`), trailing zeros of a quotient stripped.
 
@@ -43,6 +43,16 @@ NetDecimal(0.1)                             # TypeError, as before
 ```
 In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The .NET 10 behaviour was checked on .NET 11 only.
 
+## TypeScript / Node
+The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](node/README.md).
+
+## How close to .NET
+![Share of answers identical to .NET 8](benchmarks/results/parity.png)
+
+Real .NET 8, the Python package and the Node package on the same random inputs (`tools/parity`): 5,000,000 arithmetic operations
+(56 differ, all `%` of extreme operands where .NET 8 itself is not exact), 5,000,000 `(decimal)double` casts and 1,000,000 JSON
+documents (no difference).
+
 ## How it was checked
 `from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. 200,000 recorded answers per mode are replayed by `tests/test_from_double.py` (no .NET needed).
 
@@ -65,7 +75,7 @@ dumps({"price": NetDecimal("1.50"), "ratio": 1e-5, "n": 2**70})  # b'{"price":1.
 loads(b'{"price":1.50}')                                         # {'price': NetDecimal('1.50')}  (scale kept, never a float)
 ```
 
-- **Encoding** follows Newtonsoft.Json defaults: compact, UTF-8, keys in insertion order; `NetDecimal` as its exact text (`1.50`, `0.0`); `float` with the shortest round-trip digits and the `E` exponent form (`1E-05`, `1E+22`, `-0.0`, `"NaN"`); `datetime` as ISO 8601 (fraction without trailing zeros, `Z` or `+HH:MM`; a `date` is written as midnight, or `YYYY-MM-DD` with `dates="date"`); strings escaped as `StringEscapeHandling.Default` (also U+0085, U+2028, U+2029; `<`, `>`, `&`, `'` untouched); integers of any size; `Raw(text)` inserted as is. A lone surrogate is written as U+FFFD, as .NET does in UTF-8.
+- **Encoding** follows Newtonsoft.Json defaults: compact, UTF-8, keys in insertion order; `NetDecimal` as its exact text, with `.0` added to a whole number as .NET writes a `decimal` (`1.50`, `100.0`); `float` with the shortest round-trip digits and the `E` exponent form (`1E-05`, `1E+22`, fixed notation below 1E+17, `-0.0`, `"NaN"`); `datetime` as ISO 8601 (fraction without trailing zeros, `Z` or `+HH:MM`; a `date` is written as midnight, or `YYYY-MM-DD` with `dates="date"`); strings escaped as `StringEscapeHandling.Default` (also U+0085, U+2028, U+2029; `<`, `>`, `&`, `'` untouched); integers of any size; `Raw(text)` inserted as is. A lone surrogate is written as U+FFFD, as .NET does in UTF-8.
 - **Fail closed**: any other type (`decimal.Decimal`, `set`, `bytes`, a non-str key) raises `TypeError` and increments `unknown_type_count()`.
 - **Decoding**: integers to `int` (any size), every number with a fraction or an exponent to `NetDecimal` from the exact text (`numbers="float"` for `float`), `NaN`/`Infinity` refused, a repeated key keeps the last value, a number beyond 96 bits raises `OverflowError`.
 - **`shadow(old_bytes, tree)`** encodes with `dumps`, compares with the bytes of the encoder you are replacing, counts and logs a difference (`shadow_mismatch_count()`).
