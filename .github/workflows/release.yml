@@ -186,7 +186,7 @@ jobs:
         env:
           RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          pip install -q --only-binary :all: ziglang==0.15.2 cargo-zigbuild==0.20.1
+          pip install -q --only-binary :all: ziglang==0.15.2 cargo-zigbuild==0.25.0
           cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
           cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
       - name: Build (Windows)
