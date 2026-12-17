@@ -8,7 +8,7 @@ on:
     - cron: "23 5 * * 1"
   branch_protection_rule:
 
-permissions: read-all
+permissions: read
 
 jobs:
   analysis:
