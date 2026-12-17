@@ -1,7 +1,7 @@
 # netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
 PY ?= .venv/bin/python
 FUZZ_DURATION ?= 30
-.PHONY: plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
+.PHONY: version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -51,6 +51,9 @@ parity: build ## compare Python and TypeScript with real .NET 8 and chart it (ne
 	dotnet build -c Release tools/wire_oracle -o target/wire-oracle
 	$(PY) tools/parity/run.py --arithmetic-oracle target/oracle/Oracle.dll --json-oracle target/wire-oracle/WireOracle.dll
 	$(PY) tools/parity/plot.py
+
+version: ## set the version everywhere before a release: make version V=1.2.3
+	$(PY) tools/release/set_version.py $(V)
 
 # ─── Help ─────────────────────────────────────────────────────────────────────
 

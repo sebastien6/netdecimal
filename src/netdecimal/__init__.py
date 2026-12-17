@@ -24,4 +24,4 @@ MAX_VALUE = NetDecimal("79228162514264337593543950335")
 MIN_VALUE = NetDecimal("-79228162514264337593543950335")
 
 __all__ = ["BACKEND", "MAX_VALUE", "MIN_VALUE", "MidpointRounding", "NetDecimal", "NetDecimalPy", "dot", "mean", "total"]
-__version__ = "1.2.0"
+__version__ = "1.2.1"
