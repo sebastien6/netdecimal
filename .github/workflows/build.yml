@@ -55,6 +55,8 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           pnpm coverage
+      - name: Convert LCOV reports for SonarQube
+        run: python3 tools/coverage/lcov_to_sonar.py sonar-coverage.xml node/coverage/lcov.info rust-lcov.info
       - name: Cache SonarQube packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

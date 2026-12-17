@@ -25,3 +25,4 @@ tools/wire_oracle/bin/
 coverage.xml
 .coverage
 rust-lcov.info
+sonar-coverage.xml
