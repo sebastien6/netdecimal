@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=sebastien6_netdecimal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sebastien6_netdecimal)
 [![PyPI](https://img.shields.io/pypi/v/netdecimal)](https://pypi.org/project/netdecimal/)
 [![crates.io](https://img.shields.io/crates/v/netdecimal-core)](https://crates.io/crates/netdecimal-core)
 [![docs.rs](https://img.shields.io/docsrs/netdecimal-core)](https://docs.rs/netdecimal-core)
