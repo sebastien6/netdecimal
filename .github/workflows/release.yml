@@ -64,8 +64,8 @@ jobs:
         if: matrix.manylinux != 'musllinux_1_2'
         shell: bash
         run: |
-          python -m pip install netdecimal --no-index --find-links dist
-          python -c "import netdecimal; assert netdecimal.BACKEND == 'rust'; assert str(netdecimal.NetDecimal('1.50') * 2) == '3.00'"
+          python -m zipfile -e dist/*.whl smoke # a wheel is a zip: nothing to resolve or install
+          PYTHONPATH=smoke python -c "import netdecimal; assert netdecimal.BACKEND == 'rust'; assert str(netdecimal.NetDecimal('1.50') * 2) == '3.00'"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux }}
@@ -123,9 +123,21 @@ jobs:
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
+  test-crate:
+    # Compiles and tests the crate as crates.io will receive it, with no publishing permission.
+    needs: check-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - run: cargo test --locked -p netdecimal-core
+      - run: cargo publish --locked --dry-run -p netdecimal-core
+
   publish-crate:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check-version, wheels]
+    needs: [check-version, wheels, test-crate]
     runs-on: ubuntu-latest
     environment: crates
     permissions:
@@ -136,10 +148,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-      - run: cargo test -p netdecimal-core
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
         id: auth
-      - run: cargo publish -p netdecimal-core
+      - run: cargo publish --locked --no-verify -p netdecimal-core # verified by test-crate, without the token
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
@@ -175,15 +186,15 @@ jobs:
         env:
           RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          pip install -q ziglang==0.15.2 cargo-zigbuild==0.20.1
-          cargo zigbuild --release --target "${{ matrix.target }}${{ matrix.zig }}"
+          pip install -q --only-binary :all: ziglang==0.15.2 cargo-zigbuild==0.20.1
+          cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
           cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
       - name: Build (Windows)
         if: runner.os == 'Windows'
         env:
           RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          cargo build --release --target "${{ matrix.target }}"
+          cargo build --locked --release --target "${{ matrix.target }}"
           cp "target/${{ matrix.target }}/release/netdecimal_node.dll" "netdecimal.${{ matrix.file }}.node"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -191,15 +202,10 @@ jobs:
           path: node/*.node
           if-no-files-found: error
 
-  publish-npm:
-    # Off until the npm package and its trusted publisher exist: then set the repository variable NPM_PUBLISH to "true".
-    if: startsWith(github.ref, 'refs/tags/v') && vars.NPM_PUBLISH == 'true'
-    needs: [check-version, node-binaries]
+  node-packages:
+    # Installs, builds and tests with no publishing permission, and packs what publish-npm uploads.
+    needs: node-binaries
     runs-on: ubuntu-latest
-    environment: npm
-    permissions:
-      contents: read
-      id-token: write # npm trusted publishing (OpenID Connect), no stored token
     defaults:
       run:
         working-directory: node
@@ -214,19 +220,48 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: node/artifacts
           pattern: node-*
           merge-multiple: true
-      - name: Build, test and publish the platform packages and then the main package
+      - name: Build, test and pack the platform packages and the main package
         run: |
           pnpm install --frozen-lockfile
           pnpm build
           pnpm test
           pnpm napi create-npm-dirs
           pnpm napi artifacts --output-dir artifacts
-          pnpm napi prepublish -t npm --no-gh-release
-          npm publish --access public --ignore-scripts
+          pnpm napi prepublish -t npm --no-gh-release --skip-optional-publish
+          mkdir -p tarballs/platform tarballs/main
+          for dir in npm/*/; do npm pack "./$dir" --ignore-scripts --pack-destination tarballs/platform; done
+          npm pack --ignore-scripts --pack-destination tarballs/main
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-tarballs
+          path: node/tarballs
+          if-no-files-found: error
 
+  publish-npm:
+    # Off until the npm package and its trusted publisher exist: then set the repository variable NPM_PUBLISH to "true".
+    # No checkout and no dependencies: nothing here can run code while the publishing token exists.
+    if: startsWith(github.ref, 'refs/tags/v') && vars.NPM_PUBLISH == 'true'
+    needs: [check-version, node-packages]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write # npm trusted publishing (OpenID Connect), no stored token
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: npm-tarballs
+          path: tarballs
+      - name: Publish the platform packages, then the main package
+        run: |
+          for file in tarballs/platform/*.tgz tarballs/main/*.tgz; do
+            npm publish "./$file" --access public --ignore-scripts
+          done

@@ -177,6 +177,15 @@ pub fn fit_big(neg: bool, u: &BigUint, s: u32, sticky: bool) -> Result {
         return fit_u128(neg, v, s, sticky);
     }
     let mut target = s.min(28);
+    // Dropping more digits than `u` has bits (so more than it has digits) leaves zero. Deciding that here keeps the power of ten
+    // no longer than `u` itself: without it a huge `s` would allocate gigabytes.
+    if u64::from(s - target) > u.bits() {
+        return Ok(Decimal {
+            neg: false,
+            m: 0,
+            s: target,
+        });
+    }
     loop {
         let m = if target < s {
             let p = big_p10(s - target);

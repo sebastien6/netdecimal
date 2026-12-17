@@ -208,7 +208,12 @@ export class NetDecimal {
   /** The same text for equal values (`1.5` and `1.50`), to use as a key of a `Map` or a `Set`. */
   hashKey(): string {
     const text = this.toString();
-    const short = text.includes(".") ? text.replace(/\.?0+$/, "") : text;
+    let end = text.length;
+    if (text.includes(".")) {
+      while (text[end - 1] === "0") end -= 1;
+      if (text[end - 1] === ".") end -= 1;
+    }
+    const short = text.slice(0, end);
     return short === "-0" ? "0" : short;
   }
 

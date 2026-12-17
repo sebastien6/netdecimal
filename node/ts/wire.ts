@@ -45,6 +45,12 @@ function daysIn(year: number, month: number): number {
   return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }
 
+function checkDate(year: number, month: number, day: number): void {
+  inRange("year", year, 1, 9999);
+  inRange("month", month, 1, 12);
+  inRange("day", day, 1, daysIn(year, month));
+}
+
 /** A calendar date (`DateOnly`). */
 export class NetDate {
   constructor(
@@ -52,9 +58,7 @@ export class NetDate {
     readonly month: number,
     readonly day: number,
   ) {
-    inRange("year", year, 1, 9999);
-    inRange("month", month, 1, 12);
-    inRange("day", day, 1, daysIn(year, month));
+    checkDate(year, month, day);
   }
 }
 
@@ -84,7 +88,7 @@ export class NetDateTime {
 
   constructor(parts: DateTimeParts) {
     const { year, month, day, hour = 0, minute = 0, second = 0, ticks = 0, offset = null } = parts;
-    new NetDate(year, month, day);
+    checkDate(year, month, day);
     this.year = year;
     this.month = month;
     this.day = day;

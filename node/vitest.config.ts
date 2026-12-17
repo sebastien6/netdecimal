@@ -5,6 +5,6 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     benchmark: { include: ["bench/**/*.bench.ts"] },
     testTimeout: 300_000,
-    coverage: { include: ["ts/**"], reporter: ["text", "json-summary"] },
+    coverage: { include: ["ts/**"], reporter: ["text", "json-summary", ["lcov", { projectRoot: ".." }]] },
   },
 });
