@@ -45,6 +45,7 @@ jobs:
       - name: Python tests with coverage
         run: |
           python -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
           .venv/bin/pip install -q maturin pytest pytest-cov hypothesis
           make build
           .venv/bin/python -m pytest -q --cov=netdecimal --cov-report=xml
