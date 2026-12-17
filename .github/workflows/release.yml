@@ -120,6 +120,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
+          # Only the Python files: the run also holds the Node binaries, which PyPI rejects.
+          pattern: "{wheels-*,sdist}"
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
