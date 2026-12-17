@@ -11,14 +11,13 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build and analyze
+  # Two jobs: this one runs the repository's code and its dependencies, and cannot request a token.
+  # The other one holds the token and runs none of them.
+  coverage:
+    name: Tests with coverage
     # Pull requests from forks and from Dependabot cannot get the OIDC token.
     if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -58,12 +57,33 @@ jobs:
           pnpm coverage
       - name: Convert LCOV reports for SonarQube
         run: python3 tools/coverage/lcov_to_sonar.py sonar-coverage.xml node/coverage/lcov.info rust-lcov.info
-      - name: Cache SonarQube packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: ~/.sonar/cache
-          key: ${{ runner.os }}-sonar
-          restore-keys: ${{ runner.os }}-sonar
+          name: coverage-reports
+          path: |
+            coverage.xml
+            sonar-coverage.xml
+          if-no-files-found: error
+
+  analyze:
+    name: Build and analyze
+    needs: coverage
+    # Pull requests from forks and from Dependabot cannot get the OIDC token.
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
+      # Into its own folder, so that the artifact cannot replace a file of the checkout.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: coverage-reports
+          path: reports
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
