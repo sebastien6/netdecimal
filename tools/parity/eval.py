@@ -54,7 +54,8 @@ def double(line: str) -> str:
 def main() -> None:
     """Answer every line of standard input."""
     spec = importlib.util.spec_from_file_location("trees", TOOLS / "wire_oracle" / "compare_python.py")
-    assert spec is not None and spec.loader is not None
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load tools/wire_oracle/compare_python.py")
     trees = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(trees)
     answer = {

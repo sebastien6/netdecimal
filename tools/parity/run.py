@@ -33,9 +33,8 @@ def classify(suite: str, line: str, want: str, got: str) -> str:
         return "different"
     if want.startswith("ERR") or got.startswith("ERR"):
         return "different error"
-    if Decimal(want.split("|")[0]) == Decimal(got.split("|")[0]):
-        return "same value, other scale"
-    return "different value"
+    difference = Decimal(want.split("|")[0]).compare(Decimal(got.split("|")[0]))
+    return "same value, other scale" if difference.is_zero() else "different value"
 
 
 def main() -> int:

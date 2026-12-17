@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Security
+
+- `netdecimal-core`: the hidden `fit_big` no longer allocates `10^s` for a huge `s`; the result (zero) is decided without it.
+
 ### Added
 
 - TypeScript / Node package (`node/`): the arithmetic and the `wire` JSON of the Python package through napi-rs, for Node 22.12 or later.
