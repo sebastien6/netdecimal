@@ -19,6 +19,7 @@ FILES = {
     "src/netdecimal/__init__.py": [r'^(__version__ = ")[^"]+(")'],
     "node/package.json": [r'^(  "version": ")[^"]+(")'],
     "node/Cargo.toml": [OWN, CORE],
+    "uv.lock": [r'^(name = "netdecimal"\nversion = ")[^"]+(")'],
 }
 LOCKED = ["Cargo.toml", "node/Cargo.toml", "core/fuzz/Cargo.toml"]
 
