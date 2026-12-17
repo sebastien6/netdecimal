@@ -124,6 +124,8 @@ jobs:
           pattern: "{wheels-*,sdist}"
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true # so that a release can be run again
 
   test-crate:
     # Compiles and tests the crate as crates.io will receive it, with no publishing permission.
@@ -149,10 +151,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Is this version already on crates.io?
+        id: released
+        run: |
+          v=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -A netdecimal-release "https://crates.io/api/v1/crates/netdecimal-core/$v")
+          echo "netdecimal-core $v: HTTP $code"
+          if [ "$code" = 200 ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        if: steps.released.outputs.yes != 'true'
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+        if: steps.released.outputs.yes != 'true'
         id: auth
       - run: cargo publish --locked --no-verify -p netdecimal-core # verified by test-crate, without the token
+        if: steps.released.outputs.yes != 'true'
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
@@ -265,5 +277,7 @@ jobs:
       - name: Publish the platform packages, then the main package
         run: |
           for file in tarballs/platform/*.tgz tarballs/main/*.tgz; do
+            spec=$(tar -xOzf "$file" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name}@${p.version}`')
+            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then echo "$spec is already published"; continue; fi
             npm publish "./$file" --access public --ignore-scripts
           done
