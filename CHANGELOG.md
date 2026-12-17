@@ -4,9 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-17
+
+- No code change. All npm packages are published from GitHub with trusted publishing.
+
 ## [1.2.2] - 2026-12-17
 
+- No code change. The first release published to npm from GitHub (the two arm64 Linux packages of this version were published by hand).
+
 ## [1.2.1] - 2026-12-17
+
+- No code change. PyPI and crates.io only; not published to npm. Adds `make version` to set the version number in every file.
 
 ## [1.2.0] - 2026-12-17
 

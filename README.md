@@ -2,17 +2,20 @@
 
 [![ci](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/codeql.yml)
-[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=sebastien6_netdecimal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sebastien6_netdecimal)
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=sebastien6_netdecimal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sebastien6_netdecimal)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sebastien6/netdecimal/badge)](https://scorecard.dev/viewer/?uri=github.com/sebastien6/netdecimal)
+[![release](https://github.com/sebastien6/netdecimal/actions/workflows/release.yml/badge.svg)](https://github.com/sebastien6/netdecimal/actions/workflows/release.yml)
 [![PyPI](https://img.shields.io/pypi/v/netdecimal)](https://pypi.org/project/netdecimal/)
+[![npm](https://img.shields.io/npm/v/netdecimal)](https://www.npmjs.com/package/netdecimal)
 [![crates.io](https://img.shields.io/crates/v/netdecimal-core)](https://crates.io/crates/netdecimal-core)
 [![docs.rs](https://img.shields.io/docsrs/netdecimal-core)](https://docs.rs/netdecimal-core)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![release](https://github.com/sebastien6/netdecimal/actions/workflows/release.yml/badge.svg?branch=main&event=release)](https://github.com/sebastien6/netdecimal/actions/workflows/release.yml)
 
-The arithmetic of .NET `System.Decimal` for Python, with no .NET needed. A compiled (Rust) backend is used when a wheel exists for your platform; everywhere else the pure-Python reference runs, with the same results.
+The arithmetic of .NET `System.Decimal` for Python and for TypeScript / Node, with no .NET needed. In Python, a compiled (Rust) backend is used when a wheel exists for your platform; everywhere else the pure-Python reference runs, with the same results.
 
 ```bash
 pip install netdecimal          # Python 3.11 or later
+npm install netdecimal          # Node 22.12 or later (TypeScript or JavaScript)
 cargo add netdecimal-core       # the same arithmetic as a Rust crate, no Python
 ```
 
