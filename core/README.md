@@ -30,6 +30,6 @@ assert_eq!(r.to_string(), "2");                 // Math.Round default: half to e
 
 See the [crate documentation](https://docs.rs/netdecimal-core) for the representation, the division rules and the known differences from .NET.
 
-The same core powers the [`netdecimal`](https://pypi.org/project/netdecimal/) Python package. Source, tests recorded from a real .NET runtime and benchmarks: <https://github.com/sebastien6/netdecimal>.
+The same core powers the `netdecimal` packages for [Python](https://pypi.org/project/netdecimal/) and [Node](https://www.npmjs.com/package/netdecimal). Source, tests recorded from a real .NET runtime and benchmarks: <https://github.com/sebastien6/netdecimal>.
 
 Licensed under the Apache License 2.0.

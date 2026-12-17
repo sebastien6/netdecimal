@@ -3,6 +3,10 @@
 The arithmetic of .NET `System.Decimal` and the JSON text of Newtonsoft.Json, for TypeScript and JavaScript. The work is done in
 Rust ([`netdecimal-core`](https://crates.io/crates/netdecimal-core)). Node 22.12 or later, ESM (CommonJS can `require()` it).
 
+```bash
+npm install netdecimal
+```
+
 ```ts
 import { NetDecimal, MidpointRounding, total } from "netdecimal";
 import { dumps, loads } from "netdecimal/wire";
