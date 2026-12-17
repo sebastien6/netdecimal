@@ -1,0 +1,7 @@
+# Aikido secret detection on every commit (free plan), run locally on the staged files.
+# Once per clone: install aikido-local-scanner (https://github.com/AikidoSec/pre-commit), then `pre-commit install`.
+repos:
+  - repo: https://github.com/AikidoSec/pre-commit
+    rev: 3583957947c62769615236e7b8e1e4d3acd1d940
+    hooks:
+      - id: aikido-local-scanner

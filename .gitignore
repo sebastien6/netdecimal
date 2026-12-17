@@ -20,3 +20,8 @@ benchmarks/results/*.json
 .venv-al/
 tools/wire_oracle/obj/
 tools/wire_oracle/bin/
+
+# coverage reports
+coverage.xml
+.coverage
+rust-lcov.info
