@@ -1,6 +1,6 @@
 {
   "name": "netdecimal",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "The arithmetic of .NET System.Decimal and Newtonsoft-compatible JSON for Node (Rust core).",
   "license": "Apache-2.0",
   "author": "Sebastien Durand",

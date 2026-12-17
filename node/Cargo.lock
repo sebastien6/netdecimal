@@ -220,7 +220,7 @@ dependencies = [
 
 [[package]]
 name = "netdecimal-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -229,7 +229,7 @@ dependencies = [
 
 [[package]]
 name = "netdecimal-node"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "itoa",
  "napi",

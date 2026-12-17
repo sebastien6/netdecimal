@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
 ### Security
 
 - `netdecimal-core`: the hidden `fit_big` no longer allocates `10^s` for a huge `s`; the result (zero) is decided without it.
