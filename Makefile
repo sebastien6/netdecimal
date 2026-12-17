@@ -1,7 +1,7 @@
 # netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
 PY ?= .venv/bin/python
 FUZZ_DURATION ?= 30
-.PHONY: plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python fuzz deny wheels check-wheels clean help
+.PHONY: plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -43,6 +43,14 @@ wheels: ## release wheels without Rust sources and without local paths (macOS ar
 	for t in aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do RUSTFLAGS="--remap-path-prefix=$(HOME)=/build --remap-path-prefix=$(PWD)=/src" VIRTUAL_ENV=$(PWD)/.venv .venv/bin/maturin build --release --target $$t --zig --manylinux 2_17 -o dist; done
 check-wheels: ## a delivered wheel must hold no Rust source and no local path
 	@for w in dist/*.whl; do echo $$w; unzip -l $$w | grep -E '\.(rs|toml)$$' && echo "  SOURCE FOUND" || echo "  no Rust source"; unzip -p $$w 'netdecimal/_rs*' | strings | grep -E "$(HOME)|/Users/" && echo "  LOCAL PATH FOUND" || echo "  no local path"; done
+
+node: ## build, type check and test the TypeScript package
+	cd node && pnpm install --frozen-lockfile && pnpm build && pnpm typecheck && pnpm coverage
+parity: build ## compare Python and TypeScript with real .NET 8 and chart it (needs the .NET SDK, matplotlib, a built node/)
+	dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o target/oracle
+	dotnet build -c Release tools/wire_oracle -o target/wire-oracle
+	$(PY) tools/parity/run.py --arithmetic-oracle target/oracle/Oracle.dll --json-oracle target/wire-oracle/WireOracle.dll
+	$(PY) tools/parity/plot.py
 
 # ─── Help ─────────────────────────────────────────────────────────────────────
 

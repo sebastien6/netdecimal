@@ -1,9 +1,29 @@
 //! Text forms of the .NET / Newtonsoft.Json writer: doubles, strings and dates. Pure functions on Rust types (no Python).
 
+/// The shortest round-trip digits of a finite, non-zero double as `{:e}` writes them (`d.ddde-5`, `de22`), and of two equally
+/// short candidates the one nearest to the exact value, a tie going to the even digit, as .NET does: the double
+/// `1216769381337202.25` is `1216769381337202.2`, not `...202.3`.
+fn shortest(x: f64) -> String {
+    let s = format!("{x:e}");
+    let digits = s
+        .bytes()
+        .take_while(|b| *b != b'e')
+        .filter(u8::is_ascii_digit)
+        .count();
+    // A tie needs more digits than a double holds exactly, so shorter texts are already right.
+    if digits >= 16 {
+        let nearest = format!("{x:.*e}", digits - 1); // exact rounding, ties to even
+        if nearest.parse() == Ok(x) {
+            return nearest;
+        }
+    }
+    s
+}
+
 /// Appends a double as `Newtonsoft.Json` writes it (default settings, .NET Core 3.0+ `double.ToString("R")`, then `EnsureDecimalPlace`).
 ///
-/// Shortest round-trip digits; scientific form (`E`, sign, at least two exponent digits) when the decimal exponent is 15 or more,
-/// or below -4; `.0` appended when the text has neither `.` nor `E`; `NaN` and the infinities as quoted strings.
+/// Shortest round-trip digits; scientific form (`E`, sign, at least two exponent digits) when the decimal exponent is 17 or more,
+/// or below -4 (checked against .NET 8; .NET Framework formats doubles differently and is not imitated); `.0` appended when the text has neither `.` nor `E`; `NaN` and the infinities as quoted strings.
 pub fn write_f64(out: &mut Vec<u8>, x: f64) {
     if x.is_nan() {
         out.extend_from_slice(b"\"NaN\"");
@@ -28,11 +48,15 @@ pub fn write_f64(out: &mut Vec<u8>, x: f64) {
     // Fast path: ryu's shortest digits are already in the .NET form between 1e-4 and 1e15 (fixed notation, ".0" for whole numbers).
     let a = x.abs();
     if (1e-4..1e15).contains(&a) {
-        out.extend_from_slice(ryu::Buffer::new().format_finite(x).as_bytes());
-        return;
+        let mut buf = ryu::Buffer::new();
+        let text = buf.format_finite(x);
+        // 17 characters or more can mean 16 digits or more, where the last one needs the tie rule of `shortest`.
+        if text.len() < 17 {
+            out.extend_from_slice(text.as_bytes());
+            return;
+        }
     }
-    // `{:e}` gives the shortest round-trip digits: "d.ddde-5", "d e 22", with a leading "-" for negatives.
-    let s = format!("{x:e}");
+    let s = shortest(x);
     let (mant, exp) = s.split_once('e').expect("LowerExp always has an exponent");
     let exp: i32 = exp.parse().expect("exponent is an integer");
     let (neg, mant) = match mant.strip_prefix('-') {
@@ -43,7 +67,7 @@ pub fn write_f64(out: &mut Vec<u8>, x: f64) {
     if neg {
         out.push(b'-');
     }
-    if !(-4..15).contains(&exp) {
+    if !(-4..17).contains(&exp) {
         out.push(digits[0]);
         if digits.len() > 1 {
             out.push(b'.');
@@ -177,7 +201,7 @@ fn two(out: &mut Vec<u8>, v: u32) {
 
 /// Appends `"YYYY-MM-DDTHH:MM:SS[.f]"` plus `Z` or `+HH:MM` when `offset_min` is given: the fraction has up to 7 digits in
 /// .NET (6 here, Python keeps microseconds), trailing zeros removed, and is absent when zero.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, dead_code)]
 pub fn write_datetime(
     out: &mut Vec<u8>,
     y: i32,
@@ -188,6 +212,36 @@ pub fn write_datetime(
     s: u32,
     micro: u32,
     offset_min: Option<i32>,
+) {
+    let zone = match offset_min {
+        None => Zone::None,
+        Some(0) => Zone::Utc,
+        Some(m) => Zone::Offset(m),
+    };
+    write_datetime_ticks(out, y, mo, d, h, mi, s, micro * 10, zone);
+}
+
+/// The time zone suffix of a date: none (`DateTimeKind.Unspecified`), `Z` (`DateTimeKind.Utc`) or `+HH:MM` (a `DateTimeOffset`,
+/// which writes `+00:00` for UTC).
+#[derive(Clone, Copy)]
+pub enum Zone {
+    None,
+    Utc,
+    Offset(i32),
+}
+
+/// `write_datetime` with the fraction in .NET ticks (7 digits, 100 ns).
+#[allow(clippy::too_many_arguments)]
+pub fn write_datetime_ticks(
+    out: &mut Vec<u8>,
+    y: i32,
+    mo: u32,
+    d: u32,
+    h: u32,
+    mi: u32,
+    s: u32,
+    ticks: u32,
+    zone: Zone,
 ) {
     out.push(b'"');
     two(out, (y / 100) as u32);
@@ -202,18 +256,18 @@ pub fn write_datetime(
     two(out, mi);
     out.push(b':');
     two(out, s);
-    if micro != 0 {
-        let mut f = format!("{micro:06}");
+    if ticks != 0 {
+        let mut f = format!("{ticks:07}");
         while f.ends_with('0') {
             f.pop();
         }
         out.push(b'.');
         out.extend_from_slice(f.as_bytes());
     }
-    match offset_min {
-        None => {}
-        Some(0) => out.push(b'Z'),
-        Some(m) => {
+    match zone {
+        Zone::None => {}
+        Zone::Utc => out.push(b'Z'),
+        Zone::Offset(m) => {
             out.push(if m < 0 { b'-' } else { b'+' });
             let m = m.unsigned_abs();
             two(out, m / 60);
@@ -224,7 +278,8 @@ pub fn write_datetime(
     out.push(b'"');
 }
 
-/// A decimal as `Decimal`'s `Display` writes it (scale kept: `1.50`, `0.0050`, `-3`), straight into the buffer without a `String`.
+/// A decimal as `Newtonsoft.Json` writes it: scale kept (`1.50`, `0.0050`), and `.0` appended to a value of scale 0 (`-3.0`,
+/// `EnsureDecimalPlace`). Straight into the buffer without a `String`.
 pub fn write_decimal(out: &mut Vec<u8>, neg: bool, mantissa: u128, scale: u32) {
     let mut buf = itoa::Buffer::new();
     let digits = buf.format(mantissa).as_bytes();
@@ -234,6 +289,7 @@ pub fn write_decimal(out: &mut Vec<u8>, neg: bool, mantissa: u128, scale: u32) {
     }
     if scale == 0 {
         out.extend_from_slice(digits);
+        out.extend_from_slice(b".0");
     } else if digits.len() > scale {
         let int = digits.len() - scale;
         out.extend_from_slice(&digits[..int]);
@@ -265,8 +321,13 @@ mod tests {
         assert_eq!(f(0.00001), "1E-05");
         assert_eq!(f(1e22), "1E+22");
         assert_eq!(f(1e14), "100000000000000.0");
-        assert_eq!(f(1e15), "1E+15");
+        assert_eq!(f(1e15), "1000000000000000.0");
+        assert_eq!(f(1e16), "10000000000000000.0");
+        assert_eq!(f(1e17), "1E+17");
         assert_eq!(f(123456789012345680.0), "1.2345678901234568E+17");
+        assert_eq!(f(12345678901234568.0), "12345678901234568.0");
+        assert_eq!(f(1_216_769_381_337_202.0 + 0.25), "1216769381337202.2");
+        assert_eq!(f(-(1_457_631_217_798_015.0 + 0.25)), "-1457631217798015.2");
         assert_eq!(f(-2.5e-7), "-2.5E-07");
         assert_eq!(f(1e100), "1E+100");
         assert_eq!(f(5e-324), "5E-324");

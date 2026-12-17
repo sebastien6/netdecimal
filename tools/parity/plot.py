@@ -1,0 +1,79 @@
+"""Draws benchmarks/results/parity.json (written by run.py) into benchmarks/results/parity.png."""
+
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+RESULTS = Path(__file__).resolve().parents[2] / "benchmarks" / "results"
+SERIES = [
+    ("TypeScript", "TypeScript", "#2a78d6"),
+    ("Python", "Python, this change", "#1baf7a"),
+    ("Python (main)", "Python, before (main)", "#eda100"),
+]
+SUITES = [
+    ("arithmetic", "Arithmetic\n+ - * / % round parse"),
+    ("double", "(decimal)double cast"),
+    ("json", "JSON text\nvs Newtonsoft.Json"),
+]
+INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
+
+
+def percent(identical: int, cases: int) -> str:
+    """Never rounds a partial result up to 100 %."""
+    if identical == cases:
+        return "100 %"
+    value = 100 * identical / cases
+    return f"{value:.4f} %" if value > 99.9 else f"{value:.1f} %"
+
+
+def main() -> None:
+    """Draw the chart."""
+    report = json.loads((RESULTS / "parity.json").read_text())["suites"]
+    fig, ax = plt.subplots(figsize=(11, 6.2))
+    series = [s for s in SERIES if s[0] in report["arithmetic"]["results"]]  # "Python (main)" needs run.py --baseline
+    height = 0.26
+    for row, (suite, _) in enumerate(SUITES):
+        data = report[suite]
+        for i, (key, label, color) in enumerate(series):
+            identical, cases = data["results"][key].get("identical", 0), data["cases"]
+            y = row + (i - (len(series) - 1) / 2) * (height + 0.015)
+            ax.barh(y, 100 * identical / cases, height, color=color, label=label if row == 0 else None)
+            differ = cases - identical
+            text = percent(identical, cases) + (f"  ({differ:,} differ)" if differ else "  (none differ)")
+            ax.text(101, y, text, va="center", fontsize=9.5, color=INK)
+    ax.set_yticks(range(len(SUITES)), [f"{name}\n{report[s]['cases'] / 1e6:g} million cases" for s, name in SUITES], color=INK)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 128)
+    ax.set_xticks(range(0, 101, 25))
+    ax.set_xlabel("answers identical to .NET 8, character for character (%)", color=MUTED)
+    ax.tick_params(colors=MUTED, length=0)
+    ax.xaxis.grid(True, color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "bottom"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_color(GRID)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncols=3, frameon=False, fontsize=10)
+    fig.suptitle(
+        "netdecimal compared with real .NET 8 (System.Decimal, Newtonsoft.Json) on the same random inputs",
+        color=INK,
+        fontsize=12.5,
+    )
+    fig.text(
+        0.01,
+        0.012,
+        "The arithmetic differences are all remainders (%) of extreme operands, where netdecimal is "
+        "mathematically exact and .NET 8 is not.",
+        fontsize=8.5,
+        color=MUTED,
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 0.98))
+    fig.savefig(RESULTS / "parity.png", dpi=140)
+    print(RESULTS / "parity.png")
+
+
+if __name__ == "__main__":
+    main()

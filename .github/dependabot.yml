@@ -9,3 +9,16 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+  - package-ecosystem: cargo
+    directory: /node
+    schedule: { interval: weekly }
+  - package-ecosystem: cargo
+    directory: /core/fuzz
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /node
+    schedule: { interval: weekly }
+  - package-ecosystem: nuget
+    directory: /tools/wire_oracle
+    schedule: { interval: monthly }
+

@@ -11,7 +11,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 arbitrary = { version = "1", features = ["derive"] }
 netdecimal-core = { path = ".." }
-num-bigint = "0.4"
+num-bigint = "0.5"
 
 [workspace]
 

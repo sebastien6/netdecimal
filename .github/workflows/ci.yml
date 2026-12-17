@@ -15,11 +15,11 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: clippy, rustfmt
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - name: Set up
@@ -45,11 +45,13 @@ jobs:
     # Line coverage of the Rust crate, shown in the job summary.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: llvm-tools-preview
-      - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+        with:
+          tool: cargo-llvm-cov
       - name: Coverage
         run: |
           cargo llvm-cov -p netdecimal-core --summary-only | tee cov.txt
@@ -58,14 +60,14 @@ jobs:
   deny:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
 
   amazonlinux:
     # Build and test inside Amazon Linux on arm64, the main target platform.
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build the extension and run the tests in amazonlinux:2023
         run: |
           docker run --rm -v "$PWD":/w -w /w amazonlinux:2023 bash -c '
@@ -79,3 +81,73 @@ jobs:
             VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release
             .venv-al/bin/python -m pytest -q tests
           '
+
+  node:
+    # The TypeScript package: lint the binding, build, type check, tests with coverage, audit of its dependencies.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy, rustfmt
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: node/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+          cache-dependency-path: node/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm coverage
+      - run: pnpm audit
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
+        if: runner.os == 'Linux'
+        with:
+          manifest-path: node/Cargo.toml
+
+  dotnet-parity:
+    # Both packages against the real .NET System.Decimal and Newtonsoft.Json, on fresh random inputs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: "8.0.x"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: node/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Build both packages and the two oracles
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q maturin
+          make build
+          (cd node && pnpm install --frozen-lockfile && pnpm build)
+          dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o "$RUNNER_TEMP/arithmetic"
+          dotnet build -c Release tools/wire_oracle -o "$RUNNER_TEMP/json"
+      - name: Compare
+        run: |
+          .venv/bin/python tools/parity/run.py --millions 0.5 \
+            --arithmetic-oracle "$RUNNER_TEMP/arithmetic/Oracle.dll" --json-oracle "$RUNNER_TEMP/json/WireOracle.dll"
+          .venv/bin/python tools/parity/check.py
+

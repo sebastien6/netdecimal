@@ -1,8 +1,9 @@
 //! Micro-benchmarks of the Rust core (no Python involved): `cargo bench -p netdecimal-core`.
 //! Two operand sets: "typical" (up to 8 integer digits, scale 0 to 6, like business values) and "wide" (28 to 29 digits, scale up to 28,
 //! which takes the slow 256-bit paths). Reference .NET 11 on the same laptop: add 9 ns, mul 14 ns, div 81 ns, round 14 ns.
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{criterion_group, criterion_main, Criterion};
 use netdecimal_core::{Decimal, MidpointRounding};
+use std::hint::black_box;
 
 const LIM: u128 = 1 << 96;
 

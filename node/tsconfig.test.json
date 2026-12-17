@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "rootDir": ".", "noUncheckedIndexedAccess": false, "allowImportingTsExtensions": true },
+  "include": ["ts", "test", "bench", "vitest.config.ts"]
+}
