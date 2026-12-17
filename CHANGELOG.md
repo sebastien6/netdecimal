@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-17
+
+- No code change. All npm packages are published from GitHub with trusted publishing.
+
 ## [1.2.2] - 2026-12-17
 
 ## [1.2.1] - 2026-12-17
