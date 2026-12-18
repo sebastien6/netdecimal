@@ -7,6 +7,8 @@ Rust ([`netdecimal-core`](https://crates.io/crates/netdecimal-core)). Node 22.12
 npm install netdecimal
 ```
 
+[API documentation](https://sebastien6.github.io/netdecimal/typescript/index.html)
+
 ```ts
 import { NetDecimal, MidpointRounding, total } from "netdecimal";
 import { dumps, loads } from "netdecimal/wire";
