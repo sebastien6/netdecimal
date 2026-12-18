@@ -1,0 +1,4 @@
+# TypeDoc 0.28 asks for minimatch 10, which has two moderate advisories (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249);
+# fixed in 11.0.8. Drop this when TypeDoc moves to minimatch 11.
+overrides:
+  minimatch: ">=11.0.8"
