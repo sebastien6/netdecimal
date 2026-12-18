@@ -26,3 +26,5 @@ coverage.xml
 .coverage
 rust-lcov.info
 sonar-coverage.xml
+/site/
+tools/docs/node_modules/

@@ -9,7 +9,7 @@
 [![npm](https://img.shields.io/npm/v/netdecimal)](https://www.npmjs.com/package/netdecimal)
 [![crates.io](https://img.shields.io/crates/v/netdecimal-core)](https://crates.io/crates/netdecimal-core)
 [![docs.rs](https://img.shields.io/docsrs/netdecimal-core)](https://docs.rs/netdecimal-core)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/sebastien6/netdecimal/blob/main/LICENSE)
 
 The arithmetic of .NET `System.Decimal` for Python and for TypeScript / Node, with no .NET needed. In Python, a compiled (Rust) backend is used when a wheel exists for your platform; everywhere else the pure-Python reference runs, with the same results.
 
@@ -20,6 +20,8 @@ cargo add netdecimal-core       # the same arithmetic as a Rust crate, no Python
 ```
 
 Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
+
+**API documentation:** [Python](https://sebastien6.github.io/netdecimal/python/netdecimal.html) · [TypeScript / Node](https://sebastien6.github.io/netdecimal/typescript/index.html) · [Rust](https://docs.rs/netdecimal-core)
 
 This repository holds: `core/`, the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core); `rust/`, the PyO3 binding; `src/`, the Python package; `node/`, the TypeScript package.
 
@@ -49,10 +51,10 @@ NetDecimal(0.1)                             # TypeError, as before
 In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The .NET 10 behaviour was checked on .NET 11 only.
 
 ## TypeScript / Node
-The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](node/README.md).
+The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 
 ## How close to .NET
-![Share of answers identical to .NET 8](benchmarks/results/parity.png)
+![Share of answers identical to .NET 8](https://raw.githubusercontent.com/sebastien6/netdecimal/main/benchmarks/results/parity.png)
 
 Real .NET 8, the Python package and the Node package on the same random inputs (`tools/parity`): 5,000,000 arithmetic operations
 (56 differ, all `%` of extreme operands where .NET 8 itself is not exact), 5,000,000 `(decimal)double` casts and 1,000,000 JSON

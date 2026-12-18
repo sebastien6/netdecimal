@@ -31,6 +31,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
+Documentation = "https://sebastien6.github.io/netdecimal/python/netdecimal.html"
 Homepage = "https://github.com/sebastien6/netdecimal"
 Source = "https://github.com/sebastien6/netdecimal"
 Issues = "https://github.com/sebastien6/netdecimal/issues"
@@ -38,6 +39,7 @@ Changelog = "https://github.com/sebastien6/netdecimal/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["pytest>=8", "hypothesis>=6"]
+docs = ["pdoc==16.0.0"]
 
 [tool.maturin]
 python-source = "src"
