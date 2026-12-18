@@ -25,6 +25,8 @@ jobs:
     with:
       ash-version: v3.8.1
       fail-on-findings: false
+      # npm-audit needs package-lock.json; node/ uses pnpm, so it can only error here.
+      ash-args: --exclude-scanners npm-audit
       collect-sarif-report: false # uploaded by the next job, which also works on push and schedule
       collect-junit-xml-report: false
 
