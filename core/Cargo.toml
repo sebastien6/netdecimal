@@ -1,6 +1,6 @@
 [package]
 name = "netdecimal-core"
-version = "1.2.3"
+version = "1.2.4"
 edition = "2021"
 authors = ["Sebastien Durand"]
 description = "The arithmetic of the .NET System.Decimal (96-bit integer, scale 0 to 28, .NET rounding) in safe Rust."
