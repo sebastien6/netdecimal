@@ -26,8 +26,22 @@ jobs:
       ash-version: v3.8.1
       fail-on-findings: false
       config: .ash/.ash.yaml
-      # npm-audit needs package-lock.json; node/ uses pnpm, so it can only error here.
-      ash-args: --exclude-scanners npm-audit
+      # Scanners this repository has no use for. Each install-* input is switched off too, or the tool is installed for nothing.
+      #   npm-audit needs package-lock.json; node/ uses pnpm, so it can only error here.
+      #   cdk-nag, cfn-guard, cfn-lint, cfn-nag: no CDK, no CloudFormation, no Guard rules.
+      #   opengrep: same rules and same findings as semgrep, which stays.
+      #   checkov: infrastructure as code (none here); its workflow checks are covered by zizmor and actionlint.
+      install-cfn-nag: false
+      install-cfn-guard: false
+      install-opengrep: false
+      ash-args: >-
+        --exclude-scanners npm-audit
+        --exclude-scanners cdk-nag
+        --exclude-scanners cfn-guard
+        --exclude-scanners cfn-lint
+        --exclude-scanners cfn-nag
+        --exclude-scanners opengrep
+        --exclude-scanners checkov
       collect-sarif-report: false # uploaded by the next job, which also works on push and schedule
       collect-junit-xml-report: false
 
