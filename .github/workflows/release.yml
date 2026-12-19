@@ -283,3 +283,49 @@ jobs:
             if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then echo "$spec is already published"; continue; fi
             npm publish "./$file" --access public --ignore-scripts
           done
+
+  github-release:
+    # A GitHub Release for the tag, with the wheels, the sdist and the npm tarballs attached and signed.
+    # Signed with Sigstore (keyless, from this workflow's identity); the bundle is attached as <tag>.sigstore.json and every
+    # file is verified against it before the job ends. Verify later: gh attestation verify <file> --repo sebastien6/netdecimal
+    # Runs only after the registries took the release; the npm job may be switched off (NPM_PUBLISH), so "skipped" is fine.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.publish-pypi.result == 'success' && needs.publish-crate.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.publish-npm.result) }}
+    needs: [publish-pypi, publish-crate, publish-npm, node-packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its files
+      id-token: write # Sigstore signing certificate
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: release
+          # Python files only (the run also holds the Node binaries) and the npm tarballs.
+          pattern: "{wheels-*,sdist,npm-tarballs}"
+          merge-multiple: true
+      - name: List the files to release
+        run: |
+          mkdir -p assets
+          find release \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.tgz' \) -exec cp {} assets/ \;
+          ls -l assets
+          test "$(ls assets | wc -l)" -gt 0
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        id: attest
+        with:
+          subject-path: assets/*
+      - name: Verify every signature, then create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          for file in assets/*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
+          cp "$BUNDLE" "assets/$TAG.sigstore.json"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" assets/* --verify-tag --generate-notes --title "$TAG" --repo "$GITHUB_REPOSITORY"
+          fi
