@@ -1,0 +1,80 @@
+name: Bump version
+# Comment "/release patch", "/release minor" or "/release major" on the pull request you are about to merge, once its checks are green.
+# This runs tools/release/set_version.py (the same as `make version`), commits "release: X.Y.Z" to the pull request branch and
+# starts ci and CodeQL on it (a commit pushed with the workflow token starts no checks by itself). Merge when they are green:
+# tag-release.yml then tags main and starts the release.
+# A comment event runs the copy of this file on main, with a write token. So: only the repository owner can use it, only on a
+# branch of this repository (never a fork, never main), and the comment is matched strictly and never put into a shell command.
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers] owner only, same-repo branch only, comment never reaches a shell (see above)
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    if: >-
+      github.event.issue.pull_request
+      && startsWith(github.event.comment.body, '/release ')
+      && github.event.comment.user.login == github.repository_owner
+      && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the bump commit to the branch
+      actions: write # start ci and CodeQL on it
+      pull-requests: write # answer on the pull request
+    steps:
+      - name: Read the request and the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT: ${{ github.event.comment.body }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$COMMENT" | grep -qxE '/release (patch|minor|major)[[:space:]]*'; then
+            gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Use exactly \`/release patch\`, \`/release minor\` or \`/release major\`."
+            exit 1
+          fi
+          echo "bump=$(printf '%s' "$COMMENT" | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          read -r head_ref head_repo state < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.head.ref, .head.repo.full_name, .state] | @tsv')
+          [ "$state" = open ] || { echo "::error::pull request is not open"; exit 1; }
+          [ "$head_repo" = "$GITHUB_REPOSITORY" ] || { echo "::error::branch is from a fork: not touching it"; exit 1; }
+          [ "$head_ref" != main ] || { echo "::error::refusing to bump main directly"; exit 1; }
+          echo "ref=$head_ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.pr.outputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Refuse a branch that already carries a version change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git fetch --no-tags origin main
+          if ! git diff --quiet origin/main...HEAD -- core/Cargo.toml Cargo.toml node/Cargo.toml pyproject.toml node/package.json src/netdecimal/__init__.py; then
+            gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "This branch already changes the version, so nothing was bumped (no double bump)."
+            exit 1
+          fi
+      - name: Raise the version everywhere
+        env:
+          BUMP: ${{ steps.pr.outputs.bump }}
+        run: |
+          python3 tools/release/set_version.py "$BUMP"
+          echo "VERSION=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
+      - name: Commit, push and start the checks on the new commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.ref }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "release: $VERSION"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run codeql.yml --ref "$BRANCH"
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Version $VERSION committed to \`$BRANCH\`; ci and CodeQL started on it. Merge when they are green: the release then starts by itself."
