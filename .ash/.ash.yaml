@@ -1,0 +1,12 @@
+project_name: netdecimal
+global_settings:
+  severity_threshold: MEDIUM
+  ignore_paths:
+    - path: "tests/data/wire-dotnet.tsv.gz"
+      reason: >-
+        False positive. .NET System.Decimal oracle data: hex bit patterns and hashes of
+        test values. ASH unpacks the archive and detect-secrets flags every hex string.
+    - path: "sonar-project.properties"
+      reason: >-
+        False positive. Holds the public SonarQube organization and project key; the
+        token is a CI secret and is never stored in the repository.
