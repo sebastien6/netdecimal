@@ -33,7 +33,7 @@ jobs:
           node-version: 22
       - name: Build both packages and the two oracles
         run: |
-          uv sync --locked --group dev --no-install-project
+          uv sync --locked --group dev --no-install-project --no-build
           make build
           (cd node && pnpm install --frozen-lockfile && pnpm build)
           dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o "$RUNNER_TEMP/arithmetic"

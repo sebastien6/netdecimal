@@ -29,7 +29,7 @@ jobs:
           enable-cache: false
       - name: Set up
         run: |
-          uv sync --locked --group dev --no-install-project
+          uv sync --locked --group dev --no-install-project --no-build
       - name: Rust tests, clippy, format
         run: |
           cargo test -p netdecimal-core
@@ -90,7 +90,7 @@ jobs:
             chmod +x rustup-init && ./rustup-init -y --profile minimal >/dev/null && rm rustup-init
             . ~/.cargo/env
             export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
-            uv sync --locked --group dev --no-install-project
+            uv sync --locked --group dev --no-install-project --no-build
             VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release --uv
             .venv-al/bin/python -m pytest -q tests
           '

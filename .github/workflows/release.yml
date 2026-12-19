@@ -108,7 +108,7 @@ jobs:
             set -e
             dnf install -y python3.11 >/dev/null
             export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
-            uv sync --locked --only-group test
+            uv sync --locked --only-group test --no-build
             uv pip install --python .venv-al/bin/python --no-deps dist/*.whl
             .venv-al/bin/python -c "import netdecimal; print(netdecimal.BACKEND); assert netdecimal.BACKEND == \"rust\""
             .venv-al/bin/python -m pytest -q tests
@@ -208,7 +208,7 @@ jobs:
         env:
           RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          uv sync --locked --only-group zig
+          uv sync --locked --only-group zig --no-build
           PATH="$PWD/.venv/bin:$PATH" cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
           cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
       - name: Build (Windows)
