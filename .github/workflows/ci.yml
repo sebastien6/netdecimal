@@ -24,11 +24,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - name: Set up
         run: |
-          python -m venv .venv
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install maturin pytest hypothesis ruff mypy
+          uv sync --locked --group dev --no-install-project
       - name: Rust tests, clippy, format
         run: |
           cargo test -p netdecimal-core
@@ -76,19 +77,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - name: Build the extension and run the tests in amazonlinux:2023
         run: |
-          docker run --rm -v "$PWD":/w -w /w amazonlinux:2023 bash -c '
+          docker run --rm -v "$PWD":/w -v "$(command -v uv)":/usr/local/bin/uv:ro -w /w amazonlinux:2023 bash -c '
             set -e
-            dnf install -y python3.11 python3.11-pip gcc >/dev/null
+            dnf install -y python3.11 gcc >/dev/null
             curl -sSfO https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-unknown-linux-gnu/rustup-init
             echo "9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282  rustup-init" | sha256sum -c -
             chmod +x rustup-init && ./rustup-init -y --profile minimal >/dev/null && rm rustup-init
             . ~/.cargo/env
-            python3.11 -m venv .venv-al
-            .venv-al/bin/pip install -q --upgrade pip
-            .venv-al/bin/pip install -q maturin pytest hypothesis
-            VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release
+            export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
+            uv sync --locked --group dev --no-install-project
+            VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release --uv
             .venv-al/bin/python -m pytest -q tests
           '
 

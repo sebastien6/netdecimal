@@ -5,7 +5,7 @@ FUZZ_DURATION ?= 30
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
-	VIRTUAL_ENV=$(PWD)/.venv .venv/bin/maturin develop --release
+	VIRTUAL_ENV=$(PWD)/.venv .venv/bin/maturin develop --release --uv
 test: test-rust test-python ## all tests
 test-rust: ## Rust unit/property/thread tests, debug build (overflow checks on)
 	cargo test -p netdecimal-core

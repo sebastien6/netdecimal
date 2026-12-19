@@ -5,7 +5,7 @@ Thank you for helping. By submitting a contribution you agree that it is license
 ## Set up
 
 ```bash
-python -m venv .venv && .venv/bin/pip install maturin pytest hypothesis ruff mypy
+uv sync --locked --group dev --no-install-project   # creates .venv from uv.lock
 make build        # develop build of the Rust extension
 make test         # Rust and Python tests
 make lint         # clippy -D warnings, rustfmt, ruff, mypy --strict

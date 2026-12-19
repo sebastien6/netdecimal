@@ -32,6 +32,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           package_json_file: node/package.json
@@ -44,9 +47,7 @@ jobs:
         run: cargo llvm-cov -p netdecimal-core --lcov --output-path rust-lcov.info
       - name: Python tests with coverage
         run: |
-          python -m venv .venv
-          .venv/bin/pip install -q --upgrade pip
-          .venv/bin/pip install -q maturin pytest pytest-cov hypothesis
+          uv sync --locked --group dev --no-install-project
           make build
           .venv/bin/python -m pytest -q --cov=netdecimal --cov-report=xml
       - name: TypeScript tests with coverage

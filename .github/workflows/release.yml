@@ -99,14 +99,19 @@ jobs:
         with:
           name: wheels-ubuntu-24.04-arm-aarch64-2_17
           path: dist
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - name: Install the wheel and run the tests in amazonlinux:2023
         run: |
-          docker run --rm -v "$PWD":/w -w /w amazonlinux:2023 bash -c '
+          docker run --rm -v "$PWD":/w -v "$(command -v uv)":/usr/local/bin/uv:ro -w /w amazonlinux:2023 bash -c '
             set -e
-            dnf install -y python3.11 python3.11-pip >/dev/null
-            python3.11 -m pip install -q dist/*.whl pytest hypothesis
-            python3.11 -c "import netdecimal; print(netdecimal.BACKEND); assert netdecimal.BACKEND == \"rust\""
-            python3.11 -m pytest -q tests
+            dnf install -y python3.11 >/dev/null
+            export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
+            uv sync --locked --only-group test
+            uv pip install --python .venv-al/bin/python --no-deps dist/*.whl
+            .venv-al/bin/python -c "import netdecimal; print(netdecimal.BACKEND); assert netdecimal.BACKEND == \"rust\""
+            .venv-al/bin/python -m pytest -q tests
           '
 
   publish-pypi:
@@ -195,13 +200,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - name: Build (Linux, with zig so that old glibc and musl work)
         if: runner.os == 'Linux'
         env:
           RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          pip install -q --only-binary :all: ziglang==0.15.2 cargo-zigbuild==0.25.0
-          cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
+          uv sync --locked --only-group zig
+          PATH="$PWD/.venv/bin:$PATH" cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
           cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
       - name: Build (Windows)
         if: runner.os == 'Windows'
