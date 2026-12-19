@@ -179,12 +179,40 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, file: linux-x64-gnu, zig: ".2.17" }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, file: linux-arm64-gnu, zig: ".2.17" }
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, file: linux-x64-musl, zig: "" }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, file: linux-arm64-musl, zig: "" }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, file: win32-x64-msvc }
-          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, file: win32-arm64-msvc }
+          - {
+              os: ubuntu-latest,
+              target: x86_64-unknown-linux-gnu,
+              file: linux-x64-gnu,
+              zig: ".2.17",
+            }
+          - {
+              os: ubuntu-24.04-arm,
+              target: aarch64-unknown-linux-gnu,
+              file: linux-arm64-gnu,
+              zig: ".2.17",
+            }
+          - {
+              os: ubuntu-latest,
+              target: x86_64-unknown-linux-musl,
+              file: linux-x64-musl,
+              zig: "",
+            }
+          - {
+              os: ubuntu-24.04-arm,
+              target: aarch64-unknown-linux-musl,
+              file: linux-arm64-musl,
+              zig: "",
+            }
+          - {
+              os: windows-latest,
+              target: x86_64-pc-windows-msvc,
+              file: win32-x64-msvc,
+            }
+          - {
+              os: windows-11-arm,
+              target: aarch64-pc-windows-msvc,
+              file: win32-arm64-msvc,
+            }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -209,7 +237,8 @@ jobs:
           RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
         run: |
           uv sync --locked --only-group zig --no-build
-          PATH="$PWD/.venv/bin:$PATH" cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
+          # uv puts .venv in the repo root (it finds pyproject.toml above node/), not in node/
+          PATH="$GITHUB_WORKSPACE/.venv/bin:$PATH" cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
           cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
       - name: Build (Windows)
         if: runner.os == 'Windows'
