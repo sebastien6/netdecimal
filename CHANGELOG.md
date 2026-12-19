@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-19
+
 ## [1.3.0] - 2026-12-19
 
 ## [1.2.5] - 2026-12-18
