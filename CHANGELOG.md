@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-20
+
 ### Fixed (result changed)
 
 - `from_double` / `fromDouble`: the exact `(decimal)double` cast now starts at `dotnet=11`, not `dotnet=10`. Measured on real runtimes
