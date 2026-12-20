@@ -1,13 +1,17 @@
 """Feeds the same random inputs to real .NET, the Python package and the TypeScript package, and counts identical answers.
 
     python run.py --arithmetic-oracle Oracle.dll --json-oracle WireOracle.dll [--baseline PYTHON] [--millions N]
+                  [--dotnet-exe PATH --dotnet-root DIR --fx-version X.Y.Z --dotnet-major N --out FILE]
 
 Writes benchmarks/results/parity.json; plot.py draws it. ``--baseline`` is the interpreter of an older netdecimal install.
+The options of the second line compare against one chosen .NET runtime instead of the ``dotnet`` on the PATH (see per_runtime.py):
+``--fx-version`` runs the oracles on that runtime and ``--dotnet-major`` is the ``dotnet=`` the packages imitate for the cast.
 """
 
 import argparse
 import collections
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -19,10 +23,10 @@ ROOT = HERE.parent.parent
 CHUNK = 500_000
 
 
-def run(command: list, stdin: Path, stdout: Path) -> None:
+def run(command: list, stdin: Path, stdout: Path, env: dict | None = None) -> None:
     """Run a command from one file into another."""
     with stdin.open("rb") as i, stdout.open("wb") as o:
-        subprocess.run(command, stdin=i, stdout=o, check=True)
+        subprocess.run(command, stdin=i, stdout=o, check=True, env=env)
 
 
 def classify(suite: str, line: str, want: str, got: str) -> str:
@@ -44,7 +48,17 @@ def main() -> int:
     p.add_argument("--json-oracle", required=True)
     p.add_argument("--baseline")
     p.add_argument("--millions", type=float, default=5.0, help="arithmetic and cast cases; JSON documents are a fifth")
+    p.add_argument("--dotnet-exe", default="dotnet", help="the dotnet host to run the oracles with")
+    p.add_argument("--dotnet-root", help="DOTNET_ROOT of that host")
+    p.add_argument("--fx-version", help="run the oracles on exactly this runtime version")
+    p.add_argument("--dotnet-major", type=int, default=9, help="the dotnet= the packages imitate for the (decimal)double cast")
+    p.add_argument("--out", type=Path, default=ROOT / "benchmarks" / "results" / "parity.json")
     args = p.parse_args()
+    dotnet_env = {**os.environ, "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", "DOTNET_NOLOGO": "1"}
+    if args.dotnet_root:
+        dotnet_env["DOTNET_ROOT"] = args.dotnet_root
+    host = [args.dotnet_exe, *(["--fx-version", args.fx_version] if args.fx_version else [])]
+    contender_env = {**os.environ, "PARITY_DOTNET": str(args.dotnet_major)}
     total = int(args.millions * 1_000_000)
     suites = {
         "arithmetic": (args.arithmetic_oracle, total, lambda n, seed: [str(ROOT / "tools/live_oracle/gen.py"), n, seed]),
@@ -66,9 +80,9 @@ def main() -> int:
                 n = min(CHUNK, size - done)
                 with inputs.open("wb") as out:
                     subprocess.run([sys.executable, *map(str, generate(n, seed))], stdout=out, check=True)
-                run(["dotnet", oracle], inputs, expected)
+                run([*host, oracle], inputs, expected, dotnet_env)
                 for name, command in contenders.items():
-                    run([*command, suite], inputs, answers)
+                    run([*command, suite], inputs, answers, contender_env)
                     with inputs.open() as i, expected.open() as e, answers.open() as a:
                         for line, want, got in zip(i, e, a, strict=True):
                             kind = classify(suite, line, want.rstrip("\n"), got.rstrip("\n"))
@@ -79,7 +93,7 @@ def main() -> int:
                 done += n
                 print(suite, done, {k: dict(v) for k, v in counts.items()}, flush=True)
             report["suites"][suite] = {"cases": size, "results": {k: dict(v) for k, v in counts.items()}, "examples": examples}
-    out = ROOT / "benchmarks" / "results" / "parity.json"
+    out = args.out
     out.write_text(json.dumps(report, indent=1) + "\n")
     print(out)
     return 0

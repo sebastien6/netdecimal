@@ -3,6 +3,7 @@
 import base64
 import importlib.util
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -45,7 +46,7 @@ def double(line: str) -> str:
     """Answer one (decimal)double line: the text and the scale."""
     x = struct.unpack("<d", struct.pack("<Q", int(line.split("|")[1], 16)))[0]
     try:
-        v = NetDecimal.from_double(x)
+        v = NetDecimal.from_double(x, dotnet=int(os.environ.get("PARITY_DOTNET", "9")))  # the .NET major being compared
     except OverflowError:
         return "ERR:overflow"
     return f"{v}|{v.scale}"
