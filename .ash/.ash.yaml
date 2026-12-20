@@ -10,3 +10,11 @@ global_settings:
       reason: >-
         False positive. Holds the public SonarQube organization and project key; the
         token is a CI secret and is never stored in the repository.
+    - path: "target/**"
+      reason: >-
+        Build and lab output (cargo, docs virtualenv, version matrix, old-release test copies); not our code.
+        Git ignores it, but bandit and semgrep do not read .gitignore.
+    - path: ".venv/**"
+      reason: Local virtualenv of third-party packages; not our code.
+    - path: "node/node_modules/**"
+      reason: Third-party packages; npm audit and Dependabot cover them.
