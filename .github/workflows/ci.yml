@@ -5,6 +5,11 @@ on:
   pull_request:
   workflow_dispatch: # started by the Bump version workflow, whose commit does not trigger checks by itself
 
+concurrency:
+  # A new push to a pull request cancels the run that is still going for the same pull request (runs on main are never cancelled).
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
