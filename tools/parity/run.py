@@ -25,10 +25,16 @@ ROOT = HERE.parent.parent
 CHUNK = 500_000
 
 
+SAFE_ARGUMENT = re.compile(r"[A-Za-z0-9._\-/@:+=]+")
+
+
 def run(command: list, stdin: Path, stdout: Path, env: dict | None = None) -> None:
-    """Run a command from one file into another."""
+    """Run a command from one file into another; arguments must be plain path or option text."""
+    for argument in command:
+        if not SAFE_ARGUMENT.fullmatch(str(argument)):
+            raise ValueError(f"unsafe command-line argument: {argument!r}")
     with stdin.open("rb") as i, stdout.open("wb") as o:
-        subprocess.run(command, stdin=i, stdout=o, check=True, env=env)
+        subprocess.run(command, stdin=i, stdout=o, check=True, env=env, shell=False)
 
 
 def classify(suite: str, line: str, want: str, got: str) -> str:
