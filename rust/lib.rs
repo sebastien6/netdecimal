@@ -3,6 +3,7 @@
 //! (immutable, no interior mutability), so it is safe to share between threads, including on a free-threaded Python.
 //!
 //! The doc comments of the methods become the Python docstrings.
+#![forbid(unsafe_code)]
 #![warn(missing_docs)]
 use netdecimal_core::{Decimal, Error, MidpointRounding};
 use pyo3::exceptions::{PyOverflowError, PyTypeError, PyValueError, PyZeroDivisionError};
