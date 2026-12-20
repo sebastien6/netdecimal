@@ -1,0 +1,756 @@
+{
+ "index": {
+  "DivideByZeroError": {
+   "kind": "reexport"
+  },
+  "FormatError": {
+   "kind": "reexport"
+  },
+  "OverflowError": {
+   "kind": "reexport"
+  },
+  "Operand": {
+   "kind": "type",
+   "type": "NetDecimal | string | bigint | number"
+  },
+  "MidpointRounding": {
+   "kind": "const",
+   "type": "Readonly<{ readonly ToEven: \"even\"; readonly AwayFromZero: \"away\"; }>"
+  },
+  "type MidpointRounding": {
+   "kind": "type",
+   "type": "(typeof MidpointRounding)[keyof typeof MidpointRounding]"
+  },
+  "NetDecimal": {
+   "kind": "class",
+   "members": {
+    "constructor": {
+     "kind": "constructor",
+     "params": [
+      [
+       "value",
+       true,
+       "Operand"
+      ]
+     ]
+    },
+    "static fromDouble": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "value",
+       false,
+       "number | bigint"
+      ],
+      [
+       "options",
+       true,
+       "{ dotnet?: number; }"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "get bits": {
+     "kind": "getter",
+     "static": false,
+     "type": "bigint"
+    },
+    "get scale": {
+     "kind": "getter",
+     "static": false,
+     "type": "number"
+    },
+    "isZero": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "add": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "sub": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "mul": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "div": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "rem": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "neg": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "NetDecimal"
+    },
+    "abs": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "NetDecimal"
+    },
+    "compareTo": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "number"
+    },
+    "equals": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "unknown"
+      ]
+     ],
+     "type": "boolean"
+    },
+    "lt": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "boolean"
+    },
+    "le": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "boolean"
+    },
+    "gt": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "boolean"
+    },
+    "ge": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "other",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "boolean"
+    },
+    "round": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "decimals",
+       true,
+       "number"
+      ],
+      [
+       "mode",
+       true,
+       "MidpointRounding"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "truncate": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "NetDecimal"
+    },
+    "floor": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "NetDecimal"
+    },
+    "ceiling": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "NetDecimal"
+    },
+    "toString": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "string"
+    },
+    "toJSON": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "string"
+    },
+    "hashKey": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "string"
+    },
+    "[Symbol.toPrimitive]": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "hint",
+       false,
+       "string"
+      ]
+     ],
+     "type": "string"
+    },
+    "[INSPECT]": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "string"
+    }
+   }
+  },
+  "fromBits": {
+   "kind": "const",
+   "type": "(bits: bigint) => NetDecimal"
+  },
+  "MAX_VALUE": {
+   "kind": "const",
+   "type": "NetDecimal"
+  },
+  "MIN_VALUE": {
+   "kind": "const",
+   "type": "NetDecimal"
+  },
+  "total": {
+   "kind": "function",
+   "params": [
+    [
+     "values",
+     false,
+     "Iterable<Operand>"
+    ]
+   ],
+   "type": "NetDecimal"
+  },
+  "mean": {
+   "kind": "function",
+   "params": [
+    [
+     "values",
+     false,
+     "Iterable<Operand>"
+    ]
+   ],
+   "type": "NetDecimal"
+  },
+  "dot": {
+   "kind": "function",
+   "params": [
+    [
+     "xs",
+     false,
+     "Iterable<Operand>"
+    ],
+    [
+     "ys",
+     false,
+     "Iterable<Operand>"
+    ]
+   ],
+   "type": "NetDecimal"
+  }
+ },
+ "wire": {
+  "Raw": {
+   "kind": "class",
+   "members": {
+    "text": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "string"
+    },
+    "constructor": {
+     "kind": "constructor",
+     "params": [
+      [
+       "text",
+       false,
+       "string"
+      ]
+     ]
+    }
+   }
+  },
+  "Double": {
+   "kind": "class",
+   "members": {
+    "value": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "constructor": {
+     "kind": "constructor",
+     "params": [
+      [
+       "value",
+       false,
+       "number"
+      ]
+     ]
+    }
+   }
+  },
+  "NetDate": {
+   "kind": "class",
+   "members": {
+    "year": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "month": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "day": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "constructor": {
+     "kind": "constructor",
+     "params": [
+      [
+       "year",
+       false,
+       "number"
+      ],
+      [
+       "month",
+       false,
+       "number"
+      ],
+      [
+       "day",
+       false,
+       "number"
+      ]
+     ]
+    }
+   }
+  },
+  "DateTimeParts": {
+   "kind": "interface",
+   "members": {
+    "year": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": false,
+     "type": "number"
+    },
+    "month": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": false,
+     "type": "number"
+    },
+    "day": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": false,
+     "type": "number"
+    },
+    "hour": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
+    },
+    "minute": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
+    },
+    "second": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
+    },
+    "ticks": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
+    },
+    "offset": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "null | \"Z\" | number"
+    }
+   }
+  },
+  "NetDateTime": {
+   "kind": "class",
+   "members": {
+    "year": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "month": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "day": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "hour": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "minute": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "second": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "ticks": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "number"
+    },
+    "offset": {
+     "kind": "property",
+     "static": false,
+     "readonly": true,
+     "optional": false,
+     "type": "null | \"Z\" | number"
+    },
+    "constructor": {
+     "kind": "constructor",
+     "params": [
+      [
+       "parts",
+       false,
+       "DateTimeParts"
+      ]
+     ]
+    }
+   }
+  },
+  "DumpsOptions": {
+   "kind": "interface",
+   "members": {
+    "dates": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "\"datetime\" | \"date\""
+    }
+   }
+  },
+  "LoadsOptions": {
+   "kind": "interface",
+   "members": {
+    "numbers": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "\"decimal\" | \"float\""
+    },
+    "objects": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "\"object\" | \"map\""
+    }
+   }
+  },
+  "unknownTypeCount": {
+   "kind": "const",
+   "type": "() => number"
+  },
+  "resetUnknownTypeCount": {
+   "kind": "function",
+   "params": [],
+   "type": "void"
+  },
+  "dumps": {
+   "kind": "function",
+   "params": [
+    [
+     "tree",
+     false,
+     "unknown"
+    ],
+    [
+     "options",
+     true,
+     "DumpsOptions"
+    ]
+   ],
+   "type": "Buffer"
+  },
+  "loads": {
+   "kind": "function",
+   "params": [
+    [
+     "data",
+     false,
+     "string | Uint8Array"
+    ],
+    [
+     "options",
+     true,
+     "LoadsOptions"
+    ]
+   ],
+   "type": "unknown"
+  },
+  "shadowMismatchCount": {
+   "kind": "const",
+   "type": "() => number"
+  },
+  "resetShadowMismatchCount": {
+   "kind": "function",
+   "params": [],
+   "type": "void"
+  },
+  "setShadowLogger": {
+   "kind": "function",
+   "params": [
+    [
+     "logger",
+     false,
+     "(message: string) => void"
+    ]
+   ],
+   "type": "void"
+  },
+  "shadow": {
+   "kind": "function",
+   "params": [
+    [
+     "oldBytes",
+     false,
+     "Uint8Array"
+    ],
+    [
+     "tree",
+     false,
+     "unknown"
+    ],
+    [
+     "options",
+     true,
+     "DumpsOptions"
+    ]
+   ],
+   "type": "boolean"
+  }
+ },
+ "errors": {
+  "OverflowError": {
+   "kind": "class",
+   "members": {
+    "name": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": false,
+     "type": "string"
+    }
+   },
+   "extends": "RangeError"
+  },
+  "DivideByZeroError": {
+   "kind": "class",
+   "members": {
+    "name": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": false,
+     "type": "string"
+    }
+   },
+   "extends": "RangeError"
+  },
+  "FormatError": {
+   "kind": "class",
+   "members": {
+    "name": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": false,
+     "type": "string"
+    }
+   },
+   "extends": "SyntaxError"
+  },
+  "translate": {
+   "kind": "function",
+   "params": [
+    [
+     "error",
+     false,
+     "unknown"
+    ],
+    [
+     "text",
+     true,
+     "string"
+    ]
+   ],
+   "type": "unknown"
+  }
+ }
+}

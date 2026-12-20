@@ -16,7 +16,7 @@ import { dumps, loads } from "netdecimal/wire";
 new NetDecimal("1.50").mul(2).toString();                              // "3.00"
 new NetDecimal(1).div(3).toString();                                   // "0.3333333333333333333333333333"
 new NetDecimal("2.5").round(0, MidpointRounding.AwayFromZero);         // 3
-NetDecimal.fromDouble(0.1, { dotnet: 10 });                            // the (decimal)double cast of a given .NET version
+NetDecimal.fromDouble(0.1, { dotnet: 11 });                            // the (decimal)double cast of a given .NET version
 total(["0.1", "0.2", "0.3"]);                                          // 0.6, in one native call
 
 dumps({ price: new NetDecimal("1.50"), units: new NetDecimal(100) });  // {"price":1.50,"units":100.0}
@@ -52,7 +52,7 @@ loads('{"price":1.50}');                                               // { pric
 Measured against .NET 8 and Newtonsoft.Json 13 with `tools/parity` (see the chart in the repository, `benchmarks/results/parity.png`):
 5,000,000 arithmetic operations (56 differ, all `%` of extreme operands, where this library is mathematically exact and .NET 8 is
 not), 5,000,000 `(decimal)double` casts and 1,000,000 JSON documents (no difference). The tests replay 114,543 operations,
-1,000,000 casts (both modes) and 8,300 documents recorded from .NET. The .NET 10 exact cast was recorded on .NET 11.
+1,000,000 casts (both modes) and 8,300 documents recorded from .NET. The exact cast (.NET 11 and later) was recorded on .NET 11; the 15-digit cast was checked on .NET 3.1 to 10.
 
 ## Speed
 

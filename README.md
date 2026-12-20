@@ -38,20 +38,40 @@ Floats are refused on purpose: build values from text or integers. The one sanct
 
 | `dotnet` | Runtimes | Cast |
 |---|---|---|
-| below 10 (default 9) | .NET Framework, .NET Core, .NET 5 to 9 (checked on 6, 8 and 9) | rounded to **15 significant digits**, half to even |
-| 10 or more | .NET 10 and later (checked on 11) | **exact** value of the double, rounded to fit 28 decimals and 96 bits |
+| below 11 (default 9) | .NET Framework, .NET Core 3.1, .NET 5 to 10 (checked on 3.1, 5, 6, 7, 8, 9 and 10) | rounded to **15 significant digits**, half to even |
+| 11 or more | .NET 11 and later (checked on 11) | **exact** value of the double, rounded to fit 28 decimals and 96 bits |
 
 ```python
-NetDecimal.from_double(0.1)                 # 0.1                              (.NET 9 and earlier)
+NetDecimal.from_double(0.1)                 # 0.1                              (.NET 10 and earlier)
 NetDecimal.from_double(1 / 3, dotnet=8)     # 0.333333333333333
-NetDecimal.from_double(0.1, dotnet=10)      # 0.1000000000000000055511151231   (.NET 10 and later)
+NetDecimal.from_double(0.1, dotnet=10)      # 0.1                              (.NET 10 still rounds to 15 digits)
+NetDecimal.from_double(0.1, dotnet=11)      # 0.1000000000000000055511151231   (.NET 11 and later)
 NetDecimal.from_double(float("nan"))        # OverflowError (also inf and |x| >= 2**96)
 NetDecimal(0.1)                             # TypeError, as before
 ```
-In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The .NET 10 behaviour was checked on .NET 11 only.
+In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The exact behaviour was checked on .NET 11 only; before release 1.4 it started at `dotnet=10`, which real .NET 10 does not do (see the changelog).
 
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
+
+## Why not keep .NET?
+
+If the goal is to leave .NET, a bridge to it defeats the purpose: the runtime, its updates and the C# code stay. netdecimal replaces .NET instead of calling it.
+
+| | netdecimal | A bridge to .NET (`pythonnet`) |
+|---|---|---|
+| Install | one wheel of about 0.34 MB, no dependencies | `pythonnet`, `clr-loader`, `cffi`, `pycparser`, **plus a .NET runtime** (67 MB on disk for the .NET 8 shared runtime alone) |
+| .NET or C# to keep patched | none | the runtime, and the C# if you call your own assemblies |
+| Speed, `add` of two decimals | 63 ns | 1,415 ns (each call crosses into the CLR) |
+| Same answers as .NET 8 | 100% on money-like inputs, 99.998% on stress inputs (the 4 misses are `%` of extreme operands, where .NET 8 itself is not exact) | 100% by construction: it is .NET |
+
+`pythonnet` is the right tool when you must keep calling existing C# libraries; that is not a migration. Other decimal libraries, on the same inputs and judged against .NET 8
+(identical text, scale included): `decimalfp` 91%, Python `decimal` 83%, `big.js` and `bignumber.js` 81.5%, `decimal.js` 73% on money-like inputs; 39 to 60% on stress inputs.
+Python's `decimal` divides slightly faster than netdecimal (105 ns against 114 ns); netdecimal adds and multiplies faster (63 and 55 ns against 77 and 72).
+
+![Share of answers identical to .NET 8, by library](https://raw.githubusercontent.com/sebastien6/netdecimal-bench/main/results/compare_libraries.png)
+
+The adapters, the settings of every library and the charts are in [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench); if you think a setting is unfair, open an issue there.
 
 ## How close to .NET
 ![Share of answers identical to .NET 8](https://raw.githubusercontent.com/sebastien6/netdecimal/main/benchmarks/results/parity.png)
@@ -61,7 +81,7 @@ Real .NET 8, the Python package and the Node package on the same random inputs (
 documents (no difference).
 
 ## How it was checked
-`from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. 200,000 recorded answers per mode are replayed by `tests/test_from_double.py` (no .NET needed).
+`from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. A further 300,000 doubles were compared with .NET Core 3.1, 5, 6, 7, 8, 9, 10 (legacy mode) and 11 (exact mode): 0 differences. 200,000 recorded answers per mode are replayed by `tests/test_from_double.py` (no .NET needed).
 
 114,543 operations (parse, add, sub, mul, div, rem, round, truncate, floor, ceiling; limits, 1E-28, rounding ties, random values up to 28 digits) were recorded from the real .NET System.Decimal; `tests/test_vectors.py` replays them (data files only, no .NET needed). Result: 99.1 % identical text, no different value except 3 remainders of extreme operands where .NET itself is inexact.
 

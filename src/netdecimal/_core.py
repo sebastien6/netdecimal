@@ -90,7 +90,7 @@ _DOUBLE_POWERS_10 = tuple(float(f"1e{i}") for i in range(29))  # the double near
 
 
 def _from_double_exact_parts(x: float) -> tuple[bool, int, int]:
-    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET 10 and later (the exact value, rounded to fit).
+    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET 11 and later (the exact value, rounded to fit).
 
     Args:
         x: The float.
@@ -125,7 +125,7 @@ def _from_double_exact_parts(x: float) -> tuple[bool, int, int]:
 
 
 def _from_double_parts(x: float) -> tuple[bool, int, int]:
-    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET up to .NET 9 (``DecCalc.VarDecFromR8``).
+    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET up to .NET 10 (``DecCalc.VarDecFromR8``).
 
     Args:
         x: The float.
@@ -183,7 +183,7 @@ class NetDecimal:
 
     @staticmethod
     def from_double(value: float | int, *, dotnet: int = 9) -> NetDecimal:
-        """The ``(decimal)double`` cast of .NET up to .NET 9: the float rounded to 15 significant digits (half to even).
+        """The ``(decimal)double`` cast of .NET up to .NET 10: the float rounded to 15 significant digits (half to even).
 
         ``from_double(0.1)`` is ``0.1`` and ``from_double(1 / 3)`` is ``0.333333333333333``. A float of 15 digits or more before
         the point gets zeros after them (``1234567890123456789.0`` gives ``1234567890123460000``); a magnitude below about
@@ -191,12 +191,12 @@ class NetDecimal:
         operators still refuse floats). An ``int`` is first converted to a float, as ``(decimal)(double)i`` does.
 
         ``dotnet`` is the major version of the .NET runtime to imitate (9 by default, which also covers .NET Framework and
-        .NET Core). From 10 on the cast is exact, rounded half to even to 28 decimals and 96 bits: ``from_double(0.1,
-        dotnet=10)`` is ``0.1000000000000000055511151231``.
+        every .NET Core and .NET version up to 10). From 11 on the cast is exact, rounded half to even to 28 decimals and 96 bits:
+        ``from_double(0.1, dotnet=11)`` is ``0.1000000000000000055511151231``.
 
         Args:
             value: A float, or an int (converted to a float first). A bool is refused.
-            dotnet: Major version of the .NET runtime to imitate: below 10 the 15-digit cast, from 10 the exact one.
+            dotnet: Major version of the .NET runtime to imitate: below 11 the 15-digit cast, from 11 the exact one.
 
         Returns:
             The value, with the scale .NET gives it.
@@ -216,7 +216,7 @@ class NetDecimal:
             x = float(value)
         except OverflowError:
             raise OverflowError("Value was either too large or too small for a Decimal.") from None
-        neg, mant, scale = (_from_double_exact_parts if dotnet >= 10 else _from_double_parts)(x)
+        neg, mant, scale = (_from_double_exact_parts if dotnet >= 11 else _from_double_parts)(x)
         digits = tuple(int(c) for c in str(mant))
         return NetDecimal(Decimal((1 if neg and mant else 0, digits, -scale)))
 

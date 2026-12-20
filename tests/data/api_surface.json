@@ -1,0 +1,938 @@
+{
+  "netdecimal": {
+    "__all__": [
+      "BACKEND",
+      "MAX_VALUE",
+      "MIN_VALUE",
+      "MidpointRounding",
+      "NetDecimal",
+      "NetDecimalPy",
+      "dot",
+      "mean",
+      "total"
+    ],
+    "classes": {
+      "NetDecimal": {
+        "__abs__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__add__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__bool__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__eq__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__ge__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__gt__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__hash__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__le__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__lt__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__mod__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__mul__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__ne__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__neg__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__new__": {
+          "kind": "method",
+          "params": [
+            [
+              "args",
+              "VAR_POSITIONAL",
+              false
+            ],
+            [
+              "kwargs",
+              "VAR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__pos__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__radd__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__reduce__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__repr__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__rmod__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__rmul__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__rsub__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__rtruediv__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__str__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__sub__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__truediv__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "ceiling": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "floor": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "from_double": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "value",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "round": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "decimals",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "mode",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ]
+          ]
+        },
+        "scale": {
+          "kind": "property"
+        },
+        "to_decimal": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "truncate": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        }
+      },
+      "NetDecimalPy": {
+        "__abs__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__add__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__bool__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__eq__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__ge__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__gt__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__hash__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__init__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ]
+          ]
+        },
+        "__le__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__lt__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__mod__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__mul__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__neg__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__pos__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__radd__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__repr__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__rmod__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__rmul__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__rsub__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__rtruediv__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__setattr__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "name",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "value",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__str__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__sub__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "__truediv__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "other",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "ceiling": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "floor": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "from_double": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "value",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "round": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "decimals",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "mode",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ]
+          ]
+        },
+        "scale": {
+          "kind": "property"
+        },
+        "to_decimal": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "truncate": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "constants": {
+      "MAX_VALUE": "79228162514264337593543950335",
+      "MIN_VALUE": "-79228162514264337593543950335"
+    },
+    "enums": {
+      "MidpointRounding": {
+        "AWAY_FROM_ZERO": "away",
+        "TO_EVEN": "even"
+      }
+    },
+    "functions": {
+      "dot": [
+        [
+          "xs",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ],
+        [
+          "ys",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ]
+      ],
+      "mean": [
+        [
+          "values",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ]
+      ],
+      "total": [
+        [
+          "values",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ]
+      ]
+    }
+  },
+  "netdecimal.wire": {
+    "__all__": [
+      "Raw",
+      "dumps",
+      "loads",
+      "reset_shadow_mismatch_count",
+      "reset_unknown_type_count",
+      "shadow",
+      "shadow_mismatch_count",
+      "unknown_type_count"
+    ],
+    "functions": {
+      "dumps": [
+        [
+          "tree",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ],
+        [
+          "dates",
+          "KEYWORD_ONLY",
+          true
+        ]
+      ],
+      "loads": [
+        [
+          "data",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ],
+        [
+          "numbers",
+          "KEYWORD_ONLY",
+          true
+        ]
+      ],
+      "shadow": [
+        [
+          "old_bytes",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ],
+        [
+          "tree",
+          "POSITIONAL_OR_KEYWORD",
+          false
+        ],
+        [
+          "dates",
+          "KEYWORD_ONLY",
+          true
+        ]
+      ]
+    }
+  },
+  "requires_rust": [
+    "netdecimal.classes.NetDecimal"
+  ]
+}

@@ -1,7 +1,7 @@
 # netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
 PY ?= .venv/bin/python
 FUZZ_DURATION ?= 30
-.PHONY: deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
+.PHONY: test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -11,6 +11,10 @@ test-rust: ## Rust unit/property/thread tests, debug build (overflow checks on)
 	cargo test -p netdecimal-core
 test-python: build ## Python tests (vectors recorded from .NET, both backends)
 	$(PY) -m pytest -q
+LAST_TAG ?= $(shell git tag --list 'v*' --sort=-v:refname | head -1)
+test-compat: ## tests of a released tag (TAG=v1.3.2, default: the latest) against the current build: a release may only add
+	@t=$(or $(TAG),$(LAST_TAG)); mkdir -p target/compat/$$t && git archive $$t tests tools | tar -x -C target/compat/$$t \
+	  && $(PY) -m pytest -q -p no:cacheprovider --rootdir target/compat/$$t target/compat/$$t/tests
 test-miri: ## undefined behaviour and data races (nightly)
 	MIRIFLAGS="-Zmiri-disable-isolation" PROPTEST_CASES=30 cargo +nightly miri test -p netdecimal-core
 lint: ## clippy -D warnings, rustfmt, ruff, mypy --strict

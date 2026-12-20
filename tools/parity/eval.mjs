@@ -34,7 +34,7 @@ const doubleOf = (hex) => Buffer.from(hex, "hex").readDoubleBE(0);
 
 function double(line) {
   try {
-    const value = NetDecimal.fromDouble(doubleOf(line.split("|")[1]));
+    const value = NetDecimal.fromDouble(doubleOf(line.split("|")[1]), { dotnet: Number(process.env.PARITY_DOTNET ?? 9) });
     return `${value}|${value.scale}`;
   } catch (error) {
     if (error instanceof OverflowError) return "ERR:overflow";

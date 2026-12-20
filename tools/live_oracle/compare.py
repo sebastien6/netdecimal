@@ -1,4 +1,7 @@
-"""Compares the compiled NetDecimal with the live .NET results of the same inputs, prints the categories and draws the chart."""
+"""Compares the compiled NetDecimal with the live .NET results of the same inputs, prints the categories and draws the chart.
+
+    compare.py inputs.txt expected.txt chart.png [runtime label for the title]
+"""
 import collections
 import sys
 from decimal import Decimal
@@ -71,7 +74,10 @@ if __name__ == "__main__":
         bottom = [x + y for x, y in zip(bottom, vals, strict=True)]
     ax.set_ylim(80, 100.2)
     ax.set_ylabel("% of cases (axis starts at 80)")
-    ax.set_title(f"Compiled NetDecimal vs live .NET System.Decimal, {n:,} fuzzed cases")
+    runtime = f" {sys.argv[4]}" if len(sys.argv) > 4 else ""  # optional 4th argument: the runtime, for the title
+    off = n - tot[CATS[0]]
+    exact = f"{tot[CATS[0]]:,} identical" + (f", {off:,} differ (too few to see)" if off else ", none differ")
+    ax.set_title(f"Compiled NetDecimal vs live .NET{runtime} System.Decimal, {n:,} fuzzed cases\n{exact}")
     ax.legend(fontsize=8, loc="lower left")
     out = Path(sys.argv[3])
     fig.tight_layout()

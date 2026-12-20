@@ -129,7 +129,7 @@ pub fn integral(a: BigInt, mode: u32) -> Result<BigInt> {
     }))
 }
 
-/// The `(decimal)double` cast: `exact` is the behaviour of .NET 10 and later.
+/// The `(decimal)double` cast: `exact` is the behaviour of .NET 11 and later.
 #[napi]
 pub fn from_double(x: f64, exact: bool) -> Result<BigInt> {
     out(if exact {

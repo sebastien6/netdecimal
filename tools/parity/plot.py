@@ -1,5 +1,6 @@
 """Draws benchmarks/results/parity.json (written by run.py) into benchmarks/results/parity.png."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -32,9 +33,17 @@ def percent(identical: int, cases: int) -> str:
 
 def main() -> None:
     """Draw the chart."""
-    report = json.loads((RESULTS / "parity.json").read_text())["suites"]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", type=Path, default=RESULTS / "parity.json")
+    ap.add_argument("--output", type=Path, default=RESULTS / "parity.png")
+    ap.add_argument("--label", default="8", help="the .NET runtime that was compared, for the texts of the chart (8, or 10.0.16)")
+    args = ap.parse_args()
+    major = int(args.label.split(".")[0])
+    report = json.loads(args.input.read_text())["suites"]
     fig, ax = plt.subplots(figsize=(11, 6.2))
     series = [s for s in SERIES if s[0] in report["arithmetic"]["results"]]  # "Python (main)" needs run.py --baseline
+    if len(series) == 2:  # no baseline: "this change" has nothing to be compared with
+        series = [(k, "Python" if k == "Python" else label, color) for k, label, color in series]
     height = 0.26
     for row, (suite, _) in enumerate(SUITES):
         data = report[suite]
@@ -49,7 +58,7 @@ def main() -> None:
     ax.invert_yaxis()
     ax.set_xlim(0, 128)
     ax.set_xticks(range(0, 101, 25))
-    ax.set_xlabel("answers identical to .NET 8, character for character (%)", color=MUTED)
+    ax.set_xlabel(f"answers identical to .NET {args.label}, character for character (%)", color=MUTED)
     ax.tick_params(colors=MUTED, length=0)
     ax.xaxis.grid(True, color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
@@ -58,21 +67,21 @@ def main() -> None:
     ax.spines["left"].set_color(GRID)
     ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncols=3, frameon=False, fontsize=10)
     fig.suptitle(
-        "netdecimal compared with real .NET 8 (System.Decimal, Newtonsoft.Json) on the same random inputs",
+        f"netdecimal compared with real .NET {args.label} (System.Decimal, Newtonsoft.Json) on the same random inputs",
         color=INK,
         fontsize=12.5,
     )
     fig.text(
         0.01,
         0.012,
-        "The arithmetic differences are all remainders (%) of extreme operands, where netdecimal is "
-        "mathematically exact and .NET 8 is not.",
+        "The arithmetic differences are all remainders (%) of extreme operands, where netdecimal is mathematically exact and "
+        + (f".NET {args.label} throws OverflowException." if major >= 10 else f".NET {args.label} returns a wrong value."),
         fontsize=8.5,
         color=MUTED,
     )
     fig.tight_layout(rect=(0, 0.04, 1, 0.98))
-    fig.savefig(RESULTS / "parity.png", dpi=140)
-    print(RESULTS / "parity.png")
+    fig.savefig(args.output, dpi=140)
+    print(args.output)
 
 
 if __name__ == "__main__":

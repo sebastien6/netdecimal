@@ -82,15 +82,15 @@ impl NetDecimal {
             Some(v) => Ok(NetDecimal(to_d(v)?)),
         }
     }
-    /// The `(decimal)double` cast of .NET up to .NET 9: the float rounded to **15 significant digits** (half to even), digit for digit.
+    /// The `(decimal)double` cast of .NET up to .NET 10: the float rounded to **15 significant digits** (half to even), digit for digit.
     ///
     /// `NetDecimal.from_double(0.1)` is `0.1` and `from_double(1 / 3)` is `0.333333333333333`; a float of 15 digits or more before the
     /// point gets zeros after them (`1234567890123456789.0` gives `1234567890123460000`). A magnitude below about 1e-28 gives zero.
     /// This is the one sanctioned way to turn a float into a `NetDecimal`; the constructor and the operators still refuse floats.
     /// An `int` is first converted to a float, as `(decimal)(double)i` does.
     ///
-    /// `dotnet` is the major version of the .NET runtime to imitate (default 9, which also covers .NET Framework and .NET Core).
-    /// From 10 on the cast is exact: `from_double(0.1, dotnet=10)` is `0.1000000000000000055511151231`.
+    /// `dotnet` is the major version of the .NET runtime to imitate (default 9, which also covers .NET Framework and every .NET Core and .NET version up to 10).
+    /// From 11 on the cast is exact: `from_double(0.1, dotnet=11)` is `0.1000000000000000055511151231`.
     ///
     /// Raises `OverflowError` for `nan`, the infinities and a magnitude of 2**96 or more, and `TypeError` for anything but a float or int.
     #[staticmethod]
@@ -112,7 +112,7 @@ impl NetDecimal {
         let x = value
             .extract::<f64>()
             .map_err(|_| err(Error::Overflow, ""))?;
-        ok(if dotnet >= 10 {
+        ok(if dotnet >= 11 {
             Decimal::from_f64_exact(x)
         } else {
             Decimal::from_f64(x)

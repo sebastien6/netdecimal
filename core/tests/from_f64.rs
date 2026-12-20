@@ -1,4 +1,4 @@
-//! `from_f64` is the `(decimal)double` cast of .NET up to .NET 9 (15 significant digits). The reference values below were produced by
+//! `from_f64` is the `(decimal)double` cast of .NET up to .NET 10 (15 significant digits). The reference values below were produced by
 //! the real runtime (.NET 6, 8 and 9 give the same text and scale); the properties hold for every bit pattern of a double.
 use netdecimal_core::{Decimal, Error};
 const LIM: u128 = 1 << 96;

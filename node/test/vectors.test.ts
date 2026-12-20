@@ -34,8 +34,8 @@ test("114,543 operations recorded from System.Decimal", () => {
 });
 
 describe.each([
-  ["from_double_vectors.txt.gz", [4, 6, 9]],
-  ["from_double_exact_vectors.txt.gz", [10, 11]],
+  ["from_double_vectors.txt.gz", [4, 6, 9, 10]], // .NET 10 still does the 15-digit cast (measured on 10.0.16)
+  ["from_double_exact_vectors.txt.gz", [11, 12]], // the exact cast starts in .NET 11
 ] as const)("(decimal)double: %s", (file, versions) => {
   test.each([...versions])("dotnet %i", (dotnet) => {
     const rows = lines(file);

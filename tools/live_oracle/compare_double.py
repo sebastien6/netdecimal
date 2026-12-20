@@ -1,6 +1,6 @@
 """Compares ``NetDecimal.from_double`` (Rust and pure Python) with the output of the oracle, for the inputs of ``gen_double.py``.
 
-    compare_double.py inputs.txt expected.txt [--show N] [--dotnet MAJOR]   (MAJOR 10 or more for the exact cast, 9 by default)
+    compare_double.py inputs.txt expected.txt [--show N] [--dotnet MAJOR]   (MAJOR 11 or more for the exact cast, 9 by default)
 Each expected line is ``<decimal text>|<scale>`` or ``ERR:overflow``.
 """
 import sys

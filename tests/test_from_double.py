@@ -1,4 +1,4 @@
-"""``NetDecimal.from_double``: the ``(decimal)double`` cast of .NET up to .NET 9 (15 significant digits), on both backends.
+"""``NetDecimal.from_double``: the ``(decimal)double`` cast of .NET up to .NET 10 (15 significant digits), on both backends.
 
 The 200,000 vectors were recorded from the real runtime (.NET 6, 8 and 9 give the same answers); no .NET is needed to replay them.
 """
@@ -34,7 +34,7 @@ EXACT = Path(__file__).parent / "data" / "from_double_exact_vectors.txt.gz"
 
 
 @pytest.mark.parametrize("cls", CLASSES)
-@pytest.mark.parametrize(("path", "dotnet"), [(DATA, 9), (DATA, 6), (DATA, 4), (EXACT, 10), (EXACT, 11)])
+@pytest.mark.parametrize(("path", "dotnet"), [(DATA, 9), (DATA, 10), (DATA, 6), (DATA, 4), (EXACT, 11), (EXACT, 12)])
 def test_recorded_vectors(cls: type, path: Path, dotnet: int) -> None:
     lines = [ln for ln in gzip.decompress(path.read_bytes()).decode().splitlines() if not ln.startswith("#")]
     assert len(lines) == 200_000
@@ -131,11 +131,19 @@ def test_backend_is_reported() -> None:
     ],
 )
 def test_the_version_chooses_the_cast(cls: type, x: float, legacy: str, exact: str) -> None:
-    for v in (1, 4, 6, 8, 9):
+    for v in (1, 4, 6, 8, 9, 10):
         assert str(cls.from_double(x, dotnet=v)) == legacy  # type: ignore[attr-defined]
-    for v in (10, 11, 12, 99):
+    for v in (11, 12, 99):
         assert str(cls.from_double(x, dotnet=v)) == exact  # type: ignore[attr-defined]
     assert str(cls.from_double(x)) == legacy  # type: ignore[attr-defined]  # default: .NET 9 and earlier
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_dotnet_10_is_still_the_15_digit_cast(cls: type) -> None:
+    # Measured on real .NET 3.1, 5, 6, 7, 8, 9 and 10.0.16: 0 differences; the exact cast first appears in .NET 11.0.1.
+    assert str(cls.from_double(0.1, dotnet=10)) == "0.1"  # type: ignore[attr-defined]
+    assert str(cls.from_double(1 / 3, dotnet=10)) == "0.333333333333333"  # type: ignore[attr-defined]
+    assert str(cls.from_double(0.1, dotnet=11)) == "0.1000000000000000055511151231"  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("cls", CLASSES)
@@ -156,7 +164,7 @@ def test_dotnet_must_be_positive(cls: type, bad: int) -> None:
 @pytest.mark.parametrize("bad", [math.nan, math.inf, 1e29, -1e29])
 def test_exact_overflow(cls: type, bad: float) -> None:
     with pytest.raises(OverflowError):
-        cls.from_double(bad, dotnet=10)  # type: ignore[attr-defined]
+        cls.from_double(bad, dotnet=11)  # type: ignore[attr-defined]
 
 
 def test_both_backends_agree_on_the_exact_cast() -> None:
