@@ -12,6 +12,8 @@ import argparse
 import collections
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,16 +43,47 @@ def classify(suite: str, line: str, want: str, got: str) -> str:
     return "same value, other scale" if difference.is_zero() else "different value"
 
 
+def assembly(text: str) -> str:
+    """An existing .NET assembly (the oracles), as an absolute path."""
+    path = Path(text).resolve()
+    if path.suffix != ".dll" or not path.is_file():
+        raise argparse.ArgumentTypeError(f"not an existing .dll: {text}")
+    return str(path)
+
+
+def program(text: str) -> str:
+    """A program that exists (found on the PATH or given as a path), as an absolute path."""
+    found = shutil.which(text)
+    if not found:
+        raise argparse.ArgumentTypeError(f"not an executable program: {text}")
+    return str(Path(found).resolve())
+
+
+def directory(text: str) -> str:
+    """An existing directory, as an absolute path."""
+    path = Path(text).resolve()
+    if not path.is_dir():
+        raise argparse.ArgumentTypeError(f"not a directory: {text}")
+    return str(path)
+
+
+def runtime_version(text: str) -> str:
+    """A runtime version such as 8.0.34 or 10.0.0-rc.1."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", text):
+        raise argparse.ArgumentTypeError(f"not a runtime version (like 8.0.34): {text}")
+    return text
+
+
 def main() -> int:
     """Run every suite and write parity.json."""
     p = argparse.ArgumentParser()
-    p.add_argument("--arithmetic-oracle", required=True)
-    p.add_argument("--json-oracle", required=True)
-    p.add_argument("--baseline")
+    p.add_argument("--arithmetic-oracle", required=True, type=assembly)
+    p.add_argument("--json-oracle", required=True, type=assembly)
+    p.add_argument("--baseline", type=program)
     p.add_argument("--millions", type=float, default=5.0, help="arithmetic and cast cases; JSON documents are a fifth")
-    p.add_argument("--dotnet-exe", default="dotnet", help="the dotnet host to run the oracles with")
-    p.add_argument("--dotnet-root", help="DOTNET_ROOT of that host")
-    p.add_argument("--fx-version", help="run the oracles on exactly this runtime version")
+    p.add_argument("--dotnet-exe", default="dotnet", type=program, help="the dotnet host to run the oracles with")
+    p.add_argument("--dotnet-root", type=directory, help="DOTNET_ROOT of that host")
+    p.add_argument("--fx-version", type=runtime_version, help="run the oracles on exactly this runtime version")
     p.add_argument("--dotnet-major", type=int, default=9, help="the dotnet= the packages imitate for the (decimal)double cast")
     p.add_argument("--out", type=Path, default=ROOT / "benchmarks" / "results" / "parity.json")
     args = p.parse_args()
