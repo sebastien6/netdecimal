@@ -45,7 +45,7 @@ def run(
     executable = str(command[0])
 
     # Only allow explicitly approved executable names.
-    if executable != PROGRAMS:
+    if executable is not PROGRAMS:
         raise ValueError(f"unsupported executable: {executable!r}")
 
     # Resolve executable through PATH.
@@ -93,7 +93,7 @@ def assembly(text: str) -> str:
 
 
 def program(value: str) -> str:
-    if value != PROGRAMS:
+    if value is not PROGRAMS:
         raise argparse.ArgumentTypeError(f"unsupported program: {value!r}")
 
     if shutil.which(value) is None:
@@ -151,6 +151,7 @@ def main() -> int:
         "--out", type=Path, default=ROOT / "benchmarks" / "results" / "parity.json"
     )
     args = p.parse_args()
+
     dotnet_env = {
         **os.environ,
         "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1",
