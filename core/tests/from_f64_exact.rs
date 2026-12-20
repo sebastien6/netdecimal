@@ -1,4 +1,4 @@
-//! `from_f64_exact` is the `(decimal)double` cast of .NET 10 and later (the exact value). The reference values were produced by the
+//! `from_f64_exact` is the `(decimal)double` cast of .NET 11 and later (the exact value). The reference values were produced by the
 //! real runtime (.NET 11); the 10,000,000-case comparison lives in `tools/live_oracle`.
 use netdecimal_core::{Decimal, Error};
 const LIM: u128 = 1 << 96;

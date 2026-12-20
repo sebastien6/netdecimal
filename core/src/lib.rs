@@ -729,7 +729,7 @@ const DOUBLE_POWERS_10: [f64; 29] = [
     1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23, 1e24, 1e25, 1e26, 1e27, 1e28,
 ];
 
-/// `(decimal)double` of .NET up to .NET 9: the value rounded to **15 significant digits** (half to even), then made a decimal.
+/// `(decimal)double` of .NET up to .NET 10: the value rounded to **15 significant digits** (half to even), then made a decimal.
 ///
 /// This is the algorithm of `DecCalc.VarDecFromR8` of the .NET runtime (MIT licence, see `THIRD_PARTY_NOTICES.txt` of the package),
 /// ported step by step, so that the result is the same digit for digit, scale included:
@@ -738,7 +738,7 @@ const DOUBLE_POWERS_10: [f64; 29] = [
 /// * a value of 15 digits or more before the decimal point has zeros after them: `1234567890123456789.0` gives `1234567890123460000`;
 /// * a magnitude below about `2^-94` gives zero, `NaN`, infinities and a magnitude of `2^96` or more fail.
 ///
-/// **Not** the conversion of .NET 10 and later, which is exact (`0.1` gives `0.1000000000000000055511151231`).
+/// **Not** the conversion of .NET 11 and later, which is exact (`0.1` gives `0.1000000000000000055511151231`).
 ///
 /// # Errors
 ///
@@ -810,7 +810,7 @@ fn from_f64(x: f64) -> Result {
     })
 }
 
-/// The `(decimal)double` cast of .NET 10 and later: the exact value of the double, rounded half to even to fit.
+/// The `(decimal)double` cast of .NET 11 and later: the exact value of the double, rounded half to even to fit.
 ///
 /// The scale is the number of decimals the double really has, capped at 28 and lowered until the value fits in 96 bits
 /// (`0.5` gives `0.5`, `0.1` gives `0.1000000000000000055511151231`, `1e22` gives `10000000000000000000000`).
@@ -1040,7 +1040,7 @@ impl Decimal {
         integral(self, 2)
     }
 
-    /// The conversion `(decimal)double` of .NET 9 and earlier: the double rounded to 15 significant digits, half to even.
+    /// The conversion `(decimal)double` of .NET 10 and earlier: the double rounded to 15 significant digits, half to even.
     ///
     /// # Errors
     ///
@@ -1049,7 +1049,7 @@ impl Decimal {
         from_f64(x)
     }
 
-    /// The conversion `(decimal)double` of .NET 10 and later: the exact value of the double, rounded to fit 28 decimals
+    /// The conversion `(decimal)double` of .NET 11 and later: the exact value of the double, rounded to fit 28 decimals
     /// and 96 bits.
     ///
     /// # Errors

@@ -90,7 +90,8 @@ describe("values", () => {
   test("fromDouble", () => {
     expect(str(NetDecimal.fromDouble(0.1))).toBe("0.1");
     expect(str(NetDecimal.fromDouble(1 / 3, { dotnet: 8 }))).toBe("0.333333333333333");
-    expect(str(NetDecimal.fromDouble(0.1, { dotnet: 10 }))).toBe("0.1000000000000000055511151231");
+    expect(str(NetDecimal.fromDouble(0.1, { dotnet: 10 }))).toBe("0.1"); // .NET 10 still does the 15-digit cast
+    expect(str(NetDecimal.fromDouble(0.1, { dotnet: 11 }))).toBe("0.1000000000000000055511151231");
     expect(str(NetDecimal.fromDouble(12n))).toBe("12");
     for (const bad of [Number.NaN, Infinity, 1e29, 10n ** 400n]) expect(() => NetDecimal.fromDouble(bad)).toThrow(OverflowError);
     expect(() => NetDecimal.fromDouble("1" as never)).toThrow(TypeError);

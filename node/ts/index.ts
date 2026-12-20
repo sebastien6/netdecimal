@@ -78,8 +78,8 @@ export class NetDecimal {
   }
 
   /**
-   * The `(decimal)double` cast of .NET. Below `dotnet: 10` (default 9, also .NET Framework) the double is rounded to 15
-   * significant digits; from 10 on the cast is exact. `OverflowError` for NaN, the infinities and 2**96 or more.
+   * The `(decimal)double` cast of .NET. Below `dotnet: 11` (default 9, also .NET Framework and every .NET up to 10) the double is rounded to 15
+   * significant digits; from 11 on the cast is exact. `OverflowError` for NaN, the infinities and 2**96 or more.
    */
   static fromDouble(value: number | bigint, options: { dotnet?: number } = {}): NetDecimal {
     const { dotnet = 9 } = options;
@@ -87,7 +87,7 @@ export class NetDecimal {
       throw new TypeError(`fromDouble needs a number or a bigint, not ${typeof value}`);
     if (!Number.isInteger(dotnet)) throw new TypeError("dotnet must be an integer");
     if (dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
-    return wrap(run(() => native.fromDouble(Number(value), dotnet >= 10)));
+    return wrap(run(() => native.fromDouble(Number(value), dotnet >= 11)));
   }
 
   /** The representation: magnitude (bits 0 to 95), scale (96 to 103), sign (104), as `decimal.GetBits` holds it. */

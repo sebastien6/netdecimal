@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed (result changed)
+
+- `from_double` / `fromDouble`: the exact `(decimal)double` cast now starts at `dotnet=11`, not `dotnet=10`. Measured on real runtimes
+  (300,000 doubles each): .NET Core 3.1, 5, 6, 7, 8, 9 and **10** give the 15-digit cast; the exact value first appears in .NET 11.
+  **Before:** `from_double(0.1, dotnet=10)` returned `0.1000000000000000055511151231`. **Now:** it returns `0.1`, as .NET 10 does.
+  `dotnet=11` and above are exact. The default (`dotnet=9`) and every value below 10 are unchanged, and the signature is unchanged.
+
 ## [1.3.2] - 2026-12-20
 
 ## [1.3.1] - 2026-12-19

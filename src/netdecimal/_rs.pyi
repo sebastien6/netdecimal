@@ -20,11 +20,11 @@ class NetDecimal:
         """Create a value; ``OverflowError`` if it needs more than 96 bits, ``ValueError`` if the text is not a number."""
     @staticmethod
     def from_double(value: float | int, *, dotnet: int = 9) -> NetDecimal:
-        """The ``(decimal)double`` cast of .NET up to .NET 9: the float rounded to 15 significant digits (half to even).
+        """The ``(decimal)double`` cast of .NET up to .NET 10: the float rounded to 15 significant digits (half to even).
 
         Args:
             value: A float, or an int (converted to a float first). A bool is refused.
-            dotnet: Major version of the .NET runtime to imitate: below 10 the 15-digit cast, from 10 the exact one.
+            dotnet: Major version of the .NET runtime to imitate: below 11 the 15-digit cast, from 11 the exact one.
 
         Returns:
             The value, with the scale .NET gives it.
