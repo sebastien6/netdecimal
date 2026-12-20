@@ -26,9 +26,8 @@ CHUNK = 500_000
 
 
 SAFE_ARGUMENT = re.compile(r"[A-Za-z0-9._\-/@:+=]+")
-PROGRAMS: re.Pattern[str] | set[str] = re.compile(
-    r"(dotnet|node|python[0-9.]*)(\.exe)?"
-)
+# The only programs this tool starts (by file name, so a full path to one of them is fine).
+PROGRAMS = re.compile(r"(dotnet|node|python[0-9.]*)(\.exe)?")
 
 
 def run(
@@ -38,14 +37,13 @@ def run(
     env: dict | None = None,
 ) -> None:
     """Run an approved executable without shell interpretation."""
-
     if not command:
         raise ValueError("empty command")
 
     executable = str(command[0])
 
     # Only allow explicitly approved executable names.
-    if executable is not PROGRAMS:
+    if not PROGRAMS.fullmatch(Path(executable).name):
         raise ValueError(f"unsupported executable: {executable!r}")
 
     # Resolve executable through PATH.
@@ -58,7 +56,7 @@ def run(
     arguments = [str(arg) for arg in command[1:]]
 
     for argument in arguments:
-        if "\x00" in argument or "\n" in argument or "\r" in argument:
+        if not SAFE_ARGUMENT.fullmatch(argument):
             raise ValueError(f"invalid command-line argument: {argument!r}")
 
     with stdin.open("rb") as i, stdout.open("wb") as o:
@@ -93,7 +91,8 @@ def assembly(text: str) -> str:
 
 
 def program(value: str) -> str:
-    if value is not PROGRAMS:
+    """A program this tool may start (dotnet, node or python), given by name or by path, that exists."""
+    if not PROGRAMS.fullmatch(Path(value).name):
         raise argparse.ArgumentTypeError(f"unsupported program: {value!r}")
 
     if shutil.which(value) is None:
