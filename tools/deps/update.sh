@@ -11,7 +11,7 @@ cd "$(git rev-parse --show-toplevel)"
 LATEST="${LATEST:-0}"
 PUSH="${PUSH:-1}"
 
-[ -z "$(git status --porcelain)" ] || { echo "Working tree is not clean: commit or stash first." >&2; exit 1; }
+[[ -z "$(git status --porcelain)" ]] || { echo "Working tree is not clean: commit or stash first." >&2; exit 1; }
 
 start=$(git branch --show-current)
 git fetch --quiet origin main
@@ -30,7 +30,7 @@ echo "==> Update Python (uv.lock)"
 uv lock --upgrade
 
 echo "==> Update npm (node, tools/docs)"
-if [ "$LATEST" = 1 ]; then flag="--latest"; else flag=""; fi
+if [[ "$LATEST" == 1 ]]; then flag="--latest"; else flag=""; fi
 (cd node && pnpm update $flag)
 (cd tools/docs && pnpm update $flag)
 
@@ -53,7 +53,7 @@ echo "==> Commit"
 git add -u
 git commit --quiet -m "chore: update dependencies" -m "$(git diff --cached --stat | tail -15)"
 
-if [ "$PUSH" != 1 ]; then
+if [[ "$PUSH" != 1 ]]; then
   echo "Committed on $branch. Not pushed (PUSH=0). Push with: git push -u origin $branch"
   exit 0
 fi
@@ -61,7 +61,7 @@ fi
 echo "==> Push and open the pull request"
 git push --quiet -u origin "$branch"
 title="chore: update dependencies"
-body="Rust, Python and npm dependencies updated within their declared ranges$([ "$LATEST" = 1 ] && echo ", npm to the latest majors"). Lint, Rust, Python and TypeScript tests passed locally before the push."
+body="Rust, Python and npm dependencies updated within their declared ranges$([[ "$LATEST" == 1 ]] && echo ", npm to the latest majors"). Lint, Rust, Python and TypeScript tests passed locally before the push."
 if command -v gh >/dev/null 2>&1; then
   gh pr create --base main --head "$branch" --title "$title" --body "$body"
 else
