@@ -26,10 +26,13 @@ CHUNK = 500_000
 
 
 SAFE_ARGUMENT = re.compile(r"[A-Za-z0-9._\-/@:+=]+")
+PROGRAMS = re.compile(r"(dotnet|node|python[0-9.]*)(\.exe)?")  # the only programs this tool starts
 
 
 def run(command: list, stdin: Path, stdout: Path, env: dict | None = None) -> None:
     """Run a command from one file into another; arguments must be plain path or option text."""
+    if not command or not PROGRAMS.fullmatch(Path(str(command[0])).name):
+        raise ValueError(f"not a program this tool starts (dotnet, node or python): {command[:1]!r}")
     for argument in command:
         if not SAFE_ARGUMENT.fullmatch(str(argument)):
             raise ValueError(f"unsafe command-line argument: {argument!r}")

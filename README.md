@@ -54,6 +54,25 @@ In the exact mode the scale is the number of decimals the double really has, cap
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 
+## Why not keep .NET?
+
+If the goal is to leave .NET, a bridge to it defeats the purpose: the runtime, its updates and the C# code stay. netdecimal replaces .NET instead of calling it.
+
+| | netdecimal | A bridge to .NET (`pythonnet`) |
+|---|---|---|
+| Install | one wheel of about 0.34 MB, no dependencies | `pythonnet`, `clr-loader`, `cffi`, `pycparser`, **plus a .NET runtime** (67 MB on disk for the .NET 8 shared runtime alone) |
+| .NET or C# to keep patched | none | the runtime, and the C# if you call your own assemblies |
+| Speed, `add` of two decimals | 63 ns | 1,415 ns (each call crosses into the CLR) |
+| Same answers as .NET 8 | 100% on money-like inputs, 99.998% on stress inputs (the 4 misses are `%` of extreme operands, where .NET 8 itself is not exact) | 100% by construction: it is .NET |
+
+`pythonnet` is the right tool when you must keep calling existing C# libraries; that is not a migration. Other decimal libraries, on the same inputs and judged against .NET 8
+(identical text, scale included): `decimalfp` 91%, Python `decimal` 83%, `big.js` and `bignumber.js` 81.5%, `decimal.js` 73% on money-like inputs; 39 to 60% on stress inputs.
+Python's `decimal` divides slightly faster than netdecimal (105 ns against 114 ns); netdecimal adds and multiplies faster (63 and 55 ns against 77 and 72).
+
+![Share of answers identical to .NET 8, by library](https://raw.githubusercontent.com/sebastien6/netdecimal-bench/main/results/compare_libraries.png)
+
+The adapters, the settings of every library and the charts are in [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench); if you think a setting is unfair, open an issue there.
+
 ## How close to .NET
 ![Share of answers identical to .NET 8](https://raw.githubusercontent.com/sebastien6/netdecimal/main/benchmarks/results/parity.png)
 
