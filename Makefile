@@ -1,7 +1,7 @@
 # netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
 PY ?= .venv/bin/python
 FUZZ_DURATION ?= 30
-.PHONY: docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
+.PHONY: deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -55,6 +55,8 @@ parity: build ## compare Python and TypeScript with real .NET 8 and chart it (ne
 version: ## set the version everywhere before a release: make version V=1.2.3
 	$(PY) tools/release/set_version.py $(V)
 
+deps-update: ## new branch, update Rust/Python/npm dependencies, lint+test, commit, push, open a PR (LATEST=1 for npm majors, PUSH=0 to stop after the commit)
+	tools/deps/update.sh
 docs-site: ## API documentation of the Python and TypeScript packages into site/ (needs uv, pnpm)
 	tools/docs/build.sh
 

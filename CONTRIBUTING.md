@@ -23,10 +23,16 @@ make node         # install, build, type check, tests with coverage
 
 All packages (PyPI, crates.io, npm) carry the same version number.
 
-1. `make version V=X.Y.Z`, then describe the changes in `CHANGELOG.md`.
-2. Merge it into `main` through a pull request.
-3. Tag the merged commit and push the tag: `git tag -s vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
+Automatic (the usual way):
+
+1. Describe the changes under `[Unreleased]` in `CHANGELOG.md` in your pull request and wait for its checks.
+2. Add the label `release:patch`, `release:minor` or `release:major` to the pull request (create the three labels once in the repository). The `Bump version` workflow runs `tools/release/set_version.py`, commits `release: X.Y.Z` to the branch and starts ci and CodeQL on it.
+3. Merge when they are green. The `Tag release` workflow tags the merge commit `vX.Y.Z` and starts the `release` workflow.
 4. Approve the deployments of the `release` workflow. Publishing needs no stored token, and nothing is published by hand.
+
+Only the repository owner can use the label, and only on a branch of this repository. A branch that already changes the version is refused.
+
+By hand (if the automation is unavailable): `make version V=X.Y.Z`, merge through a pull request, then `git tag -s vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
 
 ## Rules
 

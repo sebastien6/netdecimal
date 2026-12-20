@@ -1,6 +1,7 @@
 name: release
 # Push a tag such as v1.0.0 to build the wheels and the sdist, publish them to PyPI (trusted publishing, no token)
-# and publish netdecimal-core to crates.io. "Run workflow" (workflow_dispatch) builds everything but publishes nothing.
+# and publish netdecimal-core to crates.io. tag-release.yml starts it on the tag after a version bump is merged.
+# "Run workflow" (workflow_dispatch) on a branch builds everything but publishes nothing; on a tag it is a real release.
 on:
   push:
     tags: ["v*"]

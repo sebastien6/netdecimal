@@ -1,5 +1,8 @@
 """Write one version number to every file that holds it: set_version.py 1.2.3 (or `make version V=1.2.3`).
 
+The argument may also be patch, minor or major: the next version is worked out from core/Cargo.toml
+(the release workflow "Bump version" uses that).
+
 The release workflow refuses a tag that does not agree with all of them.
 """
 
@@ -24,8 +27,20 @@ FILES = {
 LOCKED = ["Cargo.toml", "node/Cargo.toml", "core/fuzz/Cargo.toml"]
 
 
+def next_version(kind: str) -> str:
+    """The version after the current one (core/Cargo.toml) for patch, minor or major."""
+    match = re.search(OWN, (ROOT / "core/Cargo.toml").read_text(encoding="utf-8"), flags=re.MULTILINE)
+    current = re.search(r'version = "(\d+)\.(\d+)\.(\d+)"', match.group(0)) if match else None
+    if current is None:
+        sys.exit("cannot read the current version from core/Cargo.toml")
+    major, minor, patch = (int(n) for n in current.groups())
+    return {"major": f"{major + 1}.0.0", "minor": f"{major}.{minor + 1}.0", "patch": f"{major}.{minor}.{patch + 1}"}[kind]
+
+
 def main(version: str) -> None:
     """Edit the version files, the changelog and the Cargo lock files."""
+    if version in ("patch", "minor", "major"):
+        version = next_version(version)
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         sys.exit(f"not a version such as 1.2.3: {version!r}")
     texts = {}
@@ -51,5 +66,5 @@ def main(version: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: set_version.py X.Y.Z")
+        sys.exit("usage: set_version.py X.Y.Z | patch | minor | major")
     main(sys.argv[1])

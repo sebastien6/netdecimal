@@ -1,0 +1,46 @@
+name: Tag release
+# After a merge to main that changed the version: create the tag vX.Y.Z on the merge commit and start the release workflow.
+# (A tag created with the workflow token does not start release.yml by itself, so it is started here with the tag as its ref.)
+# If the tag already exists, nothing happens. A manual `git tag` and push still works as before.
+on:
+  push:
+    branches: [main]
+    paths: [core/Cargo.toml, pyproject.toml]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag
+      actions: write # start release.yml on it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Tag the merge commit and start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v_py=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          v_core=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)
+          v_rs=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          v_node_rs=$(grep -m1 '^version' node/Cargo.toml | cut -d'"' -f2)
+          v_init=$(grep -m1 '^__version__' src/netdecimal/__init__.py | cut -d'"' -f2)
+          v_node=$(grep -m1 '"version"' node/package.json | cut -d'"' -f4)
+          for v in "$v_core" "$v_rs" "$v_node_rs" "$v_init" "$v_node"; do
+            [ "$v" = "$v_py" ] || { echo "::error::version files disagree ($v_py vs $v): not tagging"; exit 1; }
+          done
+          tag="v$v_py"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag already exists: nothing to do"
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null \
+            || { echo "::error::could not create $tag (tag ruleset?). Tag the commit by hand: git tag $tag $GITHUB_SHA && git push origin $tag"; exit 1; }
+          gh workflow run release.yml --ref "$tag"
+          echo "Tagged $tag at $GITHUB_SHA and started the release. Approve the pypi, crates and npm environments when it asks." >> "$GITHUB_STEP_SUMMARY"

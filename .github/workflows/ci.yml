@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # started by the Bump version workflow, whose commit does not trigger checks by itself
 
 permissions:
   contents: read
