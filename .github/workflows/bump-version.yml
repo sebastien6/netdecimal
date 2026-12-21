@@ -1,8 +1,9 @@
 name: Bump version
-# Add the label release:patch, release:minor or release:major to the pull request you are about to merge, once its checks are green.
+# Add the label release:patch, release:minor, release:major or release:preview to the pull request you are about to merge, once its checks are green.
 # This runs tools/release/set_version.py (the same as `make version`), commits "release: X.Y.Z" to the pull request branch,
 # removes the label and starts ci and CodeQL on the new commit (a commit pushed with the workflow token starts no checks by itself).
 # Merge when they are green: tag-release.yml then tags main and starts the release.
+# release:preview makes X.Y.0-preview.N (a GitHub prerelease only: nothing goes to PyPI, npm or crates.io); release:minor then ends it.
 # Plain pull_request event (no privileged trigger): it only acts for the repository owner, on a branch of this repository.
 on:
   pull_request:
@@ -29,7 +30,7 @@ jobs:
         env:
           LABEL: ${{ github.event.label.name }}
         run: |
-          [[ "$LABEL" =~ ^release:(patch|minor|major)$ ]] || { echo "::error::label must be release:patch, release:minor or release:major"; exit 1; }
+          [[ "$LABEL" =~ ^release:(patch|minor|major|preview)$ ]] || { echo "::error::label must be release:patch, release:minor, release:major or release:preview"; exit 1; }
           echo "bump=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

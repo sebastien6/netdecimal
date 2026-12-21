@@ -2,6 +2,7 @@ name: release
 # Push a tag such as v1.0.0 to build the wheels and the sdist, publish them to PyPI (trusted publishing, no token)
 # and publish netdecimal-core to crates.io. tag-release.yml starts it on the tag after a version bump is merged.
 # "Run workflow" (workflow_dispatch) on a branch builds everything but publishes nothing; on a tag it is a real release.
+# A preview tag (v1.4.0-preview.1) builds and signs everything but publishes to no registry: it only becomes a GitHub prerelease.
 on:
   push:
     tags: ["v*"]
@@ -13,6 +14,8 @@ permissions:
 jobs:
   check-version:
     runs-on: ubuntu-latest
+    outputs:
+      preview: ${{ steps.versions.outputs.preview }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -24,6 +27,7 @@ jobs:
           git fetch origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::tag $GITHUB_REF_NAME is not on main"; exit 1; }
       - name: Versions must agree with the tag
+        id: versions
         run: |
           v_core=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)
           v_rs=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
@@ -32,9 +36,13 @@ jobs:
           v_node=$(grep -m1 '"version"' node/package.json | cut -d'"' -f4)
           v_node_rs=$(grep -m1 '^version' node/Cargo.toml | cut -d'"' -f2)
           echo "core=$v_core rs=$v_rs pyproject=$v_py __init__=$v_init node=$v_node node-crate=$v_node_rs"
-          [ "$v_node" = "$v_py" ] && [ "$v_node_rs" = "$v_py" ]
-          [ "$v_core" = "$v_rs" ] && [ "$v_rs" = "$v_py" ] && [ "$v_py" = "$v_init" ]
-          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$v_py" ]; fi
+          [[ "$v_core" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[1-9][0-9]*)?$ ]] || { echo "::error::not a release version: $v_core"; exit 1; }
+          # Cargo and npm write a preview as 1.4.0-preview.1, the Python files as 1.4.0rc1 (the same release, PEP 440 spelling).
+          python_spelling=$(echo "$v_core" | sed -E 's/-preview\.([0-9]+)$/rc\1/')
+          [ "$v_node" = "$v_core" ] && [ "$v_node_rs" = "$v_core" ] && [ "$v_rs" = "$v_core" ]
+          [ "$v_py" = "$python_spelling" ] && [ "$v_init" = "$python_spelling" ]
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$v_core" ]; fi
+          if [[ "$v_core" == *-preview.* ]]; then echo "preview=true" >> "$GITHUB_OUTPUT"; else echo "preview=false" >> "$GITHUB_OUTPUT"; fi
 
   wheels:
     needs: check-version
@@ -116,8 +124,8 @@ jobs:
           '
 
   publish-pypi:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [wheels, sdist, amazonlinux]
+    if: startsWith(github.ref, 'refs/tags/v') && needs.check-version.outputs.preview != 'true'
+    needs: [check-version, wheels, sdist, amazonlinux]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -146,7 +154,7 @@ jobs:
       - run: cargo publish --locked --dry-run -p netdecimal-core
 
   publish-crate:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && needs.check-version.outputs.preview != 'true'
     needs: [check-version, wheels, test-crate]
     runs-on: ubuntu-latest
     environment: crates
@@ -298,7 +306,7 @@ jobs:
   publish-npm:
     # Off until the npm package and its trusted publisher exist: then set the repository variable NPM_PUBLISH to "true".
     # No checkout and no dependencies: nothing here can run code while the publishing token exists.
-    if: startsWith(github.ref, 'refs/tags/v') && vars.NPM_PUBLISH == 'true'
+    if: startsWith(github.ref, 'refs/tags/v') && needs.check-version.outputs.preview != 'true' && vars.NPM_PUBLISH == 'true'
     needs: [check-version, node-packages]
     runs-on: ubuntu-latest
     environment: npm
@@ -366,4 +374,48 @@ jobs:
             gh release upload "$TAG" assets/* --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" assets/* --verify-tag --generate-notes --title "$TAG" --repo "$GITHUB_REPOSITORY"
+          fi
+
+  github-preview:
+    # A preview is only a GitHub prerelease: wheels, sdist and npm tarballs attached and signed, nothing sent to PyPI, npm or crates.io.
+    # A published version can never be replaced there, and a preview may still change. Install it from the files (see the release notes).
+    if: startsWith(github.ref, 'refs/tags/v') && needs.check-version.outputs.preview == 'true'
+    needs: [check-version, wheels, sdist, amazonlinux, test-crate, node-packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the prerelease and upload its files
+      id-token: write # Sigstore signing certificate
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: release
+          pattern: "{wheels-*,sdist,npm-tarballs}"
+          merge-multiple: true
+      - name: List the files to release
+        run: |
+          mkdir -p assets
+          find release \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.tgz' \) -exec cp {} assets/ \;
+          ls -l assets
+          test "$(ls assets | wc -l)" -gt 0
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        id: attest
+        with:
+          subject-path: assets/*
+      - name: Verify every signature, then create the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          for file in assets/*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
+          cp "$BUNDLE" "assets/$TAG.sigstore.json"
+          notes="Preview: not published to PyPI, npm or crates.io, and it may still change. Install the wheel for your platform with pip install <file>.whl, or the crate with a git dependency on this tag. Verify a file with: gh attestation verify <file> --repo $GITHUB_REPOSITORY"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" assets/* --verify-tag --prerelease --generate-notes --notes "$notes" --title "$TAG" --repo "$GITHUB_REPOSITORY"
           fi

@@ -26,9 +26,11 @@ All packages (PyPI, crates.io, npm) carry the same version number.
 Automatic (the usual way):
 
 1. Describe the changes under `[Unreleased]` in `CHANGELOG.md` in your pull request and wait for its checks.
-2. Add the label `release:patch`, `release:minor` or `release:major` to the pull request (create the three labels once in the repository). The `Bump version` workflow runs `tools/release/set_version.py`, commits `release: X.Y.Z` to the branch and starts ci and CodeQL on it.
+2. Add the label `release:patch`, `release:minor`, `release:major` or `release:preview` to the pull request (create the labels once in the repository). The `Bump version` workflow runs `tools/release/set_version.py`, commits `release: X.Y.Z` to the branch and starts ci and CodeQL on it.
 3. Merge when they are green. The `Tag release` workflow tags the merge commit `vX.Y.Z` and starts the `release` workflow.
 4. Approve the deployments of the `release` workflow. Publishing needs no stored token, and nothing is published by hand.
+
+A **preview** (`release:preview`, tag `v1.4.0-preview.1`, written `1.4.0rc1` in the Python files) is built, signed and attached to a GitHub prerelease, and goes to no registry: there is nothing to approve. `release:preview` again gives the next number; `release:minor` ends the preview as `1.4.0`. Install a preview from the files of the prerelease (`pip install <wheel>`, a git dependency on the tag for Rust).
 
 Only the repository owner can use the label, and only on a branch of this repository. A branch that already changes the version is refused.
 
