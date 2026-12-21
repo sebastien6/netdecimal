@@ -1,7 +1,7 @@
 # netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
 PY ?= .venv/bin/python
 FUZZ_DURATION ?= 30
-.PHONY: test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
+.PHONY: coverage coverage-rust coverage-python coverage-node bench-wire bench-node bench-all test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -11,6 +11,16 @@ test-rust: ## Rust unit/property/thread tests, debug build (overflow checks on)
 	cargo test -p netdecimal-core
 test-python: build ## Python tests (vectors recorded from .NET, both backends)
 	$(PY) -m pytest -q
+coverage: coverage-rust coverage-python coverage-node ## print the test coverage of the Rust core, the Python package and the TypeScript package
+coverage-rust: ## line coverage of netdecimal-core (needs cargo-llvm-cov: cargo install cargo-llvm-cov)
+	@echo "== Rust: netdecimal-core"
+	cargo llvm-cov -p netdecimal-core --summary-only
+coverage-python: build ## line coverage of the Python package (pure Python backend and the wrapper; the Rust code is in coverage-rust)
+	@echo "== Python: netdecimal"
+	$(PY) -m pytest -q --cov=netdecimal --cov-report=term-missing:skip-covered
+coverage-node: ## coverage of the TypeScript package (needs pnpm install and a built node/)
+	@echo "== TypeScript: netdecimal (node/)"
+	cd node && pnpm coverage
 LAST_TAG ?= $(shell git tag --list 'v*' --sort=-v:refname | head -1)
 test-compat: ## tests of a released tag (TAG=v1.3.2, default: the latest) against the current build: a release may only add
 	@t=$(or $(TAG),$(LAST_TAG)); mkdir -p target/compat/$$t && git archive $$t tests tools | tar -x -C target/compat/$$t \
@@ -35,6 +45,11 @@ bench-rust-compare: ## compare with the saved baseline
 	cargo bench -p netdecimal-core --bench ops -- --baseline current
 bench-python: build ## Python-level benchmark (pure Python vs Rust vs decimal)
 	$(PY) benchmarks/bench_python.py
+bench-wire: build ## netdecimal.wire against plain orjson and json (orjson is information only: ".venv/bin/pip install orjson" first)
+	$(PY) benchmarks/bench_wire.py
+bench-node: ## the TypeScript package: build, then the benchmark of the built package
+	cd node && pnpm install --frozen-lockfile && pnpm build && pnpm bench --reporter=verbose
+bench-all: bench-rust bench-python bench-wire bench-node ## every benchmark; the "bench" workflow runs this on GitHub runners
 plot: build ## charts of the benchmarks into benchmarks/results/perf.png (run bench-rust first for the criterion data)
 	$(PY) benchmarks/plot.py
 fuzz: ## libFuzzer targets, FUZZ_DURATION seconds each (nightly + cargo-fuzz)
