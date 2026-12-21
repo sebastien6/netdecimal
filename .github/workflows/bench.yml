@@ -45,7 +45,7 @@ jobs:
       - name: Set up
         run: |
           uv sync --locked --group dev --no-install-project --no-build
-          uv pip install --python .venv/bin/python orjson==3.13.0 # information only: the comparison is printed, never a limit
+          uv pip install --no-build --python .venv/bin/python orjson==3.13.0 # information only: the comparison is printed, never a limit
           mkdir -p results
       - name: The machine
         run: |
