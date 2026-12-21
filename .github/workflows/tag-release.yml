@@ -32,10 +32,16 @@ jobs:
           v_node_rs=$(grep -m1 '^version' node/Cargo.toml | cut -d'"' -f2)
           v_init=$(grep -m1 '^__version__' src/netdecimal/__init__.py | cut -d'"' -f2)
           v_node=$(grep -m1 '"version"' node/package.json | cut -d'"' -f4)
-          for v in "$v_core" "$v_rs" "$v_node_rs" "$v_init" "$v_node"; do
-            [ "$v" = "$v_py" ] || { echo "::error::version files disagree ($v_py vs $v): not tagging"; exit 1; }
+          [[ "$v_core" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[1-9][0-9]*)?$ ]] || { echo "::error::not a release version: $v_core"; exit 1; }
+          # a preview is 1.4.0-preview.1 for Cargo and npm and 1.4.0rc1 in the Python files
+          python_spelling=$(echo "$v_core" | sed -E 's/-preview\.([0-9]+)$/rc\1/')
+          for v in "$v_rs" "$v_node_rs" "$v_node"; do
+            [ "$v" = "$v_core" ] || { echo "::error::version files disagree ($v_core vs $v): not tagging"; exit 1; }
           done
-          tag="v$v_py"
+          for v in "$v_py" "$v_init"; do
+            [ "$v" = "$python_spelling" ] || { echo "::error::version files disagree ($python_spelling vs $v): not tagging"; exit 1; }
+          done
+          tag="v$v_core"
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             echo "$tag already exists: nothing to do"
             exit 0
@@ -43,4 +49,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null \
             || { echo "::error::could not create $tag (tag ruleset?). Tag the commit by hand: git tag $tag $GITHUB_SHA && git push origin $tag"; exit 1; }
           gh workflow run release.yml --ref "$tag"
-          echo "Tagged $tag at $GITHUB_SHA and started the release. Approve the pypi, crates and npm environments when it asks." >> "$GITHUB_STEP_SUMMARY"
+          case "$tag" in
+            *-preview.*) echo "Tagged $tag at $GITHUB_SHA and started the preview: a GitHub prerelease only, nothing to approve." >> "$GITHUB_STEP_SUMMARY";;
+            *) echo "Tagged $tag at $GITHUB_SHA and started the release. Approve the pypi, crates and npm environments when it asks." >> "$GITHUB_STEP_SUMMARY";;
+          esac
