@@ -25,6 +25,8 @@ from decimal import (
 from typing import Union
 
 _LIMIT = 2**96
+_TWO_POW_64 = 1.8446744073709552e19  # 2**64 as the .NET runtime holds it
+_POWERS_OF_TEN = [float(f"1e{n}") for n in range(29)]
 _PREC = 200
 _ONE = Decimal(1)
 
@@ -372,6 +374,85 @@ class NetDecimal:
     def ceiling(self) -> NetDecimal:
         """``Math.Ceiling``."""
         return self._integral(ROUND_CEILING)
+
+    # -- conversions out of the value ------------------------------------------------------------------------------------------
+    def _parts(self) -> tuple[bool, int, int]:
+        """(negative, mantissa, scale): the value is ``(-1)**negative * mantissa / 10**scale``."""
+        sign, digits, exponent = self._d.as_tuple()
+        mantissa = int("".join(map(str, digits)) or "0")
+        scale = _scale(self._d)
+        if isinstance(exponent, int) and exponent > 0:
+            mantissa *= 10**exponent
+        return bool(sign) and mantissa != 0, mantissa, scale
+
+    def _integer(self, low: int, high: int, what: str) -> int:
+        """The value truncated towards zero, or ``OverflowError`` outside ``low`` to ``high`` (``OverflowException`` in .NET)."""
+        negative, mantissa, scale = self._parts()
+        magnitude: int = mantissa // 10**scale
+        value = -magnitude if negative else magnitude
+        if not low <= value <= high:
+            raise OverflowError(f"Value was either too large or too small for {what}.")
+        return value
+
+    def to_byte(self) -> int:
+        """``decimal.ToByte``: the value truncated towards zero; ``OverflowError`` outside 0 to 255."""
+        return self._integer(0, 2**8 - 1, "an unsigned byte")
+
+    def to_sbyte(self) -> int:
+        """``decimal.ToSByte``: the value truncated towards zero; ``OverflowError`` outside -128 to 127."""
+        return self._integer(-(2**7), 2**7 - 1, "a signed byte")
+
+    def to_int16(self) -> int:
+        """``decimal.ToInt16``: the value truncated towards zero; ``OverflowError`` outside the range of a 16-bit integer."""
+        return self._integer(-(2**15), 2**15 - 1, "an Int16")
+
+    def to_uint16(self) -> int:
+        """``decimal.ToUInt16``: the value truncated towards zero; ``OverflowError`` outside 0 to 65535."""
+        return self._integer(0, 2**16 - 1, "a UInt16")
+
+    def to_int32(self) -> int:
+        """``decimal.ToInt32``: the value truncated towards zero; ``OverflowError`` outside the range of a 32-bit integer."""
+        return self._integer(-(2**31), 2**31 - 1, "an Int32")
+
+    def to_uint32(self) -> int:
+        """``decimal.ToUInt32``: the value truncated towards zero; ``OverflowError`` outside 0 to 4294967295."""
+        return self._integer(0, 2**32 - 1, "a UInt32")
+
+    def to_int64(self) -> int:
+        """``decimal.ToInt64``: the value truncated towards zero; ``OverflowError`` outside the range of a 64-bit integer."""
+        return self._integer(-(2**63), 2**63 - 1, "an Int64")
+
+    def to_uint64(self) -> int:
+        """``decimal.ToUInt64``: the value truncated towards zero; ``OverflowError`` outside 0 to 2**64 - 1."""
+        return self._integer(0, 2**64 - 1, "a UInt64")
+
+    def to_double(self, *, dotnet: int = 9) -> float:
+        """``decimal.ToDouble``. ``dotnet`` is the major .NET version to imitate (9 by default, which covers .NET Core 3.1 to 10).
+
+        Below 11 the value is ``(low 64 bits + high 32 bits * 2**64) / 10**scale`` computed in double, as .NET does, so it is
+        not always the nearest double; from 11 on it is the nearest double.
+        """
+        if dotnet < 1:
+            raise ValueError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)")
+        if dotnet >= 11:
+            return float(self._d)
+        negative, mantissa, scale = self._parts()
+        value = (float(mantissa & (2**64 - 1)) + float(mantissa >> 64) * _TWO_POW_64) / _POWERS_OF_TEN[scale]
+        return -value if negative else value
+
+    def to_single(self, *, dotnet: int = 9) -> float:
+        """``decimal.ToSingle``: ``to_double`` narrowed to 32 bits, as a float. ``dotnet`` as for ``to_double``."""
+        return float(struct.unpack("<f", struct.pack("<f", self.to_double(dotnet=dotnet)))[0])
+
+    def __int__(self) -> int:
+        """The integral part as an ``int``, truncated towards zero (``int(d)``)."""
+        negative, mantissa, scale = self._parts()
+        magnitude: int = mantissa // 10**scale
+        return -magnitude if negative else magnitude
+
+    def __float__(self) -> float:
+        """``to_double`` (``float(d)``)."""
+        return self.to_double()
 
 
 MAX_VALUE = NetDecimal("79228162514264337593543950335")

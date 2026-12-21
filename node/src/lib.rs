@@ -129,6 +129,40 @@ pub fn integral(a: BigInt, mode: u32) -> Result<BigInt> {
     }))
 }
 
+/// The value truncated towards zero as an integer of `bits` (8, 16, 32 or 64), signed or not: `decimal.ToByte` and the others.
+/// Overflow when it does not fit. The caller turns the result into a `number` or keeps the `bigint`.
+#[napi]
+pub fn to_integer(a: BigInt, bits: u32, signed: bool) -> Result<BigInt> {
+    let d = unpack(&a)?;
+    let value: i128 = match (bits, signed) {
+        (8, false) => d.to_u8().map(i128::from),
+        (8, true) => d.to_i8().map(i128::from),
+        (16, false) => d.to_u16().map(i128::from),
+        (16, true) => d.to_i16().map(i128::from),
+        (32, false) => d.to_u32().map(i128::from),
+        (32, true) => d.to_i32().map(i128::from),
+        (64, false) => d.to_u64().map(i128::from),
+        (64, true) => d.to_i64().map(i128::from),
+        _ => return Err(Error::from_reason("ND_FORMAT")),
+    }
+    .map_err(err)?;
+    Ok(BigInt::from(value))
+}
+
+/// `decimal.ToDouble`: the formula of .NET 10 and earlier, or with `exact` the nearest double (.NET 11 and later).
+#[napi]
+pub fn to_double(a: BigInt, exact: bool) -> Result<f64> {
+    let d = unpack(&a)?;
+    Ok(if exact { d.to_f64_exact() } else { d.to_f64() })
+}
+
+/// `decimal.ToSingle`: the double narrowed to 32 bits, returned as the double it is.
+#[napi]
+pub fn to_single(a: BigInt, exact: bool) -> Result<f64> {
+    let d = unpack(&a)?;
+    Ok(f64::from(if exact { d.to_f32_exact() } else { d.to_f32() }))
+}
+
 /// The `(decimal)double` cast: `exact` is the behaviour of .NET 11 and later.
 #[napi]
 pub fn from_double(x: f64, exact: bool) -> Result<BigInt> {
