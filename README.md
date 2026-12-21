@@ -73,6 +73,8 @@ Python's `decimal` divides slightly faster than netdecimal (105 ns against 114 n
 
 The adapters, the settings of every library and the charts are in [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench); if you think a setting is unfair, open an issue there.
 
+A small invoicing service written three times (C# on `System.Decimal` as the reference, Python and TypeScript with this library) and a runner that compares the answers byte for byte is in [reference-app](https://github.com/sebastien6/netdecimal-bench/tree/main/reference-app).
+
 ## How close to .NET
 ![Share of answers identical to .NET 8](https://raw.githubusercontent.com/sebastien6/netdecimal/main/benchmarks/results/parity.png)
 

@@ -1,0 +1,9 @@
+{
+  "unit": "time of NetDecimal / time of decimal.Decimal, same run",
+  "ratios": {
+    "add": 0.934,
+    "mul": 1.023,
+    "div": 1.29,
+    "round": 1.048
+  }
+}
