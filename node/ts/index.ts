@@ -56,6 +56,14 @@ function bitsOf(value: unknown): bigint {
 // Set by the static block of the class: wraps bits that the native module produced, without checking them again.
 let wrap: (bits: bigint) => NetDecimal;
 
+/** The `dotnet` option as "from .NET 11 on" (exact), checked as `fromDouble` checks it. */
+function dotnetExact(options: { dotnet?: number }): boolean {
+  const { dotnet = 9 } = options;
+  if (!Number.isInteger(dotnet)) throw new TypeError("dotnet must be an integer");
+  if (dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
+  return dotnet >= 11;
+}
+
 /**
  * An immutable decimal with the arithmetic of .NET `System.Decimal`: a 96-bit magnitude and a scale from 0 to 28.
  *
@@ -193,6 +201,69 @@ export class NetDecimal {
   /** `Math.Ceiling`. */
   ceiling(): NetDecimal {
     return wrap(run(() => native.integral(this.#bits, 2)));
+  }
+
+  #integer(bits: 8 | 16 | 32 | 64, signed: boolean, what: string): bigint {
+    try {
+      return run(() => native.toInteger(this.#bits, bits, signed));
+    } catch (error) {
+      if (error instanceof OverflowError) throw new OverflowError(`Value was either too large or too small for ${what}.`);
+      throw error;
+    }
+  }
+
+  /** `decimal.ToByte`: the value truncated towards zero; `OverflowError` outside 0 to 255. */
+  toByte(): number {
+    return Number(this.#integer(8, false, "an unsigned byte"));
+  }
+
+  /** `decimal.ToSByte`: truncated towards zero; `OverflowError` outside -128 to 127. */
+  toSByte(): number {
+    return Number(this.#integer(8, true, "a signed byte"));
+  }
+
+  /** `decimal.ToInt16`: truncated towards zero; `OverflowError` outside the range of a 16-bit integer. */
+  toInt16(): number {
+    return Number(this.#integer(16, true, "an Int16"));
+  }
+
+  /** `decimal.ToUInt16`: truncated towards zero; `OverflowError` outside 0 to 65535. */
+  toUInt16(): number {
+    return Number(this.#integer(16, false, "a UInt16"));
+  }
+
+  /** `decimal.ToInt32`: truncated towards zero; `OverflowError` outside the range of a 32-bit integer. */
+  toInt32(): number {
+    return Number(this.#integer(32, true, "an Int32"));
+  }
+
+  /** `decimal.ToUInt32`: truncated towards zero; `OverflowError` outside 0 to 4294967295. */
+  toUInt32(): number {
+    return Number(this.#integer(32, false, "a UInt32"));
+  }
+
+  /** `decimal.ToInt64`: truncated towards zero, as a `bigint` (a `number` cannot hold 64 bits); `OverflowError` outside the range. */
+  toInt64(): bigint {
+    return this.#integer(64, true, "an Int64");
+  }
+
+  /** `decimal.ToUInt64`: truncated towards zero, as a `bigint`; `OverflowError` outside 0 to 2**64 - 1. */
+  toUInt64(): bigint {
+    return this.#integer(64, false, "a UInt64");
+  }
+
+  /**
+   * `decimal.ToDouble`. Below `dotnet: 11` (default 9, which covers .NET Core 3.1 to 10) the value is
+   * `(low 64 bits + high 32 bits * 2**64) / 10**scale` computed in double, as .NET does, so it is not always the nearest double;
+   * from 11 on it is the nearest double.
+   */
+  toDouble(options: { dotnet?: number } = {}): number {
+    return run(() => native.toDouble(this.#bits, dotnetExact(options)));
+  }
+
+  /** `decimal.ToSingle`: `toDouble` narrowed to 32 bits, returned as the number it is. `dotnet` as for `toDouble`. */
+  toSingle(options: { dotnet?: number } = {}): number {
+    return run(() => native.toSingle(this.#bits, dotnetExact(options)));
   }
 
   /** Text in the invariant culture with all its decimals. */

@@ -63,6 +63,16 @@
             ]
           ]
         },
+        "__float__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
         "__ge__": {
           "kind": "method",
           "params": [
@@ -94,6 +104,16 @@
           ]
         },
         "__hash__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "__int__": {
           "kind": "method",
           "params": [
             [
@@ -406,7 +426,117 @@
         "scale": {
           "kind": "property"
         },
+        "to_byte": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
         "to_decimal": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_double": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "to_int16": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_int32": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_int64": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_sbyte": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_single": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "to_uint16": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_uint32": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "to_uint64": {
           "kind": "method",
           "params": [
             [
@@ -478,6 +608,16 @@
             ]
           ]
         },
+        "__float__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "__ge__": {
           "kind": "method",
           "params": [
@@ -530,6 +670,16 @@
               "value",
               "POSITIONAL_OR_KEYWORD",
               true
+            ]
+          ]
+        },
+        "__int__": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
             ]
           ]
         },
@@ -816,7 +966,117 @@
         "scale": {
           "kind": "property"
         },
+        "to_byte": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "to_decimal": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_double": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "to_int16": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_int32": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_int64": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_sbyte": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_single": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "to_uint16": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_uint32": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "to_uint64": {
           "kind": "method",
           "params": [
             [

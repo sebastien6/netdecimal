@@ -25,6 +25,21 @@ fn err(e: Error, text: &str) -> PyErr {
         other => PyValueError::new_err(other.to_string()),
     }
 }
+/// `dotnet` is a major version number.
+fn check_dotnet(dotnet: i64) -> PyResult<()> {
+    if dotnet < 1 {
+        return Err(PyValueError::new_err(
+            "dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)",
+        ));
+    }
+    Ok(())
+}
+/// The `OverflowError` of a conversion to an integer type, worded as .NET words it.
+fn too_big(target: &str) -> PyErr {
+    PyOverflowError::new_err(format!(
+        "Value was either too large or too small for {target}."
+    ))
+}
 /// Wraps a core result as a `NetDecimal`, or raises the matching exception.
 fn ok(r: netdecimal_core::Result) -> PyResult<NetDecimal> {
     r.map(NetDecimal).map_err(|e| err(e, ""))
@@ -73,6 +88,7 @@ fn to_d(o: &Bound<'_, PyAny>) -> PyResult<Decimal> {
 pub struct NetDecimal(pub(crate) Decimal);
 
 #[pymethods]
+#[allow(clippy::wrong_self_convention)] // `to_int32` and the others are the Python names of .NET's `ToInt32`, taken by reference
 impl NetDecimal {
     /// Creates a value from text, an integer, a `decimal.Decimal` or another `NetDecimal` (no argument gives 0).
     #[new]
@@ -264,6 +280,69 @@ impl NetDecimal {
     /// `Math.Ceiling`: the smallest integer not below the value, scale 0.
     fn ceiling(&self) -> NetDecimal {
         NetDecimal(self.0.ceil())
+    }
+
+    /// `decimal.ToByte`: the value truncated towards zero. Raises `OverflowError` outside 0 to 255.
+    fn to_byte(&self) -> PyResult<u8> {
+        self.0.to_u8().map_err(|_| too_big("an unsigned byte"))
+    }
+    /// `decimal.ToSByte`: the value truncated towards zero. Raises `OverflowError` outside -128 to 127.
+    fn to_sbyte(&self) -> PyResult<i8> {
+        self.0.to_i8().map_err(|_| too_big("a signed byte"))
+    }
+    /// `decimal.ToInt16`: the value truncated towards zero. Raises `OverflowError` outside the range of a 16-bit integer.
+    fn to_int16(&self) -> PyResult<i16> {
+        self.0.to_i16().map_err(|_| too_big("an Int16"))
+    }
+    /// `decimal.ToUInt16`: the value truncated towards zero. Raises `OverflowError` outside 0 to 65535.
+    fn to_uint16(&self) -> PyResult<u16> {
+        self.0.to_u16().map_err(|_| too_big("a UInt16"))
+    }
+    /// `decimal.ToInt32`: the value truncated towards zero. Raises `OverflowError` outside the range of a 32-bit integer.
+    fn to_int32(&self) -> PyResult<i32> {
+        self.0.to_i32().map_err(|_| too_big("an Int32"))
+    }
+    /// `decimal.ToUInt32`: the value truncated towards zero. Raises `OverflowError` outside 0 to 4294967295.
+    fn to_uint32(&self) -> PyResult<u32> {
+        self.0.to_u32().map_err(|_| too_big("a UInt32"))
+    }
+    /// `decimal.ToInt64`: the value truncated towards zero. Raises `OverflowError` outside the range of a 64-bit integer.
+    fn to_int64(&self) -> PyResult<i64> {
+        self.0.to_i64().map_err(|_| too_big("an Int64"))
+    }
+    /// `decimal.ToUInt64`: the value truncated towards zero. Raises `OverflowError` outside 0 to 2**64 - 1.
+    fn to_uint64(&self) -> PyResult<u64> {
+        self.0.to_u64().map_err(|_| too_big("a UInt64"))
+    }
+    /// `decimal.ToDouble`. `dotnet` is the major .NET version to imitate (default 9, which covers .NET Core 3.1 to 10): the value is
+    /// `(low 64 bits + high 32 bits * 2**64) / 10**scale` computed in double, as .NET does, so it is not always the nearest double.
+    /// From 11 on `ToDouble` returns the nearest double.
+    #[pyo3(signature = (*, dotnet = 9))]
+    fn to_double(&self, dotnet: i64) -> PyResult<f64> {
+        check_dotnet(dotnet)?;
+        Ok(if dotnet >= 11 {
+            self.0.to_f64_exact()
+        } else {
+            self.0.to_f64()
+        })
+    }
+    /// `decimal.ToSingle`: `to_double` narrowed to 32 bits, returned as the float it is. `dotnet` as for `to_double`.
+    #[pyo3(signature = (*, dotnet = 9))]
+    fn to_single(&self, dotnet: i64) -> PyResult<f64> {
+        check_dotnet(dotnet)?;
+        Ok(f64::from(if dotnet >= 11 {
+            self.0.to_f32_exact()
+        } else {
+            self.0.to_f32()
+        }))
+    }
+    /// The integral part as a Python `int` (truncated towards zero, no limit but the 96 bits of the value). `int(d)`.
+    fn __int__(&self) -> i128 {
+        self.0.trunc_i128()
+    }
+    /// `to_double`. `float(d)`.
+    fn __float__(&self) -> f64 {
+        self.0.to_f64()
     }
 }
 

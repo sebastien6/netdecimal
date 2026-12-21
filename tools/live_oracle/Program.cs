@@ -16,6 +16,27 @@ while ((line = Console.ReadLine()) != null)
             Console.WriteLine(((decimal)x).ToString(inv) + "|" + ((parts[3] >> 16) & 0xFF));
             continue;
         }
+        if (f[0] == "conv")
+        {
+            // "conv|kind|decimal": the explicit conversions out of a decimal. Integers print as text, floating point as the hex of its bits.
+            decimal d = decimal.Parse(f[2], NumberStyles.Float, inv);
+            Console.WriteLine(f[1] switch
+            {
+                "byte" => decimal.ToByte(d).ToString(inv),
+                "sbyte" => decimal.ToSByte(d).ToString(inv),
+                "i16" => decimal.ToInt16(d).ToString(inv),
+                "u16" => decimal.ToUInt16(d).ToString(inv),
+                "i32" => decimal.ToInt32(d).ToString(inv),
+                "u32" => decimal.ToUInt32(d).ToString(inv),
+                "i64" => decimal.ToInt64(d).ToString(inv),
+                "u64" => decimal.ToUInt64(d).ToString(inv),
+                "f64" => BitConverter.DoubleToInt64Bits(decimal.ToDouble(d)).ToString("x16"),
+                "f32" => BitConverter.SingleToInt32Bits(decimal.ToSingle(d)).ToString("x8"),
+                "cvt32" => Convert.ToInt32(d).ToString(inv), // Convert rounds to even, the cast truncates
+                _ => throw new InvalidOperationException("kind"),
+            });
+            continue;
+        }
         decimal a = f[1].Length > 0 ? decimal.Parse(f[1], NumberStyles.Float, inv) : 0m;
         decimal b = f[2].Length > 0 ? decimal.Parse(f[2], NumberStyles.Float, inv) : 0m;
         int dp = f[3].Length > 0 ? int.Parse(f[3]) : 0;
@@ -36,7 +57,7 @@ while ((line = Console.ReadLine()) != null)
         };
         r = v.ToString(inv);
     }
-    catch (OverflowException) { r = "ERR:overflow"; if (line.StartsWith("fromd|")) { Console.WriteLine(r); continue; } }
+    catch (OverflowException) { r = "ERR:overflow"; if (line.StartsWith("fromd|") || line.StartsWith("conv|")) { Console.WriteLine(r); continue; } }
     catch (DivideByZeroException) { r = "ERR:div0"; }
     catch (FormatException) { r = "ERR:format"; }
     catch (ArgumentOutOfRangeException) { r = "ERR:range"; }

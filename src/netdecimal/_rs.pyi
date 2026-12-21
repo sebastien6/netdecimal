@@ -66,6 +66,28 @@ class NetDecimal:
         """``Math.Floor``."""
     def ceiling(self) -> NetDecimal:
         """``Math.Ceiling``."""
+    def to_byte(self) -> int:
+        """``decimal.ToByte``: truncated towards zero; ``OverflowError`` outside 0 to 255."""
+    def to_sbyte(self) -> int:
+        """``decimal.ToSByte``: truncated towards zero; ``OverflowError`` outside -128 to 127."""
+    def to_int16(self) -> int:
+        """``decimal.ToInt16``: truncated towards zero; ``OverflowError`` outside the range."""
+    def to_uint16(self) -> int:
+        """``decimal.ToUInt16``: truncated towards zero; ``OverflowError`` outside the range."""
+    def to_int32(self) -> int:
+        """``decimal.ToInt32``: truncated towards zero; ``OverflowError`` outside the range."""
+    def to_uint32(self) -> int:
+        """``decimal.ToUInt32``: truncated towards zero; ``OverflowError`` outside the range."""
+    def to_int64(self) -> int:
+        """``decimal.ToInt64``: truncated towards zero; ``OverflowError`` outside the range."""
+    def to_uint64(self) -> int:
+        """``decimal.ToUInt64``: truncated towards zero; ``OverflowError`` outside the range."""
+    def to_double(self, *, dotnet: int = 9) -> float:
+        """``decimal.ToDouble``, bit for bit; from ``dotnet=11`` the nearest double."""
+    def to_single(self, *, dotnet: int = 9) -> float:
+        """``decimal.ToSingle``: ``to_double`` narrowed to 32 bits."""
+    def __int__(self) -> int: ...
+    def __float__(self) -> float: ...
 
 MAX_VALUE: Final[NetDecimal]
 MIN_VALUE: Final[NetDecimal]

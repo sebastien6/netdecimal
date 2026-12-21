@@ -4,6 +4,25 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Conversions out of a decimal, as `System.Decimal` does them, in Rust, Python and TypeScript. Nothing existing changes.
+  - Integers (truncate towards zero, `OverflowError` outside the range, as `OverflowException`): Python `to_byte`, `to_sbyte`,
+    `to_int16`, `to_uint16`, `to_int32`, `to_uint32`, `to_int64`, `to_uint64`; TypeScript `toByte` ... `toUInt64` (`number`, and
+    `bigint` for the 64-bit ones); Rust `to_u8` ... `to_u64`. `Convert.ToInt32` rounds to even first: use `d.round().to_int32()`.
+  - `to_double` / `toDouble` / `to_f64` (`decimal.ToDouble`, bit for bit) and `to_single` / `toSingle` / `to_f32` (`ToSingle`).
+    They take the same `dotnet` argument as `from_double` (default 9): measured on real runtimes (110,000 conversions each),
+    .NET Core 3.1 to 10 compute `(low 64 bits + high 32 bits * 2**64) / 10**scale` in double, which is not always the nearest
+    double; **.NET 11 returns the nearest double**, so `dotnet=11` or more gives that (Rust `to_f64_exact`).
+  - Python: `int(d)` (truncated, no limit but the 96 bits) and `float(d)`.
+  - Checked against 1,100,000 conversions on real .NET 8 and 110,000 on each of .NET Core 3.1, 5 to 11: 0 differences, apart from the
+    two known ones below. Recorded vectors (`tests/data/convert_vectors.txt.gz`, from .NET 9 and 11) replay in Python (both
+    backends) and Node.
+  - Known differences: a negative zero (.NET keeps the sign of `-0.0m`, `ToDouble` gives `-0.0`; this library has no negative zero,
+    it gives `0.0`); and on .NET Core 3.1 to 8 on an x64 machine without AVX-512 the runtime converts the low 64 bits of a mantissa of
+    2**63 or more to `double` with two roundings (about 1 in 1,000 random 96-bit values, at most one unit in the last place; .NET 9
+    and later, ARM64 and AVX-512 machines round once, as this library does).
+
 ## [1.3.4] - 2026-12-21
 
 ## [1.3.3] - 2026-12-20

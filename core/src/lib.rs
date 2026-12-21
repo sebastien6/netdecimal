@@ -1040,6 +1040,75 @@ impl Decimal {
         integral(self, 2)
     }
 
+    /// The integral part as a signed integer: the value truncated towards zero. Always fits, a decimal has at most 96 bits.
+    #[must_use]
+    pub fn trunc_i128(&self) -> i128 {
+        let magnitude = self.m / 10u128.pow(self.s);
+        // 96 bits at most, so the cast cannot wrap
+        #[allow(clippy::cast_possible_wrap)]
+        if self.neg {
+            -(magnitude as i128)
+        } else {
+            magnitude as i128
+        }
+    }
+
+    /// `decimal.ToDouble` of .NET 10 and earlier: `(Low64 + High * 2^64) / 10^scale` computed in `double`, as the runtime does it,
+    /// so that the two roundings of that formula are reproduced and not "corrected". It is not always the nearest double.
+    ///
+    /// A zero never keeps a sign in this type (see [`Decimal::from_parts`]), so `-0.0m` gives `0.0` where .NET gives `-0.0`.
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// assert_eq!("1.5".parse::<Decimal>()?.to_f64(), 1.5);
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
+    #[must_use]
+    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
+    pub fn to_f64(&self) -> f64 {
+        // 2^64 as the runtime holds it (the constant of oleaut32)
+        const TWO_POW_64: f64 = 1.844_674_407_370_955_2e19;
+        const POWERS: [f64; 29] = [
+            1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
+            1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23, 1e24, 1e25, 1e26, 1e27, 1e28,
+        ];
+        let low = (self.m & u128::from(u64::MAX)) as u64;
+        let high = (self.m >> 64) as u32;
+        let value = (low as f64 + f64::from(high) * TWO_POW_64) / POWERS[self.s as usize];
+        if self.neg {
+            -value
+        } else {
+            value
+        }
+    }
+
+    /// `decimal.ToDouble` of .NET 11 and later: the double nearest to the value (one rounding, half to even).
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// assert_eq!("0.1".parse::<Decimal>()?.to_f64_exact(), 0.1);
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
+    #[must_use]
+    pub fn to_f64_exact(&self) -> f64 {
+        // `str::parse` is correctly rounded; a decimal's text is always a valid float literal.
+        self.to_string().parse().unwrap_or(f64::NAN)
+    }
+
+    /// `decimal.ToSingle` of .NET 10 and earlier: [`Decimal::to_f64`] narrowed to `f32` (two roundings, as in .NET).
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn to_f32(&self) -> f32 {
+        self.to_f64() as f32
+    }
+
+    /// `decimal.ToSingle` of .NET 11 and later: [`Decimal::to_f64_exact`] narrowed to `f32`.
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn to_f32_exact(&self) -> f32 {
+        self.to_f64_exact() as f32
+    }
+
     /// The conversion `(decimal)double` of .NET 10 and earlier: the double rounded to 15 significant digits, half to even.
     ///
     /// # Errors
@@ -1143,4 +1212,32 @@ impl TryFrom<i128> for Decimal {
     fn try_from(v: i128) -> Result {
         from_i128(v)
     }
+}
+
+macro_rules! to_integer {
+    ($($name:ident, $t:ty, $net:literal;)*) => {
+        impl Decimal {
+            $(
+                #[doc = concat!("`decimal.", $net, "`: the value truncated towards zero as a `", stringify!($t), "`.")]
+                ///
+                /// # Errors
+                ///
+                /// [`Error::Overflow`] when the truncated value is outside the range of the type (.NET: `OverflowException`).
+                pub fn $name(&self) -> Result<$t, Error> {
+                    <$t>::try_from(self.trunc_i128()).map_err(|_| Error::Overflow)
+                }
+            )*
+        }
+    };
+}
+
+to_integer! {
+    to_u8, u8, "ToByte";
+    to_i8, i8, "ToSByte";
+    to_i16, i16, "ToInt16";
+    to_u16, u16, "ToUInt16";
+    to_i32, i32, "ToInt32";
+    to_u32, u32, "ToUInt32";
+    to_i64, i64, "ToInt64";
+    to_u64, u64, "ToUInt64";
 }

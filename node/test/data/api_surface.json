@@ -265,6 +265,88 @@
      "params": [],
      "type": "NetDecimal"
     },
+    "toByte": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "number"
+    },
+    "toSByte": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "number"
+    },
+    "toInt16": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "number"
+    },
+    "toUInt16": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "number"
+    },
+    "toInt32": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "number"
+    },
+    "toUInt32": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "number"
+    },
+    "toInt64": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "bigint"
+    },
+    "toUInt64": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "bigint"
+    },
+    "toDouble": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "options",
+       true,
+       "{ dotnet?: number; }"
+      ]
+     ],
+     "type": "number"
+    },
+    "toSingle": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "options",
+       true,
+       "{ dotnet?: number; }"
+      ]
+     ],
+     "type": "number"
+    },
     "toString": {
      "kind": "method",
      "static": false,

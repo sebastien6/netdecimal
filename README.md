@@ -51,6 +51,11 @@ NetDecimal(0.1)                             # TypeError, as before
 ```
 In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The exact behaviour was checked on .NET 11 only; before release 1.4 it started at `dotnet=10`, which real .NET 10 does not do (see the changelog).
 
+## Conversions out of a decimal
+`d.to_int32()` (and `to_byte`, `to_sbyte`, `to_int16`, `to_uint16`, `to_uint32`, `to_int64`, `to_uint64`) truncate towards zero and raise `OverflowError` outside the range, as `decimal.ToInt32` throws `OverflowException`. `Convert.ToInt32(d)` rounds to even first: `d.round().to_int32()`. `int(d)` and `float(d)` work. TypeScript has the same methods in camel case (`toInt32()`; the 64-bit ones return a `bigint`).
+
+`d.to_double()` and `d.to_single()` are `decimal.ToDouble` and `ToSingle`, and take `dotnet=` like `from_double`: up to .NET 10 the runtime computes `(low 64 bits + high 32 bits * 2**64) / 10**scale` in double (not always the nearest double, and so do we), and from .NET 11 `ToDouble` returns the nearest double (`dotnet=11`). Two known differences: a negative zero comes out as `0.0` (this library has no negative zero), and on .NET Core 3.1 to 8 on an x64 machine without AVX-512 the runtime rounds twice in a `ToDouble` of a mantissa of 2**63 or more (at most one unit in the last place; .NET 9 and later, ARM64 and AVX-512 machines, like this library, round once).
+
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 
