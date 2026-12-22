@@ -112,6 +112,73 @@ export class NetDecimal {
     return (this.#bits & MAGNITUDE) === 0n;
   }
 
+  /** `Math.Sign`: -1, 0 or 1. */
+  sign(): -1 | 0 | 1 {
+    return native.sign(this.#bits) as -1 | 0 | 1;
+  }
+
+  /** `decimal.IsInteger`: no fractional part (`1.00` is an integer). */
+  isInteger(): boolean {
+    return native.test(this.#bits, 0);
+  }
+
+  /** `decimal.IsNegative`: below zero. A zero has no sign here, where .NET says `true` for its `-0m`. */
+  isNegative(): boolean {
+    return native.test(this.#bits, 1);
+  }
+
+  /** `decimal.IsPositive`: zero or above (`true` for zero, as .NET). */
+  isPositive(): boolean {
+    return native.test(this.#bits, 2);
+  }
+
+  /** `decimal.IsEvenInteger`: an integer divisible by 2; zero is even. */
+  isEvenInteger(): boolean {
+    return native.test(this.#bits, 3);
+  }
+
+  /** `decimal.IsOddInteger`: an integer that is not divisible by 2. */
+  isOddInteger(): boolean {
+    return native.test(this.#bits, 4);
+  }
+
+  /** `decimal.IsCanonical`: `true` at scale 0 and when the last digit is not 0 (`1.0` and `0.00` are not canonical). */
+  isCanonical(): boolean {
+    return native.test(this.#bits, 5);
+  }
+
+  /** `Math.Min`: the smaller value (`b` when they are equal, so `min(1.0, 1.00)` is `1.00`). */
+  static min(a: Operand, b: Operand): NetDecimal {
+    return wrap(run(() => native.pick(0, bitsOf(a), bitsOf(b))));
+  }
+
+  /** `Math.Max`: the larger value (`a` when they are equal). */
+  static max(a: Operand, b: Operand): NetDecimal {
+    return wrap(run(() => native.pick(1, bitsOf(a), bitsOf(b))));
+  }
+
+  /** `decimal.MinMagnitude`: the value closer to zero. */
+  static minMagnitude(a: Operand, b: Operand): NetDecimal {
+    return wrap(run(() => native.pick(2, bitsOf(a), bitsOf(b))));
+  }
+
+  /** `decimal.MaxMagnitude`: the value farther from zero. */
+  static maxMagnitude(a: Operand, b: Operand): NetDecimal {
+    return wrap(run(() => native.pick(3, bitsOf(a), bitsOf(b))));
+  }
+
+  /** `Math.Clamp`: this value limited to `low..high`; `RangeError` when `low` is above `high`. */
+  clamp(low: Operand, high: Operand): NetDecimal {
+    const [l, h] = [bitsOf(low), bitsOf(high)];
+    return wrap(run(() => native.clamp(this.#bits, l, h)));
+  }
+
+  /** `decimal.CopySign`: this magnitude with the sign of `sign` (a zero counts as positive). */
+  copySign(sign: Operand): NetDecimal {
+    const s = bitsOf(sign);
+    return wrap(run(() => native.pick(4, this.#bits, s)));
+  }
+
   /** `this + other`; the scale is the larger of the two. */
   add(other: Operand): NetDecimal {
     const b = bitsOf(other);
@@ -301,6 +368,9 @@ export class NetDecimal {
 /** For `netdecimal/wire`. */
 export const fromBits = (bits: bigint): NetDecimal => wrap(bits);
 
+export const ZERO = new NetDecimal(0);
+export const ONE = new NetDecimal(1);
+export const MINUS_ONE = new NetDecimal(-1);
 export const MAX_VALUE = new NetDecimal("79228162514264337593543950335");
 export const MIN_VALUE = new NetDecimal("-79228162514264337593543950335");
 

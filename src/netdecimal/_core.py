@@ -245,6 +245,76 @@ class NetDecimal:
     def __bool__(self) -> bool:
         return self._d != 0
 
+    # -- sign, predicates, min and max (Math.Sign, decimal.IsInteger, Math.Min, ...) ---------------------------------------------
+    def sign(self) -> int:
+        """``Math.Sign``: -1, 0 or 1."""
+        return (self._d > 0) - (self._d < 0)
+
+    def is_integer(self) -> bool:
+        """``decimal.IsInteger``: no fractional part (``1.00`` is an integer)."""
+        return self._d == self._d.to_integral_value()
+
+    def is_negative(self) -> bool:
+        """``decimal.IsNegative``: below zero. A zero has no sign here; .NET says ``True`` for its ``-0m``."""
+        return self._d < 0
+
+    def is_positive(self) -> bool:
+        """``decimal.IsPositive``: zero or above (``True`` for zero, as .NET)."""
+        return self._d >= 0
+
+    def is_even_integer(self) -> bool:
+        """``decimal.IsEvenInteger``: an integer divisible by 2; zero is even."""
+        return self.is_integer() and int(self._d) % 2 == 0
+
+    def is_odd_integer(self) -> bool:
+        """``decimal.IsOddInteger``: an integer that is not divisible by 2."""
+        return self.is_integer() and int(self._d) % 2 == 1
+
+    def is_canonical(self) -> bool:
+        """``decimal.IsCanonical``: ``True`` at scale 0 and when the last digit is not 0 (``1.0`` is not canonical)."""
+        return _scale(self._d) == 0 or self._d.as_tuple().digits[-1] != 0
+
+    @staticmethod
+    def min(a: Operand, b: Operand) -> NetDecimal:
+        """``Math.Min``: the smaller value; ``b`` when they are equal (so ``min(1.0, 1.00)`` is ``1.00``)."""
+        x, y = NetDecimal(a), NetDecimal(b)
+        return x if x._d < y._d else y
+
+    @staticmethod
+    def max(a: Operand, b: Operand) -> NetDecimal:
+        """``Math.Max``: the larger value; ``a`` when they are equal."""
+        x, y = NetDecimal(a), NetDecimal(b)
+        return x if x._d >= y._d else y
+
+    @staticmethod
+    def min_magnitude(a: Operand, b: Operand) -> NetDecimal:
+        """``decimal.MinMagnitude``: the value closer to zero; on a tie ``a`` when it is negative, else ``b``."""
+        x, y = NetDecimal(a), NetDecimal(b)
+        ax, ay = x._d.copy_abs(), y._d.copy_abs()
+        return x if ax < ay or (ax == ay and x._d < 0) else y
+
+    @staticmethod
+    def max_magnitude(a: Operand, b: Operand) -> NetDecimal:
+        """``decimal.MaxMagnitude``: the value farther from zero; on a tie ``a`` unless it is negative."""
+        x, y = NetDecimal(a), NetDecimal(b)
+        ax, ay = x._d.copy_abs(), y._d.copy_abs()
+        return x if ax > ay or (ax == ay and x._d >= 0) else y
+
+    def clamp(self, low: Operand, high: Operand) -> NetDecimal:
+        """``Math.Clamp``: this value limited to ``low..high`` (a bound is returned when the value is beyond it).
+
+        Raises:
+            ValueError: When ``low`` is above ``high``.
+        """
+        lo, hi = NetDecimal(low), NetDecimal(high)
+        if lo._d > hi._d:
+            raise ValueError("the lower bound is greater than the upper bound")
+        return lo if self._d < lo._d else hi if self._d > hi._d else self
+
+    def copy_sign(self, sign: Operand) -> NetDecimal:
+        """``decimal.CopySign``: this magnitude with the sign of ``sign`` (a zero counts as positive: no negative zero here)."""
+        return self if (self._d < 0) == (NetDecimal(sign)._d < 0) else -self
+
     # -- comparison (by value, scale ignored, as .NET) ---------------------------------------------------------------------------
     def _cmp(self, other: object) -> Decimal | None:
         try:
@@ -280,13 +350,13 @@ class NetDecimal:
         return n
 
     def __neg__(self) -> NetDecimal:
-        return self._of(-self._d if self._d != 0 else self._d)
+        return self._of(self._d.copy_negate() if self._d != 0 else self._d)  # copy_*: no rounding to the context precision
 
     def __pos__(self) -> NetDecimal:
         return self
 
     def __abs__(self) -> NetDecimal:
-        return self._of(abs(self._d))
+        return self._of(self._d.copy_abs())
 
     def __add__(self, other: Operand) -> NetDecimal:
         with localcontext() as ctx:

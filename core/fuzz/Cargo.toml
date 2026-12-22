@@ -44,3 +44,15 @@ name = "fuzz_from_f64_exact"
 path = "fuzz_targets/fuzz_from_f64_exact.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "fuzz_members"
+path = "fuzz_targets/fuzz_members.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_convert"
+path = "fuzz_targets/fuzz_convert.rs"
+test = false
+doc = false

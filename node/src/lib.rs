@@ -17,6 +17,7 @@ fn err(e: netdecimal_core::Error) -> Error {
     Error::from_reason(match e {
         E::Overflow => "ND_OVERFLOW",
         E::DivideByZero => "ND_DIVIDE_BY_ZERO",
+        E::Range => "ND_RANGE",
         _ => "ND_FORMAT",
     })
 }
@@ -127,6 +128,47 @@ pub fn integral(a: BigInt, mode: u32) -> Result<BigInt> {
         1 => d.floor(),
         _ => d.ceil(),
     }))
+}
+
+/// `Math.Sign`: -1, 0 or 1.
+#[napi]
+pub fn sign(a: BigInt) -> Result<i32> {
+    Ok(unpack(&a)?.sign())
+}
+
+/// The predicates of `System.Decimal`: 0 `IsInteger`, 1 `IsNegative`, 2 `IsPositive`, 3 `IsEvenInteger`, 4 `IsOddInteger`, 5 `IsCanonical`.
+#[napi]
+pub fn test(a: BigInt, kind: u32) -> Result<bool> {
+    let d = unpack(&a)?;
+    Ok(match kind {
+        0 => d.is_integer(),
+        1 => d.is_negative(),
+        2 => d.is_positive(),
+        3 => d.is_even_integer(),
+        4 => d.is_odd_integer(),
+        5 => d.is_canonical(),
+        _ => return Err(Error::from_reason("ND_FORMAT")),
+    })
+}
+
+/// The functions that pick one of two values: 0 `Math.Min`, 1 `Math.Max`, 2 `MinMagnitude`, 3 `MaxMagnitude`, 4 `CopySign`.
+#[napi]
+pub fn pick(op: u32, a: BigInt, b: BigInt) -> Result<BigInt> {
+    let (x, y) = (unpack(&a)?, unpack(&b)?);
+    Ok(pack(match op {
+        0 => x.min(&y),
+        1 => x.max(&y),
+        2 => x.min_magnitude(&y),
+        3 => x.max_magnitude(&y),
+        4 => x.copy_sign(&y),
+        _ => return Err(Error::from_reason("ND_FORMAT")),
+    }))
+}
+
+/// `Math.Clamp`; `ND_RANGE` when `low` is above `high`.
+#[napi]
+pub fn clamp(a: BigInt, low: BigInt, high: BigInt) -> Result<BigInt> {
+    out(unpack(&a)?.clamp(&unpack(&low)?, &unpack(&high)?))
 }
 
 /// The value truncated towards zero as an integer of `bits` (8, 16, 32 or 64), signed or not: `decimal.ToByte` and the others.

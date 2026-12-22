@@ -1,4 +1,4 @@
-"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|json < inputs``."""
+"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|convert|members|json < inputs``."""
 
 import base64
 import importlib.util
@@ -52,6 +52,51 @@ def double(line: str) -> str:
     return f"{v}|{v.scale}"
 
 
+INTEGERS = {
+    "byte": "to_byte", "sbyte": "to_sbyte", "i16": "to_int16", "u16": "to_uint16",
+    "i32": "to_int32", "u32": "to_uint32", "i64": "to_int64", "u64": "to_uint64",
+}  # fmt: skip
+UNARY = {
+    "Sign": "sign", "IsInteger": "is_integer", "IsNegative": "is_negative", "IsPositive": "is_positive",
+    "IsEvenInteger": "is_even_integer", "IsOddInteger": "is_odd_integer", "IsCanonical": "is_canonical",
+}  # fmt: skip
+STATIC = {"Min": "min", "Max": "max", "MinMagnitude": "min_magnitude", "MaxMagnitude": "max_magnitude"}
+
+
+def convert(line: str) -> str:
+    """Answer one "conv|kind|decimal" line (the conversions out of a decimal) as the oracle writes it."""
+    _, kind, text = line.split("|")
+    d = NetDecimal(text)
+    dotnet = int(os.environ.get("PARITY_DOTNET", "9"))
+    try:
+        if kind in INTEGERS:
+            return str(getattr(d, INTEGERS[kind])())
+        if kind == "cvt32":
+            return str(d.round(0).to_int32())  # Convert.ToInt32 rounds to even, the cast truncates
+        if kind == "f64":
+            return f"{struct.unpack('<Q', struct.pack('<d', d.to_double(dotnet=dotnet)))[0]:016x}"
+        return f"{struct.unpack('<I', struct.pack('<f', d.to_single(dotnet=dotnet)))[0]:08x}"
+    except OverflowError:
+        return "ERR:overflow"
+
+
+def members(line: str) -> str:
+    """Answer one "mem|Name|a[|b[|c]]" line (sign, predicates, min and max) as the oracle writes it."""
+    _, name, *args = line.split("|")
+    try:
+        if name in UNARY:
+            r = getattr(NetDecimal(args[0]), UNARY[name])()
+        elif name in STATIC:
+            r = getattr(NetDecimal, STATIC[name])(*args)
+        elif name == "CopySign":
+            r = NetDecimal(args[0]).copy_sign(args[1])
+        else:
+            r = NetDecimal(args[0]).clamp(args[1], args[2])
+    except ValueError:
+        return "ERR:arg"
+    return ("true" if r else "false") if isinstance(r, bool) else str(r)
+
+
 def main() -> None:
     """Answer every line of standard input."""
     spec = importlib.util.spec_from_file_location("trees", TOOLS / "wire_oracle" / "compare_python.py")
@@ -62,6 +107,8 @@ def main() -> None:
     answer = {
         "arithmetic": arithmetic,
         "double": double,
+        "convert": convert,
+        "members": members,
         "json": lambda line: base64.b64encode(dumps(trees.build(json.loads(line)))).decode(),
     }[sys.argv[1]]
     for line in sys.stdin:

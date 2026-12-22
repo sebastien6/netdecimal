@@ -1,5 +1,5 @@
 // The TypeScript package's answers for the inputs of the .NET oracles, one line per input (build node/ first).
-//   node eval.mjs arithmetic|double|json < inputs > answers
+//   node eval.mjs arithmetic|double|convert|members|json < inputs > answers
 import { createInterface } from "node:readline";
 import { DivideByZeroError, FormatError, MidpointRounding, NetDecimal, OverflowError } from "../../node/dist/index.js";
 import { Double, dumps, NetDate, NetDateTime } from "../../node/dist/wire.js";
@@ -42,6 +42,66 @@ function double(line) {
   }
 }
 
+const hex = (bits, width) => bits.toString(16).padStart(width, "0");
+
+function convert(line) {
+  const [, kind, text] = line.split("|");
+  const d = new NetDecimal(text);
+  const dotnet = Number(process.env.PARITY_DOTNET ?? 9);
+  try {
+    switch (kind) {
+      case "byte": return String(d.toByte());
+      case "sbyte": return String(d.toSByte());
+      case "i16": return String(d.toInt16());
+      case "u16": return String(d.toUInt16());
+      case "i32": return String(d.toInt32());
+      case "u32": return String(d.toUInt32());
+      case "i64": return String(d.toInt64());
+      case "u64": return String(d.toUInt64());
+      case "cvt32": return String(d.round(0).toInt32()); // Convert.ToInt32 rounds to even, the cast truncates
+      case "f64": {
+        const view = new DataView(new ArrayBuffer(8));
+        view.setFloat64(0, d.toDouble({ dotnet }));
+        return hex(view.getBigUint64(0), 16);
+      }
+      default: {
+        const view = new DataView(new ArrayBuffer(4));
+        view.setFloat32(0, d.toSingle({ dotnet }));
+        return hex(BigInt(view.getUint32(0)), 8);
+      }
+    }
+  } catch (error) {
+    if (error instanceof OverflowError) return "ERR:overflow";
+    throw error;
+  }
+}
+
+const yes = (b) => (b ? "true" : "false");
+
+function members(line) {
+  const [, name, a, b, c] = line.split("|");
+  try {
+    switch (name) {
+      case "Sign": return String(new NetDecimal(a).sign());
+      case "IsInteger": return yes(new NetDecimal(a).isInteger());
+      case "IsNegative": return yes(new NetDecimal(a).isNegative());
+      case "IsPositive": return yes(new NetDecimal(a).isPositive());
+      case "IsEvenInteger": return yes(new NetDecimal(a).isEvenInteger());
+      case "IsOddInteger": return yes(new NetDecimal(a).isOddInteger());
+      case "IsCanonical": return yes(new NetDecimal(a).isCanonical());
+      case "Min": return NetDecimal.min(a, b).toString();
+      case "Max": return NetDecimal.max(a, b).toString();
+      case "MinMagnitude": return NetDecimal.minMagnitude(a, b).toString();
+      case "MaxMagnitude": return NetDecimal.maxMagnitude(a, b).toString();
+      case "CopySign": return new NetDecimal(a).copySign(b).toString();
+      default: return new NetDecimal(a).clamp(b, c).toString();
+    }
+  } catch (error) {
+    if (error instanceof RangeError) return "ERR:arg";
+    throw error;
+  }
+}
+
 const utf16 = (units) => String.fromCharCode(...units);
 
 function build(t) {
@@ -67,7 +127,7 @@ function build(t) {
 
 const json = (line) => dumps(build(JSON.parse(line))).toString("base64");
 
-const answer = { arithmetic, double, json }[process.argv[2]];
+const answer = { arithmetic, double, convert, members, json }[process.argv[2]];
 let out = [];
 for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
   out.push(answer(line));

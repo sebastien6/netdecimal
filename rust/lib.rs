@@ -282,6 +282,63 @@ impl NetDecimal {
         NetDecimal(self.0.ceil())
     }
 
+    /// `Math.Sign`: -1, 0 or 1.
+    fn sign(&self) -> i32 {
+        self.0.sign()
+    }
+    /// `decimal.IsInteger`: no fractional part (`1.00` is an integer).
+    fn is_integer(&self) -> bool {
+        self.0.is_integer()
+    }
+    /// `decimal.IsNegative`: below zero. Zero has no sign here (.NET says `True` for its `-0m`).
+    fn is_negative(&self) -> bool {
+        self.0.is_negative()
+    }
+    /// `decimal.IsPositive`: zero or above (as .NET, `True` for zero).
+    fn is_positive(&self) -> bool {
+        self.0.is_positive()
+    }
+    /// `decimal.IsEvenInteger`: an integer divisible by 2; zero is even.
+    fn is_even_integer(&self) -> bool {
+        self.0.is_even_integer()
+    }
+    /// `decimal.IsOddInteger`: an integer that is not divisible by 2.
+    fn is_odd_integer(&self) -> bool {
+        self.0.is_odd_integer()
+    }
+    /// `decimal.IsCanonical`: `True` at scale 0 and when the last digit is not 0 (`1.0` and `0.00` are not canonical).
+    fn is_canonical(&self) -> bool {
+        self.0.is_canonical()
+    }
+    /// `Math.Min`: the smaller value (the second operand when they are equal).
+    #[staticmethod]
+    fn min(a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        Ok(NetDecimal(to_d(a)?.min(&to_d(b)?)))
+    }
+    /// `Math.Max`: the larger value (the first operand when they are equal).
+    #[staticmethod]
+    fn max(a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        Ok(NetDecimal(to_d(a)?.max(&to_d(b)?)))
+    }
+    /// `decimal.MinMagnitude`: the value closer to zero.
+    #[staticmethod]
+    fn min_magnitude(a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        Ok(NetDecimal(to_d(a)?.min_magnitude(&to_d(b)?)))
+    }
+    /// `decimal.MaxMagnitude`: the value farther from zero.
+    #[staticmethod]
+    fn max_magnitude(a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        Ok(NetDecimal(to_d(a)?.max_magnitude(&to_d(b)?)))
+    }
+    /// `Math.Clamp`: the value limited to `low..=high`. Raises `ValueError` when `low` is above `high`.
+    fn clamp(&self, low: &Bound<'_, PyAny>, high: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        ok(self.0.clamp(&to_d(low)?, &to_d(high)?))
+    }
+    /// `decimal.CopySign`: the magnitude of this value with the sign of `sign` (a zero counts as positive).
+    fn copy_sign(&self, sign: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        Ok(NetDecimal(self.0.copy_sign(&to_d(sign)?)))
+    }
+
     /// `decimal.ToByte`: the value truncated towards zero. Raises `OverflowError` outside 0 to 255.
     fn to_byte(&self) -> PyResult<u8> {
         self.0.to_u8().map_err(|_| too_big("an unsigned byte"))

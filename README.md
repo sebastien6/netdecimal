@@ -56,6 +56,9 @@ In the exact mode the scale is the number of decimals the double really has, cap
 
 `d.to_double()` and `d.to_single()` are `decimal.ToDouble` and `ToSingle`, and take `dotnet=` like `from_double`: up to .NET 10 the runtime computes `(low 64 bits + high 32 bits * 2**64) / 10**scale` in double (not always the nearest double, and so do we), and from .NET 11 `ToDouble` returns the nearest double (`dotnet=11`). Two known differences: a negative zero comes out as `0.0` (this library has no negative zero), and on .NET Core 3.1 to 8 on an x64 machine without AVX-512 the runtime rounds twice in a `ToDouble` of a mantissa of 2**63 or more (at most one unit in the last place; .NET 9 and later, ARM64 and AVX-512 machines, like this library, round once).
 
+## Sign, predicates, min and max
+`d.sign()`, `d.is_integer()`, `is_negative()`, `is_positive()`, `is_even_integer()`, `is_odd_integer()`, `is_canonical()`, `d.clamp(low, high)`, `d.copy_sign(x)` and the static `NetDecimal.min(a, b)`, `max`, `min_magnitude`, `max_magnitude` are `Math.Sign`, `decimal.IsInteger` and the others of `System.Decimal`, with `ZERO`, `ONE` and `MINUS_ONE` next to `MAX_VALUE` (TypeScript: `d.sign()`, `d.isInteger()`, `NetDecimal.min(a, b)`...). On a tie they return the operand .NET returns, so the scale shows it: `min(1.0, 1.00)` is `1.00`, `max(1.0, 1.00)` is `1.0`. `clamp` raises `ValueError` (`RangeError` in TypeScript) when `low` is above `high`. `Math.Min`, `Max`, `Clamp` and `Sign` exist on every .NET from Core 3.1; the other members came with .NET 7. One known difference: .NET keeps the sign of a zero, so `IsNegative(-0m)` is `true` there; this library has no negative zero.
+
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 

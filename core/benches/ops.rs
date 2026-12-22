@@ -61,6 +61,11 @@ fn benches(c: &mut Criterion) {
         bin!("div", |x: &Decimal, y| x.try_div(y));
         bin!("rem", |x: &Decimal, y| x.try_rem(y));
         bin!("cmp", |x: &Decimal, y| x.compare(y));
+        bin!("min", |x: &Decimal, y| x.min(y));
+        bin!("max_magnitude", |x: &Decimal, y| x.max_magnitude(y));
+        bin!("is_integer", |x: &Decimal, _y| x.is_integer());
+        bin!("to_i64", |x: &Decimal, _y| x.to_i64());
+        bin!("to_f64", |x: &Decimal, _y| x.to_f64());
         g.bench_function("round2", |bn| {
             let mut i = 0usize;
             bn.iter(|| {

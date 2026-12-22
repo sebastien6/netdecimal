@@ -21,14 +21,19 @@ def operand() -> str:
     return s + ("." + "".join(random.choice("0123456789") for _ in range(sc)) if sc else "")
 
 
-def bench(label: str, xs: list, ys: list, rnd) -> None:  # type: ignore[type-arg]
-    """Time add, mul, div and round(2) over the operand lists and print ns per operation."""
+def bench(label: str, xs: list, ys: list, rnd, more=None) -> None:  # type: ignore[no-untyped-def,type-arg]
+    """Time add, mul, div and round(2) over the operand lists and print ns per operation.
+
+    ``more`` adds operations that exist in every class under another spelling: name -> function of two operands.
+    """
     ops = {
         "add": lambda: [x + y for x, y in zip(xs, ys, strict=True)],
         "mul": lambda: [x * y for x, y in zip(xs, ys, strict=True)],
         "div": lambda: [x / y for x, y in zip(xs, ys, strict=True)],
         "round2": lambda: [rnd(x * y) for x, y in zip(xs, ys, strict=True)],
     }
+    for name, g in (more or {}).items():
+        ops[name] = lambda g=g: [g(x, y) for x, y in zip(xs, ys, strict=True)]  # type: ignore[misc]
     cells = []
     for name, f in ops.items():
         f()
@@ -36,7 +41,7 @@ def bench(label: str, xs: list, ys: list, rnd) -> None:  # type: ignore[type-arg
         for _ in range(REPS):
             f()
         ns = (time.perf_counter() - t) / (N * REPS) * 1e9
-        cells.append(f"{name} {ns:6.0f} ns ({ns / DOTNET_NS[name]:4.0f}x .NET)")
+        cells.append(f"{name} {ns:6.0f} ns ({ns / DOTNET_NS[name]:4.0f}x .NET)" if name in DOTNET_NS else f"{name} {ns:6.0f} ns")
     print(f"{label:24}" + "  ".join(cells))
 
 
@@ -45,6 +50,13 @@ if __name__ == "__main__":
     a, b = [operand() for _ in range(N)], [operand() for _ in range(N)]
     print("backend:", netdecimal.BACKEND)
     getcontext().prec = 28
-    bench("python Decimal (C)", [Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2))
-    bench("NetDecimal pure python", [NetDecimalPy(x) for x in a], [NetDecimalPy(x) for x in b], lambda d: d.round(2))
-    bench("NetDecimal compiled", [NetDecimal(x) for x in a], [NetDecimal(x) for x in b], lambda d: d.round(2))
+    # the same three extra operations in each class: min of two, "is it an integer", the truncating cast to a 32-bit integer
+    bench(
+        "python Decimal (C)", [Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2),
+        {"min": lambda x, y: min(x, y), "is_integer": lambda x, _: x == x.to_integral_value(), "to_int": lambda x, _: int(x)},
+    )  # fmt: skip
+    for label, cls in (("NetDecimal pure python", NetDecimalPy), ("NetDecimal compiled", NetDecimal)):
+        bench(
+            label, [cls(x) for x in a], [cls(x) for x in b], lambda d: d.round(2),
+            {"min": lambda x, y: cls.min(x, y), "is_integer": lambda x, _: x.is_integer(), "to_int": lambda x, _: x.to_int64()},
+        )  # fmt: skip

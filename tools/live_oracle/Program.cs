@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 // Lab only. Reads lines "op|a|b|dp|mode" from stdin, prints one result per line computed with System.Decimal.
 var inv = CultureInfo.InvariantCulture;
 string line;
@@ -37,6 +37,21 @@ while ((line = Console.ReadLine()) != null)
             });
             continue;
         }
+        if (f[0] == "mem")
+        {
+            // "mem|name|a|b|c": a static member of System.Decimal (or Math, for the ones every runtime has) found by reflection, so one build runs
+            // on every runtime and a member that a runtime does not have prints ERR:missing. Decimals print as text, bool as true/false.
+            var margs = new List<object>();
+            for (int i = 2; i < f.Length && f[i].Length > 0; i++) margs.Add(decimal.Parse(f[i], NumberStyles.Float, inv));
+            var types = margs.Select(_ => typeof(decimal)).ToArray();
+            var m = (f[1] is "Min" or "Max" or "Clamp" or "Sign" ? typeof(Math) : typeof(decimal)).GetMethod(f[1], types);
+            if (m == null) { Console.WriteLine("ERR:missing"); continue; }
+            object? o;
+            try { o = m.Invoke(null, margs.ToArray()); }
+            catch (System.Reflection.TargetInvocationException e) when (e.InnerException != null) { throw e.InnerException; }
+            Console.WriteLine(o switch { decimal x => x.ToString(inv), bool tf => tf ? "true" : "false", _ => Convert.ToString(o, inv) });
+            continue;
+        }
         decimal a = f[1].Length > 0 ? decimal.Parse(f[1], NumberStyles.Float, inv) : 0m;
         decimal b = f[2].Length > 0 ? decimal.Parse(f[2], NumberStyles.Float, inv) : 0m;
         int dp = f[3].Length > 0 ? int.Parse(f[3]) : 0;
@@ -57,9 +72,10 @@ while ((line = Console.ReadLine()) != null)
         };
         r = v.ToString(inv);
     }
-    catch (OverflowException) { r = "ERR:overflow"; if (line.StartsWith("fromd|") || line.StartsWith("conv|")) { Console.WriteLine(r); continue; } }
+    catch (OverflowException) { r = "ERR:overflow"; if (line.StartsWith("fromd|") || line.StartsWith("conv|") || line.StartsWith("mem|")) { Console.WriteLine(r); continue; } }
     catch (DivideByZeroException) { r = "ERR:div0"; }
     catch (FormatException) { r = "ERR:format"; }
     catch (ArgumentOutOfRangeException) { r = "ERR:range"; }
+    catch (ArgumentException) { r = "ERR:arg"; }
     Console.WriteLine(r);
 }

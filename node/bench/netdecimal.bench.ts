@@ -23,6 +23,9 @@ test("1,000 operations", async ({ bench }) => {
     bench("div", () => void xs.map((x, i) => x.div(ys[i]!))),
     bench("mul then round 2", () => void xs.map((x, i) => x.mul(ys[i]!).round(2, MidpointRounding.ToEven))),
     bench("toString", () => void xs.map(String)),
+    bench("min", () => void xs.map((x, i) => NetDecimal.min(x, ys[i]!))),
+    bench("isInteger", () => void xs.map((x) => x.isInteger())),
+    bench("toInt64", () => void xs.map((x) => x.toInt64())),
   );
 });
 
