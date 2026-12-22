@@ -319,10 +319,9 @@ def test_single_is_double_narrowed(cls: DecimalClass) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_backends_agree_on_random_values() -> None:
+@pytest.mark.seed(RANDOM_SEED_BACKENDS)
+def test_backends_agree_on_random_values(rng: random.Random) -> None:
     """Compiled and Python implementations must produce identical results."""
-
-    rng = random.Random(RANDOM_SEED_BACKENDS)
 
     for index in range(RANDOM_CASES_BACKENDS):
         text = _random_decimal_text(rng)
@@ -362,15 +361,14 @@ def test_backends_agree_on_random_values() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_x64_without_avx512_differs_by_at_most_one_ulp() -> None:
+@pytest.mark.seed(RANDOM_SEED_X64)
+def test_x64_without_avx512_differs_by_at_most_one_ulp(rng: random.Random) -> None:
     """The one-rounding result stays within one ULP of the two-rounding path.
 
     On x64 without AVX-512, the runtime can convert a ulong >= 2**63
     using two floating-point roundings. ARM64 and AVX-512 paths use
     a single rounding. Our implementation rounds once.
     """
-
-    rng = random.Random(RANDOM_SEED_X64)
 
     powers = [float(f"1e{n}") for n in range(29)]
     two_to_64 = 1.8446744073709552e19
@@ -402,13 +400,12 @@ def test_x64_without_avx512_differs_by_at_most_one_ulp() -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.seed(RANDOM_SEED_DOTNET11)
 @pytest.mark.parametrize("cls", BACKENDS)
-def test_dotnet_11_gives_nearest_double(cls: DecimalClass) -> None:
+def test_dotnet_11_gives_nearest_double(cls: DecimalClass, rng: random.Random) -> None:
     """The .NET 11 conversion agrees with Python's Decimal-to-float."""
 
     from decimal import Decimal
-
-    rng = random.Random(RANDOM_SEED_DOTNET11)
 
     for index in range(RANDOM_CASES_DOTNET11):
         mantissa = rng.getrandbits(rng.randint(1, 96))

@@ -107,8 +107,8 @@ def test_floats_are_still_refused_everywhere_else(cls: type) -> None:
         cls("1") + 0.1  # type: ignore[operator]
 
 
-def test_both_backends_agree_on_random_doubles() -> None:
-    rng = random.Random(2026)
+@pytest.mark.seed(2026)
+def test_both_backends_agree_on_random_doubles(rng: random.Random) -> None:
     for _ in range(100_000):
         x = struct.unpack("<d", struct.pack("<Q", rng.getrandbits(64)))[0] if rng.random() < 0.2 else rng.uniform(-1, 1) * 10 ** rng.randint(-30, 28)
         assert _answer(NetDecimal, x) == _answer(NetDecimalPy, x), x
@@ -167,8 +167,8 @@ def test_exact_overflow(cls: type, bad: float) -> None:
         cls.from_double(bad, dotnet=11)  # type: ignore[attr-defined]
 
 
-def test_both_backends_agree_on_the_exact_cast() -> None:
-    rng = random.Random(10)
+@pytest.mark.seed(10)
+def test_both_backends_agree_on_the_exact_cast(rng: random.Random) -> None:
     for _ in range(50_000):
         x = struct.unpack("<d", struct.pack("<Q", rng.getrandbits(64)))[0] if rng.random() < 0.3 else rng.uniform(-1, 1) * 10 ** rng.randint(-35, 28)
         assert _answer(NetDecimal, x, 10) == _answer(NetDecimalPy, x, 10), x

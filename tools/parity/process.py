@@ -30,7 +30,7 @@ def resolve_program(value: str | Path) -> Path:
     candidate = Path(value)
 
     if candidate.is_absolute() or candidate.parent != Path("."):
-        resolved = candidate.expanduser().resolve()
+        resolved = candidate.expanduser().absolute()  # not resolve(): a venv's python is a symlink and must stay one
     else:
         if candidate.name not in _ALLOWED_EXECUTABLES:
             raise ValueError(f"Executable not allowed: {value}")
@@ -39,7 +39,7 @@ def resolve_program(value: str | Path) -> Path:
         if found is None:
             raise FileNotFoundError(f"Executable not found: {value}")
 
-        resolved = Path(found).resolve()
+        resolved = Path(found).absolute()
 
     if not resolved.is_file():
         raise FileNotFoundError(f"Executable does not exist: {resolved}")
@@ -65,14 +65,9 @@ def run(
 
     program = resolve_program(executable)
 
-    command = [
-        str(program),
-        *(str(argument) for argument in arguments),
-    ]
-
     try:
-        return subprocess.run([
-            command,
+        return subprocess.run(  # nosec B603 - resolved executable, list of arguments, shell=False
+            [str(program), *(str(argument) for argument in arguments)],
             stdin=stdin,
             stdout=stdout,
             stderr=stderr,
@@ -82,7 +77,7 @@ def run(
             check=True,
             shell=False,
             close_fds=True,
-            ])  # nosec B603
+        )
 
     except subprocess.CalledProcessError as exc:
         raise ProcessError(
