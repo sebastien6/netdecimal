@@ -71,7 +71,7 @@ def run(
     ]
 
     try:
-        return subprocess.run(
+        return subprocess.run([
             command,
             stdin=stdin,
             stdout=stdout,
@@ -82,7 +82,7 @@ def run(
             check=True,
             shell=False,
             close_fds=True,
-        )  # nosec B603
+            ])  # nosec B603
 
     except subprocess.CalledProcessError as exc:
         raise ProcessError(
