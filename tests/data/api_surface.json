@@ -3,10 +3,13 @@
     "__all__": [
       "BACKEND",
       "MAX_VALUE",
+      "MINUS_ONE",
       "MIN_VALUE",
       "MidpointRounding",
       "NetDecimal",
       "NetDecimalPy",
+      "ONE",
+      "ZERO",
       "dot",
       "mean",
       "total"
@@ -378,6 +381,41 @@
             ]
           ]
         },
+        "clamp": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "low",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "high",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "copy_sign": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "sign",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "floor": {
           "kind": "method",
           "params": [
@@ -403,6 +441,126 @@
             ]
           ]
         },
+        "is_canonical": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "is_even_integer": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "is_integer": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "is_negative": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "is_odd_integer": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "is_positive": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
+        },
+        "max": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "max_magnitude": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "min": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "min_magnitude": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "round": {
           "kind": "method",
           "params": [
@@ -425,6 +583,16 @@
         },
         "scale": {
           "kind": "property"
+        },
+        "sign": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ]
+          ]
         },
         "to_byte": {
           "kind": "method",
@@ -918,6 +1086,41 @@
             ]
           ]
         },
+        "clamp": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "low",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "high",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "copy_sign": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "sign",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "floor": {
           "kind": "method",
           "params": [
@@ -943,6 +1146,126 @@
             ]
           ]
         },
+        "is_canonical": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "is_even_integer": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "is_integer": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "is_negative": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "is_odd_integer": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "is_positive": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "max": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "max_magnitude": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "min": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "min_magnitude": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "a",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "b",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "round": {
           "kind": "method",
           "params": [
@@ -965,6 +1288,16 @@
         },
         "scale": {
           "kind": "property"
+        },
+        "sign": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
         },
         "to_byte": {
           "kind": "method",

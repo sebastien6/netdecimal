@@ -20,8 +20,24 @@ except ImportError:  # pragma: no cover - platform without a wheel
     total, mean, dot = _total_py, _mean_py, _dot_py  # type: ignore[assignment]
     BACKEND = "python"
 
+ZERO = NetDecimal("0")
+ONE = NetDecimal("1")
+MINUS_ONE = NetDecimal("-1")
 MAX_VALUE = NetDecimal("79228162514264337593543950335")
 MIN_VALUE = NetDecimal("-79228162514264337593543950335")
 
-__all__ = ["BACKEND", "MAX_VALUE", "MIN_VALUE", "MidpointRounding", "NetDecimal", "NetDecimalPy", "dot", "mean", "total"]
+__all__ = [
+    "BACKEND",
+    "MAX_VALUE",
+    "MINUS_ONE",
+    "MIN_VALUE",
+    "ONE",
+    "ZERO",
+    "MidpointRounding",
+    "NetDecimal",
+    "NetDecimalPy",
+    "dot",
+    "mean",
+    "total",
+]
 __version__ = "1.4.0rc1"

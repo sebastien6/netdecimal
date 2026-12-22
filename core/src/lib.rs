@@ -96,6 +96,8 @@ pub enum Error {
     Overflow,
     /// Division or remainder by zero (.NET `DivideByZeroException`).
     DivideByZero,
+    /// `clamp` was given a lower bound above the upper bound (.NET `ArgumentException`).
+    Range,
     /// The text is not a decimal number (.NET `FormatException`).
     Format,
 }
@@ -896,6 +898,18 @@ impl Decimal {
         m: 0,
         s: 0,
     };
+    /// One, with scale 0.
+    pub const ONE: Decimal = Decimal {
+        neg: false,
+        m: 1,
+        s: 0,
+    };
+    /// Minus one, with scale 0.
+    pub const MINUS_ONE: Decimal = Decimal {
+        neg: true,
+        m: 1,
+        s: 0,
+    };
     /// The largest value, `79228162514264337593543950335`.
     pub const MAX: Decimal = Decimal {
         neg: false,
@@ -955,6 +969,130 @@ impl Decimal {
     #[must_use]
     pub const fn is_zero(&self) -> bool {
         self.m == 0
+    }
+
+    /// `Math.Abs`: the value without its sign; the scale is kept.
+    #[must_use]
+    pub const fn abs(&self) -> Decimal {
+        Decimal {
+            neg: false,
+            m: self.m,
+            s: self.s,
+        }
+    }
+
+    /// `Math.Sign`: `-1`, `0` or `1`.
+    #[must_use]
+    pub const fn sign(&self) -> i32 {
+        if self.m == 0 {
+            0
+        } else if self.neg {
+            -1
+        } else {
+            1
+        }
+    }
+
+    /// `decimal.IsPositive`: `true` for zero too, as in .NET (`false` only below zero). A zero has no sign in this type, so the `-0m`
+    /// of .NET, for which .NET answers `false`, does not exist here.
+    #[must_use]
+    pub const fn is_positive(&self) -> bool {
+        !self.neg
+    }
+
+    /// `decimal.IsInteger`: no fractional part (`1.00` is an integer, scale does not matter).
+    #[must_use]
+    pub fn is_integer(&self) -> bool {
+        self.m.is_multiple_of(P10[self.s as usize])
+    }
+
+    /// `decimal.IsEvenInteger`: an integer divisible by 2 (zero is even).
+    #[must_use]
+    pub fn is_even_integer(&self) -> bool {
+        self.is_integer() && (self.m / P10[self.s as usize]).is_multiple_of(2)
+    }
+
+    /// `decimal.IsOddInteger`: an integer that is not divisible by 2.
+    #[must_use]
+    pub fn is_odd_integer(&self) -> bool {
+        self.is_integer() && (self.m / P10[self.s as usize]) % 2 == 1
+    }
+
+    /// `decimal.IsCanonical`: `true` at scale 0 and when the last digit of the mantissa is not 0, so `1.0` and `0.00` are not canonical
+    /// and `10` and `1.5` are.
+    #[must_use]
+    pub const fn is_canonical(&self) -> bool {
+        self.s == 0 || !self.m.is_multiple_of(10)
+    }
+
+    /// `Math.Min`: the smaller value; when both are equal, `other` (its scale is kept: `min(1.0, 1.00)` is `1.00`).
+    #[must_use]
+    pub fn min(&self, other: &Decimal) -> Decimal {
+        if cmp(self, other).is_lt() {
+            *self
+        } else {
+            *other
+        }
+    }
+
+    /// `Math.Max`: the larger value; when both are equal, `self` (`max(1.0, 1.00)` is `1.0`).
+    #[must_use]
+    pub fn max(&self, other: &Decimal) -> Decimal {
+        if cmp(self, other).is_ge() {
+            *self
+        } else {
+            *other
+        }
+    }
+
+    /// `Math.Clamp`: `self` limited to `lo..=hi`; the bound itself is returned when `self` is beyond it, `self` otherwise.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Range`] when `lo` is greater than `hi`.
+    pub fn clamp(&self, lo: &Decimal, hi: &Decimal) -> Result {
+        if cmp(lo, hi).is_gt() {
+            return Err(Error::Range);
+        }
+        Ok(if cmp(self, lo).is_lt() {
+            *lo
+        } else if cmp(self, hi).is_gt() {
+            *hi
+        } else {
+            *self
+        })
+    }
+
+    /// `decimal.CopySign`: the magnitude of `self` with the sign of `sign`. A zero `sign` counts as positive here (no negative zero).
+    #[must_use]
+    pub fn copy_sign(&self, sign: &Decimal) -> Decimal {
+        if self.neg == sign.neg {
+            *self
+        } else {
+            -*self
+        }
+    }
+
+    /// `decimal.MaxMagnitude`: the value farther from zero; on a tie, `self` unless it is negative.
+    #[must_use]
+    pub fn max_magnitude(&self, other: &Decimal) -> Decimal {
+        match cmp(&self.abs(), &other.abs()) {
+            std::cmp::Ordering::Greater => *self,
+            std::cmp::Ordering::Less => *other,
+            std::cmp::Ordering::Equal if self.neg => *other,
+            std::cmp::Ordering::Equal => *self,
+        }
+    }
+
+    /// `decimal.MinMagnitude`: the value closer to zero; on a tie, `self` when it is negative, `other` otherwise.
+    #[must_use]
+    pub fn min_magnitude(&self, other: &Decimal) -> Decimal {
+        match cmp(&self.abs(), &other.abs()) {
+            std::cmp::Ordering::Less => *self,
+            std::cmp::Ordering::Greater => *other,
+            std::cmp::Ordering::Equal if self.neg => *self,
+            std::cmp::Ordering::Equal => *other,
+        }
     }
 
     /// `self + rhs`, with the scale and rounding rules of .NET.
@@ -1174,6 +1312,7 @@ impl std::fmt::Display for Error {
         f.write_str(match self {
             Error::Overflow => "value was either too large or too small for a Decimal",
             Error::DivideByZero => "attempted to divide by zero",
+            Error::Range => "the lower bound is greater than the upper bound",
             Error::Format => "not a valid decimal number",
         })
     }

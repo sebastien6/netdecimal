@@ -69,6 +69,158 @@
      "params": [],
      "type": "boolean"
     },
+    "sign": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "-1 | 0 | 1"
+    },
+    "isInteger": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "isNegative": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "isPositive": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "isEvenInteger": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "isOddInteger": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "isCanonical": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "boolean"
+    },
+    "static min": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "a",
+       false,
+       "Operand"
+      ],
+      [
+       "b",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "static max": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "a",
+       false,
+       "Operand"
+      ],
+      [
+       "b",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "static minMagnitude": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "a",
+       false,
+       "Operand"
+      ],
+      [
+       "b",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "static maxMagnitude": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "a",
+       false,
+       "Operand"
+      ],
+      [
+       "b",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "clamp": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "low",
+       false,
+       "Operand"
+      ],
+      [
+       "high",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "copySign": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [
+      [
+       "sign",
+       false,
+       "Operand"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
     "add": {
      "kind": "method",
      "static": false,
@@ -438,6 +590,18 @@
      "Iterable<Operand>"
     ]
    ],
+   "type": "NetDecimal"
+  },
+  "ZERO": {
+   "kind": "const",
+   "type": "NetDecimal"
+  },
+  "ONE": {
+   "kind": "const",
+   "type": "NetDecimal"
+  },
+  "MINUS_ONE": {
+   "kind": "const",
    "type": "NetDecimal"
   }
  },

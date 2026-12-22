@@ -66,6 +66,36 @@ class NetDecimal:
         """``Math.Floor``."""
     def ceiling(self) -> NetDecimal:
         """``Math.Ceiling``."""
+    def sign(self) -> int:
+        """``Math.Sign``: -1, 0 or 1."""
+    def is_integer(self) -> bool:
+        """``decimal.IsInteger``: no fractional part (``1.00`` is an integer)."""
+    def is_negative(self) -> bool:
+        """``decimal.IsNegative``: below zero (zero has no sign here; .NET says ``True`` for its ``-0m``)."""
+    def is_positive(self) -> bool:
+        """``decimal.IsPositive``: zero or above (``True`` for zero, as .NET)."""
+    def is_even_integer(self) -> bool:
+        """``decimal.IsEvenInteger``: an integer divisible by 2; zero is even."""
+    def is_odd_integer(self) -> bool:
+        """``decimal.IsOddInteger``: an integer that is not divisible by 2."""
+    def is_canonical(self) -> bool:
+        """``decimal.IsCanonical``: ``True`` at scale 0 and when the last digit is not 0."""
+    @staticmethod
+    def min(a: Operand, b: Operand) -> NetDecimal:
+        """``Math.Min``: the smaller value (``b`` when equal)."""
+    @staticmethod
+    def max(a: Operand, b: Operand) -> NetDecimal:
+        """``Math.Max``: the larger value (``a`` when equal)."""
+    @staticmethod
+    def min_magnitude(a: Operand, b: Operand) -> NetDecimal:
+        """``decimal.MinMagnitude``: the value closer to zero."""
+    @staticmethod
+    def max_magnitude(a: Operand, b: Operand) -> NetDecimal:
+        """``decimal.MaxMagnitude``: the value farther from zero."""
+    def clamp(self, low: Operand, high: Operand) -> NetDecimal:
+        """``Math.Clamp``; ``ValueError`` when ``low`` is above ``high``."""
+    def copy_sign(self, sign: Operand) -> NetDecimal:
+        """``decimal.CopySign``: this magnitude with the sign of ``sign`` (a zero counts as positive)."""
     def to_byte(self) -> int:
         """``decimal.ToByte``: truncated towards zero; ``OverflowError`` outside 0 to 255."""
     def to_sbyte(self) -> int:
@@ -89,6 +119,9 @@ class NetDecimal:
     def __int__(self) -> int: ...
     def __float__(self) -> float: ...
 
+ZERO: Final[NetDecimal]
+ONE: Final[NetDecimal]
+MINUS_ONE: Final[NetDecimal]
 MAX_VALUE: Final[NetDecimal]
 MIN_VALUE: Final[NetDecimal]
 

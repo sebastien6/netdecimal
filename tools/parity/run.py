@@ -70,10 +70,27 @@ def run(
         )
 
 
-def classify(suite: str, line: str, want: str, got: str) -> str:
+def known_difference(suite: str, line: str, want: str, dotnet: int) -> bool:
+    """Whether a difference is one of the documented ones (README, "Known differences"): a zero has no sign here, and the two-rounding
+    ``ToDouble`` of .NET 3.1 to 8 on an x64 machine without AVX-512. Both are recognised, not assumed, by the lab comparison scripts."""
+    if str(ROOT / "tools" / "live_oracle") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools" / "live_oracle"))
+    if suite == "convert":
+        import compare_convert
+
+        _, kind, text = line.split("|")
+        return compare_convert.known(kind, text, want, dotnet) is not None
+    return False
+
+
+def classify(suite: str, line: str, want: str, got: str, dotnet: int = 9) -> str:
     """Say how an answer compares with the one of .NET."""
+    if want == "ERR:missing":
+        return "not in this runtime"  # a member added in a later .NET (IsInteger ... CopySign are .NET 7): nothing to compare
     if got == want:
         return "identical"
+    if suite in ("convert", "members"):
+        return "known difference" if known_difference(suite, line.rstrip("\n"), want, dotnet) else "different"
     if suite == "json":
         return "different"
     if want.startswith("ERR") or got.startswith("ERR"):
@@ -175,6 +192,16 @@ def main() -> int:
             total,
             lambda n, seed: [str(ROOT / "tools/live_oracle/gen_double.py"), n, seed],
         ),
+        "convert": (
+            args.arithmetic_oracle,
+            total // 5,  # eleven answers per generated value
+            lambda n, seed: [str(ROOT / "tools/live_oracle/gen_convert.py"), n // 11 + 1, seed],
+        ),
+        "members": (
+            args.arithmetic_oracle,
+            total // 5,  # thirteen answers per generated value
+            lambda n, seed: [str(ROOT / "tools/live_oracle/gen_members.py"), n // 13 + 1, seed, "--no-negative-zero"],
+        ),
         "json": (
             args.json_oracle,
             total // 5,
@@ -211,10 +238,10 @@ def main() -> int:
                     with inputs.open() as i, expected.open() as e, answers.open() as a:
                         for line, want, got in zip(i, e, a, strict=True):
                             kind = classify(
-                                suite, line, want.rstrip("\n"), got.rstrip("\n")
+                                suite, line, want.rstrip("\n"), got.rstrip("\n"), args.dotnet_major
                             )
                             counts[name][kind] += 1
-                            if kind != "identical" and suite != "json":
+                            if kind != "identical" and suite != "json" and kind != "not in this runtime":
                                 op = line.split("|")[0]
                                 examples.setdefault(
                                     f"{name}: {kind}: {op}",
@@ -222,10 +249,15 @@ def main() -> int:
                                 )
                 done += n
                 print(suite, done, {k: dict(v) for k, v in counts.items()}, flush=True)
+            compared = sum(next(iter(counts.values())).values())  # lines really compared (a generator may write a few more than asked)
+            skipped = max(c.pop("not in this runtime", 0) for c in counts.values())
+            for c in counts.values():
+                c.pop("not in this runtime", None)
             report["suites"][suite] = {
-                "cases": size,
+                "cases": compared - skipped,
                 "results": {k: dict(v) for k, v in counts.items()},
                 "examples": examples,
+                **({"skipped": skipped} if skipped else {}),
             }
     out = args.out
     out.write_text(json.dumps(report, indent=1) + "\n")

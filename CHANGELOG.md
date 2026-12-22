@@ -26,6 +26,26 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
     it gives `0.0`); and on .NET Core 3.1 to 8 on an x64 machine without AVX-512 the runtime converts the low 64 bits of a mantissa of
     2**63 or more to `double` with two roundings (about 1 in 1,000 random 96-bit values, at most one unit in the last place; .NET 9
     and later, ARM64 and AVX-512 machines round once, as this library does).
+- Sign, predicates, min and max, as `System.Decimal` does them, in Rust, Python and TypeScript. Nothing existing changes.
+  - `sign()`, `is_integer()`, `is_negative()`, `is_positive()` (`true` for zero, as .NET), `is_even_integer()`, `is_odd_integer()`,
+    `is_canonical()` (`1.0` and `0.00` are not canonical, `10` and `1.5` are); `min(a, b)`, `max(a, b)`, `min_magnitude(a, b)`,
+    `max_magnitude(a, b)` (static); `clamp(low, high)` (`ValueError` / `RangeError` when `low` is above `high`); `copy_sign(sign)`;
+    constants `ZERO`, `ONE`, `MINUS_ONE` next to `MAX_VALUE` and `MIN_VALUE`. TypeScript: the same in camel case. Rust: `Decimal::sign`,
+    `is_*`, `min`, `max`, `clamp` (new `Error::Range`), `copy_sign`, `abs`, `ONE`, `MINUS_ONE`.
+  - The scale of a tie is the one .NET gives: `min(1.0, 1.00)` is `1.00` (the second operand), `max(1.0, 1.00)` is `1.0` (the first).
+  - Which .NET has them: `Math.Min`, `Max`, `Clamp`, `Sign` exist on every runtime from .NET Core 3.1; the others (`IsInteger`, `IsNegative`,
+    `IsPositive`, `IsEvenInteger`, `IsOddInteger`, `IsCanonical`, `MinMagnitude`, `MaxMagnitude`, `CopySign`) were added in .NET 7. Answers are
+    identical on every runtime that has the member.
+  - Checked against 260,000 calls on real .NET 8 and 26,000 on each of .NET Core 3.1, 5 to 7, 9 to 11: 0 differences, apart from the
+    known one below. Recorded vectors (`tests/data/member_vectors.txt.gz`) replay in Python (both backends) and Node. A fuzz target
+    (`fuzz_members`) and, for the conversions of the previous entry, `fuzz_convert` run weekly.
+  - Known difference: a negative zero. .NET keeps the sign of `-0m`, so `IsNegative(-0m)` is `true`, `IsPositive(-0m)` is `false` and
+    `CopySign(x, -0m)` copies a minus; this library has no negative zero (a zero is positive, `IsNegative(0)` is `false`).
+
+### Fixed
+
+- Pure-Python backend only (platforms without a wheel; the compiled backend was right): `-x` and `abs(x)` rounded a 29-digit value to
+  28 digits (`abs(MIN_VALUE)` gave `79228162514264337593543950340`). They no longer go through the 28-digit context.
 
 ## [1.3.4] - 2026-12-21
 

@@ -22,6 +22,8 @@ export function translate(error: unknown, text?: string): unknown {
       return new OverflowError("Value was either too large or too small for a Decimal.");
     case "ND_DIVIDE_BY_ZERO":
       return new DivideByZeroError("Attempted to divide by zero.");
+    case "ND_RANGE":
+      return new RangeError("the lower bound is greater than the upper bound");
     case "ND_DEPTH":
       return new RangeError("structure too deep, or circular reference");
     case "ND_JSON":
