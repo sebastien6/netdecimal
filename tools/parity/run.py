@@ -28,7 +28,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Callable, Sequence
 
-import process
+from process import run, resolve_program
 
 
 HERE = Path(__file__).resolve().parent
@@ -62,7 +62,7 @@ def execute(
         )
         stdout = stack.enter_context(stdout_path.open("wb"))
 
-        process.run(
+        run(
             command[0],
             command[1:],
             stdin=stdin,
@@ -161,7 +161,7 @@ def program(value: str) -> str:
         )
 
     try:
-        process.resolve_program(value)
+        resolve_program(value)
     except (OSError, ValueError) as exc:
         raise argparse.ArgumentTypeError(str(exc)) from exc
 
@@ -377,7 +377,7 @@ def build_contenders(
     }
 
     if args.baseline:
-        baseline_exe = process.resolve_program(args.baseline)
+        baseline_exe = resolve_program(args.baseline)
         contenders["Python (main)"] = [
             baseline_exe,
             HERE / "eval.py",
@@ -527,9 +527,9 @@ def main() -> int:
 
     args = parse_args()
 
-    python_exe = process.resolve_program(sys.executable)
-    dotnet_exe = process.resolve_program(args.dotnet_exe)
-    node_exe = process.resolve_program(args.node_exe)
+    python_exe = resolve_program(sys.executable)
+    dotnet_exe = resolve_program(args.dotnet_exe)
+    node_exe = resolve_program(args.node_exe)
 
     dotnet_env = {
         **os.environ,
