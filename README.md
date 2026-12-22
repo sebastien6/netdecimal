@@ -59,6 +59,24 @@ In the exact mode the scale is the number of decimals the double really has, cap
 ## Sign, predicates, min and max
 `d.sign()`, `d.is_integer()`, `is_negative()`, `is_positive()`, `is_even_integer()`, `is_odd_integer()`, `is_canonical()`, `d.clamp(low, high)`, `d.copy_sign(x)` and the static `NetDecimal.min(a, b)`, `max`, `min_magnitude`, `max_magnitude` are `Math.Sign`, `decimal.IsInteger` and the others of `System.Decimal`, with `ZERO`, `ONE` and `MINUS_ONE` next to `MAX_VALUE` (TypeScript: `d.sign()`, `d.isInteger()`, `NetDecimal.min(a, b)`...). On a tie they return the operand .NET returns, so the scale shows it: `min(1.0, 1.00)` is `1.00`, `max(1.0, 1.00)` is `1.0`. `clamp` raises `ValueError` (`RangeError` in TypeScript) when `low` is above `high`. `Math.Min`, `Max`, `Clamp` and `Sign` exist on every .NET from Core 3.1; the other members came with .NET 7. One known difference: .NET keeps the sign of a zero, so `IsNegative(-0m)` is `true` there; this library has no negative zero.
 
+## The bits of a decimal
+
+`decimal.GetBits` and the constructors from bits, as .NET has them (the same on every runtime from .NET Core 3.1 to 11):
+
+```python
+from netdecimal import NetDecimal
+
+d = NetDecimal("-1.50")
+d.get_bits()                              # (150, 0, 0, -2147352576): lo, mid, hi, flags (scale in bits 16-23, sign in bit 31)
+NetDecimal.from_bits((150, 0, 0, 2 << 16))        # 1.50, the scale is kept
+NetDecimal.from_parts(150, 0, 0, True, 2)         # -1.50: new decimal(lo, mid, hi, isNegative, scale)
+NetDecimal.from_bits((1, 0, 0, 1))                # ValueError: Value was invalid.
+```
+
+TypeScript has `getBits()`, `NetDecimal.fromInts([...])` and `NetDecimal.fromParts(...)`; Rust has `to_bits()` and `Decimal::from_bits`.
+The words are signed 32-bit integers, as in .NET (`-1` is `0xFFFFFFFF`). Known difference: .NET keeps the sign of a negative zero and this
+library has no negative zero, so `from_parts(0, 0, 0, True, 2)` is `0.00` and its bits have no sign.
+
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 

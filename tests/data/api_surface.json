@@ -426,6 +426,16 @@
             ]
           ]
         },
+        "from_bits": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "bits",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "from_double": {
           "kind": "staticmethod",
           "params": [
@@ -438,6 +448,46 @@
               "dotnet",
               "KEYWORD_ONLY",
               true
+            ]
+          ]
+        },
+        "from_parts": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "lo",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "mid",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "hi",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "is_negative",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "scale",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "get_bits": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
             ]
           ]
         },
@@ -1131,6 +1181,16 @@
             ]
           ]
         },
+        "from_bits": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "bits",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
         "from_double": {
           "kind": "staticmethod",
           "params": [
@@ -1143,6 +1203,46 @@
               "dotnet",
               "KEYWORD_ONLY",
               true
+            ]
+          ]
+        },
+        "from_parts": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "lo",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "mid",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "hi",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "is_negative",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "scale",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "get_bits": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
             ]
           ]
         },

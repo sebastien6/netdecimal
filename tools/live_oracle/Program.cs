@@ -37,6 +37,19 @@ while ((line = Console.ReadLine()) != null)
             });
             continue;
         }
+        if (f[0] is "bits" or "frombits" or "fromparts")
+        {
+            // "bits|d": GetBits. "frombits|lo|mid|hi|flags": new decimal(int[]). "fromparts|lo|mid|hi|neg|scale": new decimal(lo, mid, hi, isNegative, scale).
+            // All print the four ints of GetBits of the result, so the scale and the sign of a zero are compared too.
+            decimal d = f[0] switch
+            {
+                "bits" => decimal.Parse(f[1], NumberStyles.Float, inv),
+                "frombits" => new decimal(new[] { int.Parse(f[1], inv), int.Parse(f[2], inv), int.Parse(f[3], inv), int.Parse(f[4], inv) }),
+                _ => new decimal(int.Parse(f[1], inv), int.Parse(f[2], inv), int.Parse(f[3], inv), f[4] == "1", byte.Parse(f[5], inv)),
+            };
+            Console.WriteLine(string.Join("|", decimal.GetBits(d)));
+            continue;
+        }
         if (f[0] == "mem")
         {
             // "mem|name|a|b|c": a static member of System.Decimal (or Math, for the ones every runtime has) found by reflection, so one build runs

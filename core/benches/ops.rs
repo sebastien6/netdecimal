@@ -66,6 +66,10 @@ fn benches(c: &mut Criterion) {
         bin!("is_integer", |x: &Decimal, _y| x.is_integer());
         bin!("to_i64", |x: &Decimal, _y| x.to_i64());
         bin!("to_f64", |x: &Decimal, _y| x.to_f64());
+        bin!("to_bits", |x: &Decimal, _y| x.to_bits());
+        bin!("from_bits", |x: &Decimal, _y| Decimal::from_bits(
+            x.to_bits()
+        ));
         g.bench_function("round2", |bn| {
             let mut i = 0usize;
             bn.iter(|| {

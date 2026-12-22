@@ -1,5 +1,5 @@
 // The TypeScript package's answers for the inputs of the .NET oracles, one line per input (build node/ first).
-//   node eval.mjs arithmetic|double|convert|members|json < inputs > answers
+//   node eval.mjs arithmetic|double|convert|members|bits|json < inputs > answers
 import { createInterface } from "node:readline";
 import { DivideByZeroError, FormatError, MidpointRounding, NetDecimal, OverflowError } from "../../node/dist/index.js";
 import { Double, dumps, NetDate, NetDateTime } from "../../node/dist/wire.js";
@@ -76,6 +76,18 @@ function convert(line) {
   }
 }
 
+function bits(line) {
+  const [op, ...a] = line.split("|");
+  try {
+    if (op === "bits") return new NetDecimal(a[0]).getBits().join("|");
+    if (op === "frombits") return NetDecimal.fromInts(a.map(Number)).getBits().join("|");
+    return NetDecimal.fromParts(Number(a[0]), Number(a[1]), Number(a[2]), a[3] === "1", Number(a[4])).getBits().join("|");
+  } catch (error) {
+    if (error instanceof RangeError && !(error instanceof OverflowError)) return op === "frombits" ? "ERR:arg" : "ERR:range";
+    throw error;
+  }
+}
+
 const yes = (b) => (b ? "true" : "false");
 
 function members(line) {
@@ -127,7 +139,7 @@ function build(t) {
 
 const json = (line) => dumps(build(JSON.parse(line))).toString("base64");
 
-const answer = { arithmetic, double, convert, members, json }[process.argv[2]];
+const answer = { arithmetic, double, convert, members, bits, json }[process.argv[2]];
 let out = [];
 for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
   out.push(answer(line));
