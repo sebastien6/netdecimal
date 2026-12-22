@@ -17,9 +17,7 @@ from netdecimal import NetDecimal
 from netdecimal import wire
 from netdecimal.wire import Raw, dumps, loads
 
-pytestmark = pytest.mark.skipif(
-    not hasattr(wire, "dumps"), reason="needs the compiled extension"
-)
+pytestmark = pytest.mark.skipif(not hasattr(wire, "dumps"), reason="needs the compiled extension")
 NUMBER = re.compile(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?")
 MAXV = 79228162514264337593543950335
 
@@ -43,19 +41,9 @@ def o_float(x: float) -> str:
     digits = stripped.rstrip("0") or "0"
     sign = "-" if x < 0 else ""
     if exp10 >= 17 or exp10 < -4:
-        body = (
-            digits[0]
-            + ("." + digits[1:] if len(digits) > 1 else "")
-            + "E"
-            + ("-" if exp10 < 0 else "+")
-            + f"{abs(exp10):02d}"
-        )
+        body = digits[0] + ("." + digits[1:] if len(digits) > 1 else "") + "E" + ("-" if exp10 < 0 else "+") + f"{abs(exp10):02d}"
     elif exp10 >= 0:
-        body = (
-            (digits.ljust(exp10 + 1, "0") + ".0")
-            if len(digits) <= exp10 + 1
-            else digits[: exp10 + 1] + "." + digits[exp10 + 1 :]
-        )
+        body = (digits.ljust(exp10 + 1, "0") + ".0") if len(digits) <= exp10 + 1 else digits[: exp10 + 1] + "." + digits[exp10 + 1 :]
     else:
         body = "0." + "0" * (-exp10 - 1) + digits
     return sign + body
@@ -71,9 +59,7 @@ def o_str(s: str) -> str:
         elif c == "\\":
             out.append("\\\\")
         elif c in "\b\t\n\f\r":
-            out.append(
-                {"\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}[c]
-            )
+            out.append({"\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}[c])
         elif n < 0x20 or n in (0x85, 0x2028, 0x2029):
             out.append(f"\\u{n:04x}")
         else:
@@ -91,12 +77,7 @@ def o_dt(d: dt.datetime | dt.date) -> str:
     off = d.utcoffset()
     if off is not None:
         mins = int(off.total_seconds() // 60)
-        s += (
-            "Z"
-            if mins == 0
-            else ("-" if mins < 0 else "+")
-            + f"{abs(mins) // 60:02d}:{abs(mins) % 60:02d}"
-        )
+        s += "Z" if mins == 0 else ("-" if mins < 0 else "+") + f"{abs(mins) // 60:02d}:{abs(mins) % 60:02d}"
     return '"' + s + '"'
 
 
@@ -132,45 +113,16 @@ def same(tree) -> None:
 
 # ---- fixed edge cases ------------------------------------------------------------------------------------------------------
 def test_decimals_keep_their_scale():
-    for t in (
-        "1.50",
-        "0.0",
-        "0",
-        "-0.10",
-        "79228162514264337593543950335",
-        "0.0000000000000000000000000001",
-        "-79228162514264337593543950335",
-    ):
+    for t in ("1.50", "0.0", "0", "-0.10", "79228162514264337593543950335", "0.0000000000000000000000000001", "-79228162514264337593543950335"):
         assert dumps(NetDecimal(t)) == (t if "." in t else t + ".0").encode()
         assert NUMBER.fullmatch(t)
 
 
 @pytest.mark.parametrize(
     ("x", "text"),
-    [
-        (1.0, "1.0"),
-        (1.5, "1.5"),
-        (-0.0, "-0.0"),
-        (0.0, "0.0"),
-        (1e-5, "1E-05"),
-        (1e22, "1E+22"),
-        (1e15, "1000000000000000.0"),
-        (1e16, "10000000000000000.0"),
-        (1e17, "1E+17"),
-        (12345678901234568.0, "12345678901234568.0"),
-        (1e14, "100000000000000.0"),
-        (0.0001, "0.0001"),
-        (1216769381337202.25, "1216769381337202.2"),
-        (123456789012345680.0, "1.2345678901234568E+17"),
-        (5e-324, "5E-324"),
-        (1.7976931348623157e308, "1.7976931348623157E+308"),
-        (float("nan"), '"NaN"'),
-        (float("inf"), '"Infinity"'),
-        (float("-inf"), '"-Infinity"'),
-        (100.0, "100.0"),
-        (0.1, "0.1"),
-        (-2.5e-7, "-2.5E-07"),
-    ],
+    [(1.0, "1.0"), (1.5, "1.5"), (-0.0, "-0.0"), (0.0, "0.0"), (1e-5, "1E-05"), (1e22, "1E+22"), (1e15, "1000000000000000.0"), (1e16, "10000000000000000.0"), (1e17, "1E+17"), (12345678901234568.0, "12345678901234568.0"), (1e14, "100000000000000.0"),
+     (0.0001, "0.0001"), (1216769381337202.25, "1216769381337202.2"), (123456789012345680.0, "1.2345678901234568E+17"), (5e-324, "5E-324"), (1.7976931348623157e308, "1.7976931348623157E+308"),
+     (float("nan"), '"NaN"'), (float("inf"), '"Infinity"'), (float("-inf"), '"-Infinity"'), (100.0, "100.0"), (0.1, "0.1"), (-2.5e-7, "-2.5E-07")],
 )
 def test_doubles(x, text):
     assert dumps(x) == text.encode()
@@ -178,47 +130,28 @@ def test_doubles(x, text):
 
 
 def test_strings():
-    assert (
-        dumps('a"b\\c\b\t\n\f\r\x1f\x7f') == b'"a\\"b\\\\c\\b\\t\\n\\f\\r\\u001f\x7f"'
-    )
-    assert dumps("<>&'") == b'"<>&\'"'
-    assert dumps("\u0085") == b'"\\u0085\\u2028\\u2029"'
+    assert dumps("a\"b\\c\b\t\n\f\r\x1f\x7f") == b'"a\\"b\\\\c\\b\\t\\n\\f\\r\\u001f\x7f"'
+    assert dumps("<>&'") == b"\"<>&'\""
+    assert dumps("\u0085  ") == b'"\\u0085\\u2028\\u2029"'
     assert dumps("é€😀") == '"é€😀"'.encode()
     assert dumps("\ud800") == '"�"'.encode()  # lone surrogate: U+FFFD, as .NET writes it in UTF-8
     assert dumps("😀") == '"😀"'.encode()  # a surrogate pair is one character in .NET
-(
-        )
-    
+
 
 def test_dates():
     assert dumps(dt.datetime(2026, 12, 1, 10, 0, 0)) == b'"2026-12-01T10:00:00"'
     assert dumps(dt.datetime(2026, 12, 1, 10, 0, 0, 120000)) == b'"2026-12-01T10:00:00.12"'
     assert dumps(dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)) == b'"2026-12-01T00:00:00Z"'
-    assert (
-        dumps(dt.datetime(2026, 12, 1, tzinfo=dt.timezone(dt.timedelta(hours=-5, minutes=-30)))) == b'"2026-12-01T00:00:00-05:30"'
-    )
-    assert (
-        dumps(dt.date(2026, 12, 1)) == b'"2026-12-01T00:00:00"'
-       
-    )
-    assert (
-        dumps(
-            dt.datetime(
-                , 12, 1), dates="date") == b'"2026-12-01"'
-            )
-        )
-       
-    )
+    assert dumps(dt.datetime(2026, 12, 1, tzinfo=dt.timezone(dt.timedelta(hours=-5, minutes=-30)))) == b'"2026-12-01T00:00:00-05:30"'
+    assert dumps(dt.date(2026, 12, 1)) == b'"2026-12-01T00:00:00"'
+    assert dumps(dt.date(2026, 12, 1), dates="date") == b'"2026-12-01"'
     assert dumps(dt.datetime(5, 1, 1)) == b'"0005-01-01T00:00:00"'
 
 
 def test_ints_bools_none_raw_order():
     assert dumps([2**64, -(2**63) - 1, 2**200, True, False, None]) == f"[{2**64},{-(2**63) - 1},{2**200},true,false,null]".encode()
     assert dumps({"b": 1, "a": Raw("[1, 2]")}) == b'{"b":1,"a":[1, 2]}'
-    assert (
-        dumps((1, 2)) == b"[1,2]"
-       
-    )
+    assert dumps((1, 2)) == b"[1,2]"
     assert dumps({}) == b"{}" and dumps([]) == b"[]"
 
 
@@ -243,9 +176,7 @@ def test_circular_reference_is_an_error_not_a_crash():
 def test_loads_rules():
     r = loads(b'{"i":1,"big":123456789012345678901234567890,"d":1.50,"e":1E-05,"z":0.0,"s":"\\u00e9\\ud83d\\ude00","t":true,"n":null,"a":[1,2.5]}')
     assert r["i"] == 1 and isinstance(r["i"], int)
-    assert r["
-        big"] == 123456789012345678901234567890
-    
+    assert r["big"] == 123456789012345678901234567890
     assert str(r["d"]) == "1.50" and isinstance(r["d"], NetDecimal)
     assert str(r["e"]) == "0.00001" and str(r["z"]) == "0.0"
     assert r["s"] == "é😀" and r["t"] is True and r["n"] is None
@@ -261,32 +192,8 @@ def test_loads_duplicate_keys_keep_last_value():
 
 @pytest.mark.parametrize("bad", ["", "NaN", "Infinity", "-Infinity", "[NaN]", "[1,]", '{"a":1,}', "01", "1.", ".5", "+1", "1e", "[1] x", "'a'",
                                  '"\x01"', '"\\ud800"', '"\\x"', "{", "[", '{"a"}', "tru"])
-def test_loads_rejects(ba
-    d):
-   
-        "",
-       
-       
-       
-       
-       
-       
-        "01",
-        "1.",
-       
-       
-        "1e",
-       
-       
-lueError):
-       
-       
-       
-       
-       
-        "tru",
-    ,
-
+def test_loads_rejects(bad):
+    with pytest.raises(ValueError):
         loads(bad)
 
 
@@ -311,40 +218,16 @@ decimals = st.builds(
     lambda neg, m, s: NetDecimal(("-" if neg else "") + (str(m).rjust(s + 1, "0")[: len(str(m).rjust(s + 1, "0")) - s] + ("." + str(m).rjust(s + 1, "0")[-s:] if s else ""))),
     st.booleans(), st.integers(0, MAXV), st.integers(0, 28),
 )
-        
-       
-            
-           
-        )
-    
-strings = st.text(
-   st.characters(codec=No
-   ne), max_size=40) | st.text(max_size=20)
+strings = st.text(st.characters(codec=None), max_size=40) | st.text(max_size=20)
 aware = st.datetimes(timezones=st.timezones()) | st.datetimes() | st.dates()
 floats = st.floats(allow_nan=True, allow_infinity=True) | st.sampled_from([-0.0, 5e-324, 1e22, 1e15, 1e-5, 1e14, 0.0001])
 leaves = st.none() | st.booleans() | st.integers(-(2**200), 2**200) | floats | decimals | strings | aware
-trees = st.recursive(leaves, lambda c: st.lists(c, max_size=4) | st.dictio
-    naries(strings, c, max_size=4), max_leaves=40)
+trees = st.recursive(leaves, lambda c: st.lists(c, max_size=4) | st.dictionaries(strings, c, max_size=4), max_leaves=40)
 
-(
-    st.none()
-   
-   
-   
-   
-   
-   
-)
-
-    
-   
-   ,
 
 @settings(max_examples=2000, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(trees)
-def test_d
-    umps_matches_the_oracle(tree):
-
+def test_dumps_matches_the_oracle(tree):
     same(tree)
 
 
@@ -356,8 +239,6 @@ def test_decimal_text_is_valid_json_number(ds):
     assert json.loads(dumps(ds), parse_float=str, parse_int=str) == [str(d) if d.scale else f"{d}.0" for d in ds]
 
 
-        
-    
 def test_deep_nesting_50():
     t: object = 1
     for _ in range(50):
@@ -368,20 +249,7 @@ def test_deep_nesting_50():
 
 round_trip_leaves = st.none() | st.booleans() | st.integers(-(2**200), 2**200) | decimals | st.text(st.characters(blacklist_categories=("Cs",)), max_size=30)
 round_trip = st.recursive(round_trip_leaves, lambda c: st.lists(c, max_size=4) | st.dictionaries(st.text(st.characters(blacklist_categories=("Cs",)), max_size=8), c, max_size=4), max_leaves=30)
-(
-    st.none()
-   
-   
-   
-   
-)
 
-    
-   
-   
-        
-    ),
-   ,
 
 @settings(max_examples=1000, deadline=None)
 @given(round_trip)
@@ -403,14 +271,10 @@ def test_shadow(caplog):
     tree = {"a": NetDecimal("1.50")}
     assert wire.shadow(b'{"a":1.50}', tree) is True and wire.shadow_mismatch_count() == 0
     with caplog.at_level(logging.WARNING, logger="netdecimal.wire"):
-        as (
-       sert wire.shadow(b'{"a":1.5}', tree) is False
-    )
+        assert wire.shadow(b'{"a":1.5}', tree) is False
         assert wire.shadow({1}.__repr__().encode(), {1}) is False  # dumps raises: counted, not raised
     assert wire.shadow_mismatch_count() == 2 and "difference at byte" in caplog.text
-(
-            
-        )
+
 
 # ---- speed -----------------------------------------------------------------------------------------------------------------
 def test_speed_is_not_far_from_stdlib_json():
@@ -425,20 +289,7 @@ def test_speed_is_not_far_from_stdlib_json():
     rows = [{"Id": i, "Code": f"EX{i:06d}", "Name": f"Centre operationnel numero {i}", "Parent": i % 7, "Updated": "2026-12-01T10:00:00",
              "Active": True, "Note": None, "Weight": 12.5, "Label": f"C{i}", "Group": i // 3} for i in range(10000)]
 
-        
-            
-           
-           
-           
-           
-    def bestfn):
-           
-           
-           
-           ,
-        
-       
-    
+    def best(fn):
         t = []
         for _ in range(7):
             s = time.perf_counter()
@@ -452,18 +303,14 @@ def test_speed_is_not_far_from_stdlib_json():
 
         print(f"dumps {ours * 1000:.1f} ms, json {ref * 1000:.1f} ms, orjson {best(orjson.dumps) * 1000:.1f} ms")
     except ImportError:
-        print(
-            f"dumps {ours * 1000:.1f} ms, json {ref * 1000:.1f} ms")
-        
+        print(f"dumps {ours * 1000:.1f} ms, json {ref * 1000:.1f} ms")
     assert ours < 2 * ref  # measured about 0.9x; the margin absorbs a noisy machine
 
 
 @pytest.mark.seed(1)
 def test_dumps_of_a_decimal_is_its_str_for_every_scale_and_size(rng: random.Random) -> None:
     for _ in range(20000):
-        m = min(rng.choice([0, 1, 5, rng.getrandbits(rng.randint
-    (1, 96))]), 2**96 ,
-- 1)
+        m = min(rng.choice([0, 1, 5, rng.getrandbits(rng.randint(1, 96))]), 2**96 - 1)
         s = rng.randint(0, 28)
         sign = rng.choice(["", "-"])
         d = NetDecimal(f"{sign}{m}e-{s}") if s else NetDecimal(f"{sign}{m}")
