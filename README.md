@@ -77,6 +77,23 @@ TypeScript has `getBits()`, `NetDecimal.fromInts([...])` and `NetDecimal.fromPar
 The words are signed 32-bit integers, as in .NET (`-1` is `0xFFFFFFFF`). Known difference: .NET keeps the sign of a negative zero and this
 library has no negative zero, so `from_parts(0, 0, 0, True, 2)` is `0.00` and its bits have no sign.
 
+## Reading text the .NET way
+
+`decimal.TryParse` (invariant culture, `NumberStyles.Number`) returns the value, or `None` where .NET returns false. It is stricter than the
+constructor, which also reads an exponent:
+
+```python
+from netdecimal import NetDecimal
+
+NetDecimal.try_parse(" 1,234.50- ")   # -1234.50: spaces, commas between the digits, a sign before or after
+NetDecimal.try_parse("1e3")           # None: no exponent in NumberStyles.Number
+NetDecimal("1e3")                     # 1000: the constructor reads it
+NetDecimal.try_parse("abc")           # None, and a value above the 96-bit range too
+```
+
+TypeScript has `NetDecimal.tryParse(text)` (returns `null`), Rust has `Decimal::try_parse(text)` (returns `Option`). Other `NumberStyles` and
+cultures come later. Same answers as .NET Core 3.1 to 11 on 300,000 texts each; known difference: .NET keeps the sign of `"-0"`.
+
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 

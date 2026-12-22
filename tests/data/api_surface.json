@@ -773,6 +773,16 @@
               false
             ]
           ]
+        },
+        "try_parse": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "text",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
         }
       },
       "NetDecimalPy": {
@@ -1524,6 +1534,16 @@
           "params": [
             [
               "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ]
+          ]
+        },
+        "try_parse": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "text",
               "POSITIONAL_OR_KEYWORD",
               false
             ]

@@ -89,7 +89,7 @@ def classify(suite: str, line: str, want: str, got: str, dotnet: int = 9) -> str
         return "not in this runtime"  # a member added in a later .NET (IsInteger ... CopySign are .NET 7): nothing to compare
     if got == want:
         return "identical"
-    if suite in ("convert", "members", "bits"):
+    if suite in ("convert", "members", "bits", "parse"):
         return "known difference" if known_difference(suite, line.rstrip("\n"), want, dotnet) else "different"
     if suite == "json":
         return "different"
@@ -206,6 +206,11 @@ def main() -> int:
             args.arithmetic_oracle,
             total // 5,  # three answers per generated value
             lambda n, seed: [str(ROOT / "tools/live_oracle/gen_bits.py"), n // 3 + 1, seed, "--no-negative-zero"],
+        ),
+        "parse": (
+            args.arithmetic_oracle,
+            total // 5,  # one answer per generated text
+            lambda n, seed: [str(ROOT / "tools/live_oracle/gen_parse.py"), n, seed, "--no-negative-zero"],
         ),
         "json": (
             args.json_oracle,

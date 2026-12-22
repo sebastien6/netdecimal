@@ -53,7 +53,7 @@ bench-all: bench-rust bench-python bench-wire bench-node ## every benchmark; the
 plot: build ## charts of the benchmarks into benchmarks/results/perf.png (run bench-rust first for the criterion data)
 	$(PY) benchmarks/plot.py
 fuzz: ## libFuzzer targets, FUZZ_DURATION seconds each (nightly + cargo-fuzz)
-	cd core && for t in fuzz_parse fuzz_ops fuzz_fit fuzz_from_f64 fuzz_from_f64_exact fuzz_members fuzz_convert fuzz_bits; do cargo +nightly fuzz run $$t -- -max_total_time=$(FUZZ_DURATION); done
+	cd core && for t in fuzz_parse fuzz_ops fuzz_fit fuzz_from_f64 fuzz_from_f64_exact fuzz_members fuzz_convert fuzz_bits fuzz_try_parse; do cargo +nightly fuzz run $$t -- -max_total_time=$(FUZZ_DURATION); done
 deny: ## licenses and advisories
 	cargo deny check
 wheels: ## release wheels without Rust sources and without local paths (macOS arm64, Linux aarch64, Linux x86_64)
