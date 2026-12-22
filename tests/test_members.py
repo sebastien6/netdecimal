@@ -133,7 +133,8 @@ def test_operands_follow_the_other_methods(cls: type) -> None:
 def test_both_backends_agree_on_random_values(rng: random.Random) -> None:
     for _ in range(3000):
         a, b, c = (
-            f"{rng.choice(['', '-'])}{rng.randint(0, 10 ** rng.randint(1, 28))}.{rng.randint(0, 10 ** rng.randint(0, 6))}" for _ in range(3)
+            f"{rng.choice(['', '-'])}{rng.randint(0, 10 ** rng.randint(1, 28))}.{rng.randint(0, 10 ** rng.randint(0, 6))}"
+            for _ in range(3)
         )
         for name in UNARY:
             assert _answer(NetDecimal, name, [a]) == _answer(NetDecimalPy, name, [a])

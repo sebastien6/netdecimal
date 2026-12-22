@@ -76,9 +76,7 @@ def conversion_vectors() -> list[tuple[str, str, str]]:
     """Load and validate the recorded .NET conversion vectors once."""
 
     with gzip.open(DATA, "rt", encoding="ascii") as file:
-        lines = (
-            line.strip() for line in file if line.strip() and not line.startswith("#")
-        )
+        lines = (line.strip() for line in file if line.strip() and not line.startswith("#"))
 
         vectors = []
 
@@ -86,17 +84,12 @@ def conversion_vectors() -> list[tuple[str, str, str]]:
             parts = line.split("|")
 
             if len(parts) != 3:
-                raise ValueError(
-                    f"Invalid conversion vector at data line "
-                    f"{line_number}: {line!r}"
-                )
+                raise ValueError(f"Invalid conversion vector at data line {line_number}: {line!r}")
 
             vectors.append((parts[0], parts[1], parts[2]))
 
     if len(vectors) <= 100_000:
-        raise ValueError(
-            f"Expected more than 100,000 conversion vectors, " f"got {len(vectors)}"
-        )
+        raise ValueError(f"Expected more than 100,000 conversion vectors, got {len(vectors)}")
 
     return vectors
 
@@ -349,9 +342,7 @@ def test_backends_agree_on_random_values(rng: random.Random) -> None:
             except OverflowError:
                 actual = "overflow"
 
-            assert actual == expected, (
-                f"{context}, method={method}, " f"expected={expected}, actual={actual}"
-            )
+            assert actual == expected, f"{context}, method={method}, expected={expected}, actual={actual}"
 
         assert int(compiled) == int(python), context
 
@@ -380,18 +371,14 @@ def test_x64_without_avx512_differs_by_at_most_one_ulp(rng: random.Random) -> No
         low = mantissa & ((1 << 64) - 1)
         high = mantissa >> 64
 
-        low_float = (
-            float(low - (1 << 64)) + two_to_64 if low >= (1 << 63) else float(low)
-        )
+        low_float = float(low - (1 << 64)) + two_to_64 if low >= (1 << 63) else float(low)
 
         two_roundings = (low_float + float(high) * two_to_64) / powers[scale]
 
         ours = NetDecimalPy(f"{mantissa}e-{scale}").to_double()
 
         assert abs(ours - two_roundings) <= math.ulp(ours), (
-            f"case={index}, mantissa={mantissa}, scale={scale}, "
-            f"ours={ours}, two_roundings={two_roundings}, "
-            f"ulp={math.ulp(ours)}"
+            f"case={index}, mantissa={mantissa}, scale={scale}, ours={ours}, two_roundings={two_roundings}, ulp={math.ulp(ours)}"
         )
 
 
@@ -416,9 +403,7 @@ def test_dotnet_11_gives_nearest_double(cls: DecimalClass, rng: random.Random) -
         expected = float(Decimal(text))
         actual = cls(text).to_double(dotnet=11)
 
-        assert actual == expected, (
-            f"case={index}, input={text}, " f"expected={expected}, actual={actual}"
-        )
+        assert actual == expected, f"case={index}, input={text}, expected={expected}, actual={actual}"
 
     # .NET 9 and 10 calculate (low + high * 2**64) / 10**scale.
     # This can differ from the nearest binary64 representation.
