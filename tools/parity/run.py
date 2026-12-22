@@ -1,26 +1,16 @@
 
-"""Differential fuzzing against .NET, Python and TypeScript implementations.
+"""Compare .NET, Python and TypeScript implementations using identical inputs.
 
-Usage:
-    python run.py \
-        --arithmetic-oracle Oracle.dll \
-        --json-oracle WireOracle.dll \
-        [--baseline PYTHON] \
-        [--millions N] \
-        [--dotnet-exe PATH] \
-        [--node-exe PATH] \
-        [--dotnet-root DIR] \
-        [--fx-version X.Y.Z] \
-        [--dotnet-major N] \
-        [--out FILE]
+    python run.py --arithmetic-oracle Oracle.dll --json-oracle WireOracle.dll
+                  [--baseline PYTHON] [--millions N]
+                  [--dotnet-exe PATH --dotnet-root DIR --fx-version X.Y.Z
+                   --dotnet-major N --out FILE]
 
 Writes benchmarks/results/parity.json; plot.py draws it.
 
---baseline compares against an older netdecimal installation.
-
---fx-version runs the .NET oracles using a specific installed runtime.
---dotnet-major specifies the runtime version the packages imitate
-for decimal-to-double conversions.
+--baseline is the interpreter of an older netdecimal installation.
+--fx-version selects the .NET runtime used by the oracles.
+--dotnet-major selects the .NET version imitated by the packages.
 """
 
 from __future__ import annotations
@@ -31,241 +21,58 @@ import json
 import math
 import os
 import re
-import shutil
-import subprocess  # nosec B404 - required for controlled process execution
 import sys
 import tempfile
-
 from contextlib import ExitStack
-from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Callable, Sequence
 
+import process
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-
 CHUNK = 500_000
 
-PROGRAM_PATTERN = re.compile(
-    r"(?:dotnet|node|python(?:[0-9]+(?:\.[0-9]+)*)?)(?:\.exe)?",
-    re.IGNORECASE,
-)
-
-RUNTIME_VERSION_PATTERN = re.compile(
-    r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?"
-)
-
-Program: TypeAlias = Path
-Environment: TypeAlias = Mapping[str, str]
-
-Generator: TypeAlias = Callable[
-    [int, int],
-    Sequence[str | Path | int],
-]
-
-SuiteSpec: TypeAlias = tuple[
-    Path,
-    int,
-    Generator,
-]
+PROGRAMS = re.compile(r"(dotnet|node|python[0-9.]*)(\.exe)?", re.IGNORECASE)
 
 
 # ---------------------------------------------------------------------------
 # Process execution
 # ---------------------------------------------------------------------------
 
-def resolve_program(value: str) -> Program:
-    """Resolve an approved executable to an absolute path.
-
-    Supported executables:
-        dotnet
-        node
-        python
-        python3
-        python3.12
-        and their Windows .exe equivalents.
-
-    Explicit paths are accepted when their executable filename is approved.
-    """
-
-    name = Path(value).name
-
-    if not PROGRAM_PATTERN.fullmatch(name):
-        raise ValueError(f"unsupported executable: {value!r}")
-
-    resolved = shutil.which(value)
-
-    if resolved is None:
-        raise FileNotFoundError(
-            f"executable not found: {value!r}"
-        )
-
-    path = Path(resolved).resolve(strict=True)
-
-    if not path.is_file():
-        raise ValueError(
-            f"executable is not a regular file: {path}"
-        )
-
-    if os.name != "nt" and not os.access(path, os.X_OK):
-        raise PermissionError(
-            f"executable does not have execute permission: {path}"
-        )
-
-    return path
-
-
-def program(value: str) -> Program:
-    """Argparse validator for approved executable paths."""
-
-    try:
-        return resolve_program(value)
-    except (ValueError, FileNotFoundError, PermissionError, OSError) as exc:
-        raise argparse.ArgumentTypeError(str(exc)) from exc
-
-
-def run_process(
-    executable: Program,
-    arguments: Sequence[str | Path | int],
+def execute(
+    command: Sequence[str | Path],
     *,
-    stdin: Path | None = None,
-    stdout: Path | None = None,
-    env: Environment | None = None,
-    cwd: Path | None = None,
-    timeout: float | None = None,
+    stdout_path: Path,
+    stdin_path: Path | None = None,
+    env: dict[str, str] | None = None,
 ) -> None:
-    """Execute a resolved executable without shell interpretation.
+    """Execute a command through process.py, redirecting files."""
 
-    Executable resolution and validation must happen before this function.
-
-    Arguments are passed individually, never through a shell.
-    """
-
-    if not executable.is_absolute():
-        raise ValueError(
-            f"executable must be an absolute path: {executable}"
-        )
-
-    if not executable.is_file():
-        raise FileNotFoundError(executable)
-
-    command = [
-        str(executable),
-        *(str(argument) for argument in arguments),
-    ]
+    if not command:
+        raise ValueError("empty command")
 
     with ExitStack() as stack:
-        input_file = (
-            stack.enter_context(stdin.open("rb"))
-            if stdin is not None
+        stdin = (
+            stack.enter_context(stdin_path.open("rb"))
+            if stdin_path is not None
             else None
         )
+        stdout = stack.enter_context(stdout_path.open("wb"))
 
-        output_file = (
-            stack.enter_context(stdout.open("wb"))
-            if stdout is not None
-            else None
-        )
-
-        subprocess.run(  # nosec B603 - validated executable, no shell
-            command,
-            stdin=input_file,
-            stdout=output_file,
-            stderr=None,
-            check=True,
-            shell=False,
-            close_fds=True,
-            env=dict(env) if env is not None else None,
-            cwd=cwd,
-            timeout=timeout,
+        process.run(
+            command[0],
+            command[1:],
+            stdin=stdin,
+            stdout=stdout,
+            env=env,
         )
 
 
 # ---------------------------------------------------------------------------
-# Runtime and input validation
-# ---------------------------------------------------------------------------
-
-def assembly(text: str) -> Path:
-    """Validate an existing .NET oracle assembly."""
-
-    path = Path(text).resolve()
-
-    if path.suffix.lower() != ".dll" or not path.is_file():
-        raise argparse.ArgumentTypeError(
-            f"not an existing .dll: {text}"
-        )
-
-    return path
-
-
-def directory(text: str) -> Path:
-    """Validate an existing directory."""
-
-    path = Path(text).resolve()
-
-    if not path.is_dir():
-        raise argparse.ArgumentTypeError(
-            f"not a directory: {text}"
-        )
-
-    return path
-
-
-def runtime_version(text: str) -> str:
-    """Validate a .NET runtime version."""
-
-    if not RUNTIME_VERSION_PATTERN.fullmatch(text):
-        raise argparse.ArgumentTypeError(
-            f"not a runtime version (like 8.0.34): {text}"
-        )
-
-    return text
-
-
-def positive_millions(text: str) -> float:
-    """Validate the requested number of millions of cases."""
-
-    try:
-        value = float(text)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            f"invalid number: {text}"
-        ) from exc
-
-    if not math.isfinite(value) or value < 0:
-        raise argparse.ArgumentTypeError(
-            "millions must be a finite non-negative number"
-        )
-
-    return value
-
-
-def positive_major(text: str) -> int:
-    """Validate a .NET major version."""
-
-    try:
-        value = int(text)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            f"invalid .NET major version: {text}"
-        ) from exc
-
-    if value < 1:
-        raise argparse.ArgumentTypeError(
-            "dotnet-major must be positive"
-        )
-
-    return value
-
-
-# ---------------------------------------------------------------------------
-# Known runtime differences
+# Comparison
 # ---------------------------------------------------------------------------
 
 def known_difference(
@@ -274,33 +81,17 @@ def known_difference(
     want: str,
     dotnet: int,
 ) -> bool:
-    """Check whether a difference is documented and expected.
+    """Recognise documented differences from the live-oracle helpers."""
 
-    See README, 'Known differences'.
-
-    Includes signed-zero representation and the two-rounding ToDouble
-    behavior of older .NET versions on certain x64 processors.
-    """
-
-    module_path = str(ROOT / "tools" / "live_oracle")
-
-    if module_path not in sys.path:
-        sys.path.insert(0, module_path)
+    oracle_dir = str(ROOT / "tools" / "live_oracle")
+    if oracle_dir not in sys.path:
+        sys.path.insert(0, oracle_dir)
 
     if suite == "convert":
         import compare_convert
 
-        _, kind, text = line.split("|")
-
-        return (
-            compare_convert.known(
-                kind,
-                text,
-                want,
-                dotnet,
-            )
-            is not None
-        )
+        _, kind, value = line.split("|")
+        return compare_convert.known(kind, value, want, dotnet) is not None
 
     return False
 
@@ -312,7 +103,7 @@ def classify(
     got: str,
     dotnet: int = 9,
 ) -> str:
-    """Classify a result against the .NET reference."""
+    """Classify a contender's answer against the .NET oracle."""
 
     if want == "ERR:missing":
         return "not in this runtime"
@@ -323,12 +114,7 @@ def classify(
     if suite in ("convert", "members", "bits"):
         return (
             "known difference"
-            if known_difference(
-                suite,
-                line.rstrip("\n"),
-                want,
-                dotnet,
-            )
+            if known_difference(suite, line.rstrip("\n"), want, dotnet)
             else "different"
         )
 
@@ -338,9 +124,7 @@ def classify(
     if want.startswith("ERR") or got.startswith("ERR"):
         return "different error"
 
-    difference = Decimal(
-        want.split("|")[0]
-    ).compare(
+    difference = Decimal(want.split("|")[0]).compare(
         Decimal(got.split("|")[0])
     )
 
@@ -352,300 +136,282 @@ def classify(
 
 
 # ---------------------------------------------------------------------------
-# Generator command definitions
+# Argument validation
 # ---------------------------------------------------------------------------
 
-LIVE_ORACLE = ROOT / "tools" / "live_oracle"
-WIRE_ORACLE = ROOT / "tools" / "wire_oracle"
+def assembly(value: str) -> str:
+    """Validate an existing .NET oracle assembly."""
+
+    path = Path(value).expanduser().resolve()
+
+    if path.suffix.lower() != ".dll" or not path.is_file():
+        raise argparse.ArgumentTypeError(
+            f"not an existing .dll: {value}"
+        )
+
+    return str(path)
 
 
-def arithmetic_generator(
-    n: int,
-    seed: int,
-) -> Sequence[str | Path | int]:
-    return [LIVE_ORACLE / "gen.py", n, seed]
+def program(value: str) -> str:
+    """Validate a dotnet, node or Python executable."""
+
+    if not PROGRAMS.fullmatch(Path(value).name):
+        raise argparse.ArgumentTypeError(
+            f"unsupported program: {value!r}"
+        )
+
+    try:
+        process.resolve_program(value)
+    except (OSError, ValueError) as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+    return value
 
 
-def double_generator(
-    n: int,
-    seed: int,
-) -> Sequence[str | Path | int]:
-    return [LIVE_ORACLE / "gen_double.py", n, seed]
+def directory(value: str) -> str:
+    """Validate an existing directory."""
+
+    path = Path(value).expanduser().resolve()
+
+    if not path.is_dir():
+        raise argparse.ArgumentTypeError(
+            f"not a directory: {value}"
+        )
+
+    return str(path)
 
 
-def convert_generator(
-    n: int,
-    seed: int,
-) -> Sequence[str | Path | int]:
-    return [
-        LIVE_ORACLE / "gen_convert.py",
-        n // 11 + 1,
-        seed,
-    ]
+def runtime_version(value: str) -> str:
+    """Validate a runtime version such as 8.0.34 or 10.0.0-rc.1."""
+
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", value):
+        raise argparse.ArgumentTypeError(
+            f"not a runtime version (like 8.0.34): {value}"
+        )
+
+    return value
 
 
-def members_generator(
-    n: int,
-    seed: int,
-) -> Sequence[str | Path | int]:
-    return [
-        LIVE_ORACLE / "gen_members.py",
-        n // 13 + 1,
-        seed,
-        "--no-negative-zero",
-    ]
+def positive_millions(value: str) -> float:
+    """Validate the requested number of millions of test cases."""
+
+    try:
+        number = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            "millions must be a number"
+        ) from exc
+
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError(
+            "millions must be a finite number greater than zero"
+        )
+
+    return number
 
 
-def bits_generator(
-    n: int,
-    seed: int,
-) -> Sequence[str | Path | int]:
-    return [
-        LIVE_ORACLE / "gen_bits.py",
-        n // 3 + 1,
-        seed,
-        "--no-negative-zero",
-    ]
+def positive_major(value: str) -> int:
+    """Validate a positive .NET major version."""
 
+    try:
+        number = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            "dotnet-major must be an integer"
+        ) from exc
 
-def json_generator(
-    n: int,
-    seed: int,
-) -> Sequence[str | Path | int]:
-    return [WIRE_ORACLE / "gen.py", n, seed]
+    if number <= 0:
+        raise argparse.ArgumentTypeError(
+            "dotnet-major must be positive"
+        )
 
-
-def build_suites(
-    arithmetic_oracle: Path,
-    json_oracle: Path,
-    total: int,
-) -> dict[str, SuiteSpec]:
-    """Build the suite definitions."""
-
-    return {
-        "arithmetic": (
-            arithmetic_oracle,
-            total,
-            arithmetic_generator,
-        ),
-        "double": (
-            arithmetic_oracle,
-            total,
-            double_generator,
-        ),
-        "convert": (
-            arithmetic_oracle,
-            total // 5,
-            convert_generator,
-        ),
-        "members": (
-            arithmetic_oracle,
-            total // 5,
-            members_generator,
-        ),
-        "bits": (
-            arithmetic_oracle,
-            total // 5,
-            bits_generator,
-        ),
-        "json": (
-            json_oracle,
-            total // 5,
-            json_generator,
-        ),
-    }
+    return number
 
 
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
-def parse_args(
-    argv: Sequence[str] | None = None,
-) -> argparse.Namespace:
-    """Parse command-line arguments."""
-
-    parser = argparse.ArgumentParser(
-        description=(
-            "Differential fuzzing against .NET, Python and TypeScript."
-        )
-    )
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
 
     parser.add_argument(
         "--arithmetic-oracle",
         required=True,
         type=assembly,
     )
-
     parser.add_argument(
         "--json-oracle",
         required=True,
         type=assembly,
     )
-
     parser.add_argument(
         "--baseline",
         type=program,
-        help="Python interpreter of an older netdecimal installation.",
+        help="Python interpreter of an older netdecimal installation",
     )
-
     parser.add_argument(
         "--millions",
         type=positive_millions,
         default=5.0,
-        help="Arithmetic and cast cases; JSON documents are a fifth.",
+        help="arithmetic and cast cases; JSON documents are a fifth",
     )
-
     parser.add_argument(
         "--dotnet-exe",
-        default="dotnet",
         type=program,
-        help="The dotnet host used to execute the oracles.",
+        default="dotnet",
+        help="dotnet host used to run the oracles",
     )
-
     parser.add_argument(
         "--node-exe",
-        default="node",
         type=program,
-        help="The Node.js executable used for TypeScript evaluation.",
+        default="node",
+        help="Node.js executable used for the TypeScript contender",
     )
-
     parser.add_argument(
         "--dotnet-root",
         type=directory,
-        help="DOTNET_ROOT of the selected .NET host.",
+        help="DOTNET_ROOT of the selected host",
     )
-
     parser.add_argument(
         "--fx-version",
         type=runtime_version,
-        help="Run the oracles using exactly this runtime version.",
+        help="run the oracles on exactly this runtime version",
     )
-
     parser.add_argument(
         "--dotnet-major",
         type=positive_major,
         default=9,
-        help="The dotnet= version the packages imitate for decimal-to-double.",
+        help="the .NET version the packages imitate for decimal/double casts",
     )
-
     parser.add_argument(
         "--out",
         type=Path,
         default=ROOT / "benchmarks" / "results" / "parity.json",
-        help="Output JSON report path.",
     )
 
-    return parser.parse_args(argv)
+    return parser.parse_args()
 
 
 # ---------------------------------------------------------------------------
-# Environment configuration
+# Suites and contenders
 # ---------------------------------------------------------------------------
 
-def build_environments(
-    dotnet_root: Path | None,
-    dotnet_major: int,
-) -> tuple[dict[str, str], dict[str, str]]:
-    """Build controlled child-process environments."""
+def build_suites(
+    args: argparse.Namespace,
+    total: int,
+) -> dict:
+    """Describe each generator, oracle and requested number of cases."""
 
-    dotnet_env = {
-        **os.environ,
-        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1",
-        "DOTNET_NOLOGO": "1",
+    live = ROOT / "tools" / "live_oracle"
+    wire = ROOT / "tools" / "wire_oracle"
+
+    return {
+        "arithmetic": (
+            args.arithmetic_oracle,
+            total,
+            lambda n, seed: [live / "gen.py", n, seed],
+        ),
+        "double": (
+            args.arithmetic_oracle,
+            total,
+            lambda n, seed: [live / "gen_double.py", n, seed],
+        ),
+        "convert": (
+            args.arithmetic_oracle,
+            total // 5,
+            lambda n, seed: [
+                live / "gen_convert.py",
+                n // 11 + 1,
+                seed,
+            ],
+        ),
+        "members": (
+            args.arithmetic_oracle,
+            total // 5,
+            lambda n, seed: [
+                live / "gen_members.py",
+                n // 13 + 1,
+                seed,
+                "--no-negative-zero",
+            ],
+        ),
+        "bits": (
+            args.arithmetic_oracle,
+            total // 5,
+            lambda n, seed: [
+                live / "gen_bits.py",
+                n // 3 + 1,
+                seed,
+                "--no-negative-zero",
+            ],
+        ),
+        "json": (
+            args.json_oracle,
+            total // 5,
+            lambda n, seed: [
+                wire / "gen.py",
+                n,
+                seed,
+            ],
+        ),
     }
 
-    if dotnet_root is not None:
-        dotnet_env["DOTNET_ROOT"] = str(dotnet_root)
 
-    contender_env = {
-        **os.environ,
-        "PARITY_DOTNET": str(dotnet_major),
+def build_contenders(
+    args: argparse.Namespace,
+    python_exe: Path,
+    node_exe: Path,
+) -> dict[str, list[str | Path]]:
+    """Build the Python, TypeScript and optional baseline commands."""
+
+    contenders: dict[str, list[str | Path]] = {
+        "Python": [
+            python_exe,
+            HERE / "eval.py",
+        ],
+        "TypeScript": [
+            node_exe,
+            HERE / "eval.mjs",
+        ],
     }
 
-    return dotnet_env, contender_env
+    if args.baseline:
+        baseline_exe = process.resolve_program(args.baseline)
+        contenders["Python (main)"] = [
+            baseline_exe,
+            HERE / "eval.py",
+        ]
+
+    return contenders
 
 
 # ---------------------------------------------------------------------------
-# Differential execution
+# Suite execution
 # ---------------------------------------------------------------------------
-
-def compare_outputs(
-    *,
-    suite: str,
-    inputs: Path,
-    expected: Path,
-    answers: Path,
-    dotnet_major: int,
-    counts: collections.Counter[str],
-    examples: dict[str, list[str]],
-    contender: str,
-) -> None:
-    """Compare one contender's output with the oracle output."""
-
-    with (
-        inputs.open(encoding="utf-8") as input_file,
-        expected.open(encoding="utf-8") as expected_file,
-        answers.open(encoding="utf-8") as answers_file,
-    ):
-        for line, want, got in zip(
-            input_file,
-            expected_file,
-            answers_file,
-            strict=True,
-        ):
-            kind = classify(
-                suite,
-                line,
-                want.rstrip("\n"),
-                got.rstrip("\n"),
-                dotnet_major,
-            )
-
-            counts[kind] += 1
-
-            if (
-                kind != "identical"
-                and suite != "json"
-                and kind != "not in this runtime"
-            ):
-                operation = line.split("|")[0]
-
-                examples.setdefault(
-                    f"{contender}: {kind}: {operation}",
-                    [
-                        line.strip(),
-                        want.strip(),
-                        got.strip(),
-                    ],
-                )
-
 
 def run_suite(
-    *,
     suite: str,
-    oracle: Path,
+    oracle: str,
     size: int,
-    generate: Generator,
-    python: Program,
-    dotnet: Program,
-    dotnet_arguments: Sequence[str],
-    contenders: dict[str, tuple[Program, Sequence[str | Path]]],
+    generate: Callable,
+    contenders: dict[str, list[str | Path]],
+    host: list[str | Path],
+    python_exe: Path,
+    dotnet_env: dict[str, str],
+    contender_env: dict[str, str],
+    dotnet_major: int,
     inputs: Path,
     expected: Path,
     answers: Path,
-    dotnet_env: Environment,
-    contender_env: Environment,
-    dotnet_major: int,
-) -> dict[str, Any]:
-    """Execute a complete differential fuzzing suite."""
+) -> dict:
+    """Generate inputs, execute the oracle and compare every contender."""
 
-    counts: dict[str, collections.Counter[str]] = {
+    counts = {
         name: collections.Counter()
         for name in contenders
     }
-
-    examples: dict[str, list[str]] = {}
+    examples: dict = {}
 
     done = 0
     seed = 0
@@ -654,66 +420,91 @@ def run_suite(
         seed += 1
         n = min(CHUNK, size - done)
 
-        # Generate the input dataset.
-        run_process(
-            python,
-            generate(n, seed),
-            stdout=inputs,
+        # Generate the input vectors.
+        generator_command = [
+            python_exe,
+            *generate(n, seed),
+        ]
+
+        execute(
+            generator_command,
+            stdout_path=inputs,
         )
 
-        # Obtain the real .NET reference results.
-        run_process(
-            dotnet,
-            [*dotnet_arguments, oracle],
-            stdin=inputs,
-            stdout=expected,
+        # Run the .NET oracle.
+        execute(
+            [*host, oracle],
+            stdin_path=inputs,
+            stdout_path=expected,
             env=dotnet_env,
         )
 
-        # Compare each implementation against the oracle.
-        for name, (executable, arguments) in contenders.items():
-            run_process(
-                executable,
-                [*arguments, suite],
-                stdin=inputs,
-                stdout=answers,
+        # Run each contender and compare its output.
+        for name, command in contenders.items():
+            execute(
+                [*command, suite],
+                stdin_path=inputs,
+                stdout_path=answers,
                 env=contender_env,
             )
 
-            compare_outputs(
-                suite=suite,
-                inputs=inputs,
-                expected=expected,
-                answers=answers,
-                dotnet_major=dotnet_major,
-                counts=counts[name],
-                examples=examples,
-                contender=name,
-            )
+            with (
+                inputs.open("r", encoding="utf-8") as input_file,
+                expected.open("r", encoding="utf-8") as expected_file,
+                answers.open("r", encoding="utf-8") as answers_file,
+            ):
+                for line, want, got in zip(
+                    input_file,
+                    expected_file,
+                    answers_file,
+                    strict=True,
+                ):
+                    kind = classify(
+                        suite,
+                        line,
+                        want.rstrip("\n"),
+                        got.rstrip("\n"),
+                        dotnet_major,
+                    )
+
+                    counts[name][kind] += 1
+
+                    if (
+                        kind != "identical"
+                        and suite != "json"
+                        and kind != "not in this runtime"
+                    ):
+                        operation = line.split("|")[0]
+
+                        examples.setdefault(
+                            f"{name}: {kind}: {operation}",
+                            [
+                                line.strip(),
+                                want.strip(),
+                                got.strip(),
+                            ],
+                        )
 
         done += n
 
         print(
             suite,
             done,
-            {
-                name: dict(counter)
-                for name, counter in counts.items()
-            },
+            {name: dict(counter) for name, counter in counts.items()},
             flush=True,
         )
 
-    # The first contender determines how many lines were actually compared.
-    compared = sum(
-        next(iter(counts.values())).values()
-    )
+    # Count the actual lines compared. Some generators produce a few
+    # more lines than the requested number of cases.
+    first_counter = next(iter(counts.values()))
+    compared = sum(first_counter.values())
 
     skipped = max(
         counter.get("not in this runtime", 0)
         for counter in counts.values()
     )
 
-    results: dict[str, dict[str, int]] = {}
+    results = {}
 
     for name, counter in counts.items():
         counter.pop("not in this runtime", None)
@@ -731,101 +522,86 @@ def run_suite(
 # Main
 # ---------------------------------------------------------------------------
 
-def main(
-    argv: Sequence[str] | None = None,
-) -> int:
-    """Run all suites and write the parity report."""
+def main() -> int:
+    """Run every suite and write the parity report."""
 
-    args = parse_args(argv)
+    args = parse_args()
 
-    python = Path(sys.executable).resolve(strict=True)
+    python_exe = process.resolve_program(sys.executable)
+    dotnet_exe = process.resolve_program(args.dotnet_exe)
+    node_exe = process.resolve_program(args.node_exe)
 
-    dotnet = args.dotnet_exe
-    node = args.node_exe
+    dotnet_env = {
+        **os.environ,
+        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1",
+        "DOTNET_NOLOGO": "1",
+    }
 
-    dotnet_env, contender_env = build_environments(
-        args.dotnet_root,
-        args.dotnet_major,
-    )
+    if args.dotnet_root:
+        dotnet_env["DOTNET_ROOT"] = args.dotnet_root
 
-    dotnet_arguments = (
-        ["--fx-version", args.fx_version]
-        if args.fx_version
-        else []
-    )
+    host: list[str | Path] = [
+        dotnet_exe,
+        *(
+            ["--fx-version", args.fx_version]
+            if args.fx_version
+            else []
+        ),
+    ]
+
+    contender_env = {
+        **os.environ,
+        "PARITY_DOTNET": str(args.dotnet_major),
+    }
 
     total = int(args.millions * 1_000_000)
 
-    suites = build_suites(
-        args.arithmetic_oracle,
-        args.json_oracle,
-        total,
+    suites = build_suites(args, total)
+    contenders = build_contenders(
+        args,
+        python_exe,
+        node_exe,
     )
 
-    contenders: dict[
-        str,
-        tuple[Program, Sequence[str | Path]],
-    ] = {
-        "Python": (
-            python,
-            [HERE / "eval.py"],
-        ),
-        "TypeScript": (
-            node,
-            [HERE / "eval.mjs"],
-        ),
-    }
+    report: dict = {"suites": {}}
 
-    if args.baseline is not None:
-        contenders["Python (main)"] = (
-            args.baseline,
-            [HERE / "eval.py"],
+    with tempfile.TemporaryDirectory() as tmp:
+        inputs, expected, answers = (
+            Path(tmp) / name
+            for name in ("inputs", "expected", "answers")
         )
 
-    report: dict[str, Any] = {
-        "suites": {},
-    }
-
-    with tempfile.TemporaryDirectory(
-        prefix="netdecimal-parity-"
-    ) as tmp:
-        directory_path = Path(tmp)
-
-        inputs = directory_path / "inputs"
-        expected = directory_path / "expected"
-        answers = directory_path / "answers"
-
         for suite, (oracle, size, generate) in suites.items():
+            if size <= 0:
+                continue
+
+            print(f"\nRunning {suite}...", flush=True)
+
             report["suites"][suite] = run_suite(
                 suite=suite,
                 oracle=oracle,
                 size=size,
                 generate=generate,
-                python=python,
-                dotnet=dotnet,
-                dotnet_arguments=dotnet_arguments,
                 contenders=contenders,
-                inputs=inputs,
-                expected=expected,
-                answers=answers,
+                host=host,
+                python_exe=python_exe,
                 dotnet_env=dotnet_env,
                 contender_env=contender_env,
                 dotnet_major=args.dotnet_major,
+                inputs=inputs,
+                expected=expected,
+                answers=answers,
             )
 
-    out = args.out.resolve()
+    output = args.out.expanduser()
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-    out.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    out.write_text(
+    output.write_text(
         json.dumps(report, indent=1) + "\n",
         encoding="utf-8",
     )
 
-    print(out)
+    print(f"\nReport written to: {output}")
 
     return 0
 
