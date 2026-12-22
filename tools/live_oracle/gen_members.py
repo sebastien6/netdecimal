@@ -72,7 +72,7 @@ def main() -> None:
         NEGATIVE_ZERO = False
         ZEROS = [z for z in ZEROS if not z.startswith("-")]
     n = int(sys.argv[1])
-    r = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
+    r = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)  # nosec B311 - seeded test data, not security
     out = []
     for _ in range(n):
         a, b = pair(r)

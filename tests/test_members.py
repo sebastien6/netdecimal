@@ -130,7 +130,7 @@ def test_operands_follow_the_other_methods(cls: type) -> None:
 
 
 def test_both_backends_agree_on_random_values() -> None:
-    r = random.Random(5)
+    r = random.Random(5)  # nosec B311 - seeded test data, not security
     for _ in range(3000):
         a, b, c = (
             f"{r.choice(['', '-'])}{r.randint(0, 10 ** r.randint(1, 28))}.{r.randint(0, 10 ** r.randint(0, 6))}" for _ in range(3)
