@@ -85,6 +85,8 @@ def known_difference(suite: str, line: str, want: str, dotnet: int) -> bool:
 
 def classify(suite: str, line: str, want: str, got: str, dotnet: int = 9) -> str:
     """Say how an answer compares with the one of .NET."""
+    if want == "ERR:missing":
+        return "not in this runtime"  # a member added in a later .NET (IsInteger ... CopySign are .NET 7): nothing to compare
     if got == want:
         return "identical"
     if suite in ("convert", "members"):
@@ -239,7 +241,7 @@ def main() -> int:
                                 suite, line, want.rstrip("\n"), got.rstrip("\n"), args.dotnet_major
                             )
                             counts[name][kind] += 1
-                            if kind != "identical" and suite != "json":
+                            if kind != "identical" and suite != "json" and kind != "not in this runtime":
                                 op = line.split("|")[0]
                                 examples.setdefault(
                                     f"{name}: {kind}: {op}",
@@ -247,10 +249,15 @@ def main() -> int:
                                 )
                 done += n
                 print(suite, done, {k: dict(v) for k, v in counts.items()}, flush=True)
+            compared = sum(next(iter(counts.values())).values())  # lines really compared (a generator may write a few more than asked)
+            skipped = max(c.pop("not in this runtime", 0) for c in counts.values())
+            for c in counts.values():
+                c.pop("not in this runtime", None)
             report["suites"][suite] = {
-                "cases": size,
+                "cases": compared - skipped,
                 "results": {k: dict(v) for k, v in counts.items()},
                 "examples": examples,
+                **({"skipped": skipped} if skipped else {}),
             }
     out = args.out
     out.write_text(json.dumps(report, indent=1) + "\n")
