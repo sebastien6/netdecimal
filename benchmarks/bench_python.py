@@ -50,13 +50,13 @@ if __name__ == "__main__":
     a, b = [operand() for _ in range(N)], [operand() for _ in range(N)]
     print("backend:", netdecimal.BACKEND)
     getcontext().prec = 28
-    # the same three extra operations in each class: min of two, "is it an integer", the truncating cast to a 32-bit integer
+    # the same extra operations in each class: min of two, "is it an integer", the truncating cast to a 32-bit integer, the bits (the digits for Decimal)
     bench(
         "python Decimal (C)", [Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2),
-        {"min": lambda x, y: min(x, y), "is_integer": lambda x, _: x == x.to_integral_value(), "to_int": lambda x, _: int(x)},
+        {"min": lambda x, y: min(x, y), "is_integer": lambda x, _: x == x.to_integral_value(), "to_int": lambda x, _: int(x), "get_bits": lambda x, _: x.as_tuple()},
     )  # fmt: skip
     for label, cls in (("NetDecimal pure python", NetDecimalPy), ("NetDecimal compiled", NetDecimal)):
         bench(
             label, [cls(x) for x in a], [cls(x) for x in b], lambda d: d.round(2),
-            {"min": lambda x, y: cls.min(x, y), "is_integer": lambda x, _: x.is_integer(), "to_int": lambda x, _: x.to_int64()},
+            {"min": lambda x, y: cls.min(x, y), "is_integer": lambda x, _: x.is_integer(), "to_int": lambda x, _: x.to_int64(), "get_bits": lambda x, _: x.get_bits()},
         )  # fmt: skip

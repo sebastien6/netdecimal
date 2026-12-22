@@ -140,6 +140,52 @@ impl NetDecimal {
     fn scale(&self) -> u32 {
         self.0.scale()
     }
+    /// `decimal.GetBits`: `(lo, mid, hi, flags)`, four signed 32-bit integers as .NET returns them.
+    ///
+    /// The first three are the low, middle and high 32 bits of the magnitude; `flags` holds the scale in bits 16 to 23 and the sign in
+    /// bit 31, so it is negative for a negative value. `NetDecimal("-1.50").get_bits()` is `(150, 0, 0, -2147352576)`.
+    fn get_bits(&self) -> (i32, i32, i32, i32) {
+        let b = self.0.to_bits();
+        (b[0], b[1], b[2], b[3])
+    }
+    /// `new decimal(int[])`: the inverse of `get_bits`, from a list or tuple of four integers in the range of a signed 32-bit integer.
+    ///
+    /// The scale is kept as given: `from_bits((150, 0, 0, 2 << 16))` is `1.50`. Raises `ValueError` for flags that are not valid (a bit set
+    /// other than the scale in bits 16 to 23 and the sign in bit 31, or a scale above 28) or for a length other than four, and
+    /// `OverflowError` for an integer outside the signed 32-bit range. A negative zero loses its sign: this type has none.
+    #[staticmethod]
+    fn from_bits(bits: &Bound<'_, PyAny>) -> PyResult<NetDecimal> {
+        if !(bits.is_instance_of::<pyo3::types::PyList>()
+            || bits.is_instance_of::<pyo3::types::PyTuple>())
+        {
+            let tn = bits.get_type().name()?.to_string();
+            return Err(PyTypeError::new_err(format!(
+                "from_bits needs a list or a tuple of four integers, not {tn}"
+            )));
+        }
+        let words: Vec<i32> = bits.extract()?;
+        let words: [i32; 4] = words
+            .try_into()
+            .map_err(|_| PyValueError::new_err("bits must hold four integers"))?;
+        ok(Decimal::from_bits(words))
+    }
+    /// `new decimal(lo, mid, hi, isNegative, scale)`: the magnitude as three signed 32-bit integers (`-1` is `0xFFFFFFFF`), the sign and
+    /// the scale. Raises `ValueError` when `scale` is not from 0 to 28, `OverflowError` for an integer outside the signed 32-bit range.
+    /// A zero never keeps a sign here, so `from_parts(0, 0, 0, True, 2)` is `0.00`.
+    #[staticmethod]
+    fn from_parts(
+        lo: i32,
+        mid: i32,
+        hi: i32,
+        is_negative: bool,
+        scale: i64,
+    ) -> PyResult<NetDecimal> {
+        if !(0..=i64::from(Decimal::MAX_SCALE)).contains(&scale) {
+            return Err(PyValueError::new_err("Scale must be between 0 and 28."));
+        }
+        let m = u128::from(lo as u32) | u128::from(mid as u32) << 32 | u128::from(hi as u32) << 64;
+        ok(Decimal::from_parts(is_negative, m, scale as u32))
+    }
     /// Returns the value as a Python `decimal.Decimal` (the scale is kept).
     #[allow(clippy::wrong_self_convention)]
     fn to_decimal<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {

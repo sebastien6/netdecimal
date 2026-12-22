@@ -1,4 +1,4 @@
-"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|convert|members|json < inputs``."""
+"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|convert|members|bits|json < inputs``."""
 
 import base64
 import importlib.util
@@ -97,6 +97,21 @@ def members(line: str) -> str:
     return ("true" if r else "false") if isinstance(r, bool) else str(r)
 
 
+def bits(line: str) -> str:
+    """Answer one "bits|d", "frombits|lo|mid|hi|flags" or "fromparts|lo|mid|hi|neg|scale" line as the oracle writes it."""
+    op, *args = line.split("|")
+    try:
+        if op == "bits":
+            r = NetDecimal(args[0]).get_bits()
+        elif op == "frombits":
+            r = NetDecimal.from_bits([int(a) for a in args]).get_bits()
+        else:
+            r = NetDecimal.from_parts(int(args[0]), int(args[1]), int(args[2]), args[3] == "1", int(args[4])).get_bits()
+    except ValueError:
+        return "ERR:arg" if op == "frombits" else "ERR:range"
+    return "|".join(map(str, r))
+
+
 def main() -> None:
     """Answer every line of standard input."""
     spec = importlib.util.spec_from_file_location("trees", TOOLS / "wire_oracle" / "compare_python.py")
@@ -109,6 +124,7 @@ def main() -> None:
         "double": double,
         "convert": convert,
         "members": members,
+        "bits": bits,
         "json": lambda line: base64.b64encode(dumps(trees.build(json.loads(line)))).decode(),
     }[sys.argv[1]]
     for line in sys.stdin:

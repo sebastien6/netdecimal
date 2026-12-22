@@ -171,6 +171,28 @@ def _from_double_parts(x: float) -> tuple[bool, int, int]:
     return (neg, mant, power)
 
 
+def _i32(x: int) -> int:
+    """The signed 32-bit integer with the same low 32 bits as ``x``."""
+    x &= 0xFFFFFFFF
+    return x - 0x100000000 if x >= 0x80000000 else x
+
+
+def _int32(x: object) -> int:
+    """``x`` as an int of the signed 32-bit range (a bool is an int, a float is refused)."""
+    if not isinstance(x, int):
+        raise TypeError(f"expected an int, not {type(x).__name__}")
+    if not -0x80000000 <= x <= 0x7FFFFFFF:
+        raise OverflowError("Python int too large to convert to C int")
+    return int(x)
+
+
+def _from_words(lo: int, mid: int, hi: int, negative: bool, scale: int) -> NetDecimal:
+    """The value of three signed 32-bit words (read as unsigned), a sign and a scale."""
+    mant = (lo & 0xFFFFFFFF) | (mid & 0xFFFFFFFF) << 32 | (hi & 0xFFFFFFFF) << 64
+    digits = tuple(int(c) for c in str(mant))
+    return NetDecimal(Decimal((1 if negative and mant else 0, digits, -scale)))
+
+
 class NetDecimal:
     """An immutable decimal that behaves like .NET ``System.Decimal``."""
 
@@ -227,6 +249,63 @@ class NetDecimal:
     def scale(self) -> int:
         """Number of digits after the decimal point (0 to 28), as ``decimal.GetBits`` reports it."""
         return _scale(self._d)
+
+    def get_bits(self) -> tuple[int, int, int, int]:
+        """``decimal.GetBits``: ``(lo, mid, hi, flags)``, four signed 32-bit integers as .NET returns them.
+
+        The first three are the low, middle and high 32 bits of the magnitude; ``flags`` holds the scale in bits 16 to 23 and the
+        sign in bit 31, so it is negative for a negative value. ``NetDecimal("-1.50").get_bits()`` is
+        ``(150, 0, 0, -2147352576)``.
+        """
+        negative, m, scale = self._parts()
+        flags = (scale << 16) | (0x80000000 if negative else 0)
+        return (_i32(m & 0xFFFFFFFF), _i32((m >> 32) & 0xFFFFFFFF), _i32(m >> 64), _i32(flags))
+
+    @staticmethod
+    def from_bits(bits: list[int] | tuple[int, ...]) -> NetDecimal:
+        """``new decimal(int[])``: the inverse of ``get_bits``, from a list or tuple of four integers (signed 32-bit).
+
+        The scale is kept as given: ``from_bits((150, 0, 0, 2 << 16))`` is ``1.50``.
+        A negative zero loses its sign (this type has none).
+
+        Raises:
+            TypeError: When ``bits`` is not a list or a tuple of ints.
+            ValueError: For flags that are not valid (a bit set other than the scale in bits 16 to 23 and the sign in bit 31, or a
+                scale above 28) or a length other than four.
+            OverflowError: For an integer outside the signed 32-bit range.
+        """
+        if not isinstance(bits, (list, tuple)):
+            raise TypeError(f"from_bits needs a list or a tuple of four integers, not {type(bits).__name__}")
+        words = [_int32(w) for w in bits]
+        if len(words) != 4:
+            raise ValueError("bits must hold four integers")
+        flags = words[3] & 0xFFFFFFFF
+        scale = (flags >> 16) & 0xFF
+        if flags & 0x7F00FFFF or scale > 28:
+            raise ValueError("Value was invalid.")
+        return _from_words(words[0], words[1], words[2], flags >> 31 == 1, scale)
+
+    @staticmethod
+    def from_parts(lo: int, mid: int, hi: int, is_negative: bool, scale: int) -> NetDecimal:
+        """``new decimal(lo, mid, hi, isNegative, scale)``: the magnitude as three signed 32-bit integers.
+
+        ``-1`` is ``0xFFFFFFFF``.
+
+        A zero never keeps a sign here, so ``from_parts(0, 0, 0, True, 2)`` is ``0.00``.
+
+        Raises:
+            TypeError: When an argument is not an int (``is_negative``: a bool).
+            ValueError: When ``scale`` is not from 0 to 28.
+            OverflowError: For an integer outside the signed 32-bit range.
+        """
+        lo, mid, hi = _int32(lo), _int32(mid), _int32(hi)
+        if not isinstance(is_negative, bool):
+            raise TypeError(f"is_negative must be a bool, not {type(is_negative).__name__}")
+        if isinstance(scale, bool) or not isinstance(scale, int):
+            raise TypeError(f"scale must be an int, not {type(scale).__name__}")
+        if not 0 <= scale <= 28:
+            raise ValueError("Scale must be between 0 and 28.")
+        return _from_words(lo, mid, hi, is_negative, scale)
 
     def to_decimal(self) -> Decimal:
         """The value as a Python ``Decimal`` (the scale is kept)."""
