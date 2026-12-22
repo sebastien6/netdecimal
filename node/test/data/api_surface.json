@@ -57,6 +57,59 @@
      "static": false,
      "type": "bigint"
     },
+    "getBits": {
+     "kind": "method",
+     "static": false,
+     "optional": false,
+     "params": [],
+     "type": "[number, number, number, number]"
+    },
+    "static fromInts": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "ints",
+       false,
+       "readonly number[]"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
+    "static fromParts": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "lo",
+       false,
+       "number"
+      ],
+      [
+       "mid",
+       false,
+       "number"
+      ],
+      [
+       "hi",
+       false,
+       "number"
+      ],
+      [
+       "isNegative",
+       false,
+       "boolean"
+      ],
+      [
+       "scale",
+       false,
+       "number"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
     "get scale": {
      "kind": "getter",
      "static": false,

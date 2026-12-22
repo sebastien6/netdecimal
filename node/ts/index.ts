@@ -64,6 +64,19 @@ function dotnetExact(options: { dotnet?: number }): boolean {
   return dotnet >= 11;
 }
 
+// A signed 32-bit integer (JavaScript has no int type: a fraction, NaN or a number outside the range is refused).
+function int32(x: unknown): number {
+  if (typeof x !== "number" || !Number.isInteger(x)) throw new TypeError("expected an integer");
+  if (x < -0x80000000 || x > 0x7fffffff) throw new OverflowError("Value was either too large or too small for an int.");
+  return x;
+}
+
+// The value of three signed 32-bit words (read as unsigned), a sign and a scale; a zero has no sign.
+function fromWords(lo: number, mid: number, hi: number, negative: boolean, scale: number): NetDecimal {
+  const magnitude = BigInt(lo >>> 0) | (BigInt(mid >>> 0) << 32n) | (BigInt(hi >>> 0) << 64n);
+  return wrap(magnitude | (BigInt(scale) << 96n) | (negative && magnitude !== 0n ? 1n << 104n : 0n));
+}
+
 /**
  * An immutable decimal with the arithmetic of .NET `System.Decimal`: a 96-bit magnitude and a scale from 0 to 28.
  *
@@ -101,6 +114,47 @@ export class NetDecimal {
   /** The representation: magnitude (bits 0 to 95), scale (96 to 103), sign (104), as `decimal.GetBits` holds it. */
   get bits(): bigint {
     return this.#bits;
+  }
+
+  /**
+   * `decimal.GetBits`: `[lo, mid, hi, flags]`, four signed 32-bit integers as .NET returns them. The first three are the low, middle and high
+   * 32 bits of the magnitude; `flags` holds the scale in bits 16 to 23 and the sign in bit 31, so it is negative for a negative value.
+   * `new NetDecimal("-1.50").getBits()` is `[150, 0, 0, -2147352576]`.
+   */
+  getBits(): [number, number, number, number] {
+    const b = this.#bits;
+    const word = (shift: bigint): number => Number(BigInt.asIntN(32, b >> shift));
+    const flags = (b >> 96n) & 0xffn;
+    const negative = ((b >> 104n) & 1n) === 1n;
+    return [word(0n), word(32n), word(64n), Number(BigInt.asIntN(32, (flags << 16n) | (negative ? 1n << 31n : 0n)))];
+  }
+
+  /**
+   * `new decimal(int[])`: the inverse of `getBits`, from four signed 32-bit integers. The scale is kept as given:
+   * `NetDecimal.fromInts([150, 0, 0, 2 << 16])` is `1.50`. `RangeError` for flags that are not valid (a bit set other than the scale in
+   * bits 16 to 23 and the sign in bit 31, or a scale above 28) or a length other than four; `TypeError` for anything but integers.
+   * A negative zero loses its sign: this type has none.
+   */
+  static fromInts(ints: readonly number[]): NetDecimal {
+    if (!Array.isArray(ints)) throw new TypeError("fromInts needs an array of four integers");
+    if (ints.length !== 4) throw new RangeError("bits must hold four integers");
+    const [lo, mid, hi, flags] = ints.map(int32);
+    const f = flags! >>> 0;
+    const scale = (f >>> 16) & 0xff;
+    if ((f & 0x7f00ffff) !== 0 || scale > 28) throw new RangeError("Value was invalid.");
+    return fromWords(lo!, mid!, hi!, f >>> 31 === 1, scale);
+  }
+
+  /**
+   * `new decimal(lo, mid, hi, isNegative, scale)`: the magnitude as three signed 32-bit integers (`-1` is `0xFFFFFFFF`), the sign and the
+   * scale. `RangeError` when `scale` is not from 0 to 28. A zero never keeps a sign here, so `fromParts(0, 0, 0, true, 2)` is `0.00`.
+   */
+  static fromParts(lo: number, mid: number, hi: number, isNegative: boolean, scale: number): NetDecimal {
+    const words = [lo, mid, hi].map(int32);
+    if (typeof isNegative !== "boolean") throw new TypeError("isNegative must be a boolean");
+    if (!Number.isInteger(scale)) throw new TypeError("scale must be an integer");
+    if (scale < 0 || scale > 28) throw new RangeError("Scale must be between 0 and 28.");
+    return fromWords(words[0]!, words[1]!, words[2]!, isNegative, scale);
   }
 
   /** Number of digits after the decimal point (0 to 28). */

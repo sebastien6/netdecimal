@@ -100,6 +100,8 @@ pub enum Error {
     Range,
     /// The text is not a decimal number (.NET `FormatException`).
     Format,
+    /// Four integers that are not the bits of a decimal (.NET `ArgumentException`: "Value was invalid.").
+    Bits,
 }
 /// Result of an operation: a value, or the reason it failed.
 pub type Result<T = Decimal, E = Error> = std::result::Result<T, E>;
@@ -965,6 +967,50 @@ impl Decimal {
         self.s
     }
 
+    /// `decimal.GetBits`: the low, middle and high 32 bits of the magnitude, then the flags (the scale in bits 16 to 23, the sign in bit 31).
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// let d: Decimal = "-1.50".parse()?;
+    /// assert_eq!(d.to_bits(), [150, 0, 0, i32::MIN | 2 << 16]);
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
+    #[must_use]
+    pub const fn to_bits(&self) -> [i32; 4] {
+        let flags = (self.s << 16) | if self.neg { 1 << 31 } else { 0 };
+        [
+            self.m as u32 as i32,
+            (self.m >> 32) as u32 as i32,
+            (self.m >> 64) as u32 as i32,
+            flags as i32,
+        ]
+    }
+
+    /// `new decimal(int[])`: the inverse of [`Decimal::to_bits`], the scale kept as given. A negative zero loses its sign (see [`Decimal::from_parts`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Bits`] when the flags are not valid: a bit set other than the scale (bits 16 to 23) and the sign (bit 31), or a scale above 28.
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// let d = Decimal::from_bits([150, 0, 0, i32::MIN | 2 << 16])?;
+    /// assert_eq!(d.to_string(), "-1.50");
+    /// assert!(Decimal::from_bits([1, 0, 0, 1]).is_err());
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
+    pub fn from_bits(bits: [i32; 4]) -> Result {
+        let flags = bits[3] as u32;
+        let scale = (flags >> 16) & 0xFF;
+        if flags & 0x7F00_FFFF != 0 || scale > Self::MAX_SCALE {
+            return Err(Error::Bits);
+        }
+        let m = u128::from(bits[0] as u32)
+            | u128::from(bits[1] as u32) << 32
+            | u128::from(bits[2] as u32) << 64;
+        Self::from_parts(flags >> 31 == 1, m, scale)
+    }
+
     /// `true` when the value is zero (at any scale).
     #[must_use]
     pub const fn is_zero(&self) -> bool {
@@ -1314,6 +1360,7 @@ impl std::fmt::Display for Error {
             Error::DivideByZero => "attempted to divide by zero",
             Error::Range => "the lower bound is greater than the upper bound",
             Error::Format => "not a valid decimal number",
+            Error::Bits => "Value was invalid.",
         })
     }
 }

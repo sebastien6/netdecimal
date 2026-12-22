@@ -10,6 +10,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `GetBits` and the bit constructors, in Rust, Python and TypeScript. Nothing existing changes.
+  - `get_bits()` / `getBits()` / `to_bits()` returns `(lo, mid, hi, flags)`, four signed 32-bit integers as `decimal.GetBits` does
+    (the scale in bits 16 to 23 of `flags`, the sign in bit 31: `NetDecimal("-1.50").get_bits()` is `(150, 0, 0, -2147352576)`).
+  - `NetDecimal.from_bits(ints)` / `NetDecimal.fromInts(ints)` / `Decimal::from_bits` is `new decimal(int[])`, and
+    `from_parts(lo, mid, hi, is_negative, scale)` / `fromParts` is `new decimal(lo, mid, hi, isNegative, scale)`. The scale is kept as given.
+    Flags with a bit set other than the scale and the sign, or a scale above 28, raise `ValueError` (TypeScript `RangeError`, Rust
+    `Error::Bits`, "Value was invalid."); a scale above 28 in `from_parts` raises `ValueError` ("Scale must be between 0 and 28.").
+  - Checked against 300,000 inputs on each of .NET 3.1, 5, 6, 7, 8, 9, 10 and 11 (all eight runtimes behave the same): 0 differences,
+    apart from the known one below. 23,500 recorded vectors (`tests/data/bits_vectors.txt.gz`) replay in Python (both backends) and Node.
+  - Known difference: .NET keeps the sign of a negative zero (`new decimal(0, 0, 0, true, 2)` has the sign bit set); this library has no
+    negative zero, so the bits of that value come back without it.
 - Conversions out of a decimal, as `System.Decimal` does them, in Rust, Python and TypeScript. Nothing existing changes.
   - Integers (truncate towards zero, `OverflowError` outside the range, as `OverflowException`): Python `to_byte`, `to_sbyte`,
     `to_int16`, `to_uint16`, `to_int32`, `to_uint32`, `to_int64`, `to_uint64`; TypeScript `toByte` ... `toUInt64` (`number`, and

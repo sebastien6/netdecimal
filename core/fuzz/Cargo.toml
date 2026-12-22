@@ -56,3 +56,9 @@ name = "fuzz_convert"
 path = "fuzz_targets/fuzz_convert.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "fuzz_bits"
+path = "fuzz_targets/fuzz_bits.rs"
+test = false
+doc = false

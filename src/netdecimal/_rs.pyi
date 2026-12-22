@@ -37,6 +37,14 @@ class NetDecimal:
     @property
     def scale(self) -> int:
         """Number of digits after the decimal point (0 to 28)."""
+    def get_bits(self) -> tuple[int, int, int, int]:
+        """``decimal.GetBits``: ``(lo, mid, hi, flags)``, four signed 32-bit integers as .NET returns them."""
+    @staticmethod
+    def from_bits(bits: list[int] | tuple[int, ...]) -> NetDecimal:
+        """``new decimal(int[])``: the inverse of ``get_bits`` (``ValueError`` for flags that are not valid)."""
+    @staticmethod
+    def from_parts(lo: int, mid: int, hi: int, is_negative: bool, scale: int) -> NetDecimal:
+        """``new decimal(lo, mid, hi, isNegative, scale)`` (``ValueError`` when ``scale`` is not from 0 to 28)."""
     def to_decimal(self) -> Decimal:
         """Return the value as a ``decimal.Decimal`` (the scale is kept)."""
     def __neg__(self) -> NetDecimal: ...
