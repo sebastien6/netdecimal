@@ -1,4 +1,3 @@
-```python
 """Generate differential-fuzz inputs for NetDecimal.from_double.
 
 Input format:
@@ -194,4 +193,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-```
