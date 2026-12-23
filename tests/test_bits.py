@@ -115,11 +115,11 @@ def test_from_parts(cls: type) -> None:
         cls.from_parts(2**31, 0, 0, False, 0)
 
 
-def test_both_backends_agree_on_random_words() -> None:
-    r = random.Random(9)  # nosec B311 - seeded test data, not security
+@pytest.mark.seed(9)
+def test_both_backends_agree_on_random_words(rng: random.Random) -> None:
     for _ in range(3000):
-        words = [r.choice([0, 1, -1, 2**31 - 1, -(2**31), r.randint(-(2**31), 2**31 - 1)]) for _ in range(3)]
-        flags = (r.randint(0, 40) << 16) | (r.choice([0, 1 << 31, 1 << 24, 1 << 30, 1]) if r.random() < 0.5 else 0)
+        words = [rng.choice([0, 1, -1, 2**31 - 1, -(2**31), rng.randint(-(2**31), 2**31 - 1)]) for _ in range(3)]
+        flags = (rng.randint(0, 40) << 16) | (rng.choice([0, 1 << 31, 1 << 24, 1 << 30, 1]) if rng.random() < 0.5 else 0)
         flags = flags - (1 << 32) if flags >= 1 << 31 else flags
         results = []
         for cls in CLASSES:

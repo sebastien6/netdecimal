@@ -6,7 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
-- CI builds and tests the Python package on 3.11, 3.12, 3.13, 3.14 and 3.15, and reports on the 3.16 prerelease (it cannot fail the build). 3.15 is now a trove classifier.
+- CI builds and tests the Python package on the oldest and the newest supported versions (3.11 and 3.15), and reports on the 3.16 prerelease (it cannot fail the build). 3.15 is now a trove classifier.
 
 ### Added
 

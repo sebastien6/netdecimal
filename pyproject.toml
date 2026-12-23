@@ -53,6 +53,7 @@ exclude = ["**/__pycache__/**", "**/*.pyc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["seed(n): the seed of the rng fixture (default 0)"]
 
 [tool.ruff]
 line-length = 130
@@ -74,3 +75,11 @@ convention = "google"
 strict = true
 python_version = "3.11"
 files = ["src"]
+
+[tool.bandit]
+exclude_dirs = [
+    "tests",
+    "test",
+    "*/tests/*",
+    "*/test/*",
+]
