@@ -205,7 +205,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2))
 
 packages:
 
@@ -1253,8 +1253,8 @@ packages:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
 
-  chardet@2.2.0:
-    resolution: {integrity: sha512-rddelWYNPRrXq6PtNEN2S3f6t9ILzvqaN5pVgi4kqt9jHQaXIial9PznB5iSPVlQSLNaaH22ItWz3EJtQ10+OA==}
+  chardet@2.2.1:
+    resolution: {integrity: sha512-ItKNBi/dUYcWB6Ys3btYdzcHppP95pi73S10dz3IZeDiGb4Y/Lld1ZcUX0zDCRuSSvbCKc93hnll0KVv331zGA==}
 
   cli-width@4.1.0:
     resolution: {integrity: sha512-ouuZd4/dm2Sw5Gmqy6bGyNNNe1qt9RpmxveLSO7KcgsTnU7RXfsw+/bukWGo1abgBiMAic068rclZsO4IWmmxQ==}
@@ -1418,8 +1418,8 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  magic-string@1.5.1:
-    resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
+  magic-string@1.5.2:
+    resolution: {integrity: sha512-2qRBu+k3e4ZLm5+37y3SCuyZTKnb0wu+yl31AHzCOS18Ys4KU4KRhcVb07LEGwiU7biGuHR1Bc6bWlovOUByaA==}
 
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
@@ -1522,8 +1522,8 @@ packages:
   universal-user-agent@7.0.3:
     resolution: {integrity: sha512-TmnEAEAsBJVZM/AADELsK76llnwcf9vMKuPz8JflO1frO8Lchitr0fNaN9d+Ap0BjKtqWqd/J17qeDnXh8CL2A==}
 
-  vite@8.4.4:
-    resolution: {integrity: sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==}
+  vite@8.4.5:
+    resolution: {integrity: sha512-D1pBGmAqvuYEVw9z3VK+O6fJfBwr5/C8DFo7oTls79y0gf3lLyXI1zGn8T1mQMenZtdcSPtsB6ag0VsX3sLAhA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -1770,7 +1770,7 @@ snapshots:
 
   '@inquirer/external-editor@3.1.2(@types/node@22.20.8)':
     dependencies:
-      chardet: 2.2.0
+      chardet: 2.2.1
       iconv-lite: 0.7.3
     optionalDependencies:
       '@types/node': 22.20.8
@@ -2316,7 +2316,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2))
+      vitest: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -2324,14 +2324,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.2.0
 
-  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2))':
+  '@vitest/mocker@5.1.2(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
-      magic-string: 1.5.1
+      magic-string: 1.5.2
     optionalDependencies:
-      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)
+      vite: 8.4.5(@types/node@22.20.8)(esbuild@0.28.2)
 
   '@vitest/spy@5.1.2': {}
 
@@ -2349,7 +2349,7 @@ snapshots:
 
   chai@6.3.0: {}
 
-  chardet@2.2.0: {}
+  chardet@2.2.1: {}
 
   cli-width@4.1.0: {}
 
@@ -2488,7 +2488,7 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  magic-string@1.5.1:
+  magic-string@1.5.2:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -2599,7 +2599,7 @@ snapshots:
 
   universal-user-agent@7.0.3: {}
 
-  vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2):
+  vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2612,21 +2612,21 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)):
+  vitest@5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2))
+      '@vitest/mocker': 5.1.2(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
-      magic-string: 1.5.1
+      magic-string: 1.5.2
       obug: 3.0.0
       picomatch: 4.0.7
       std-env: 4.3.0
       tinybench: 6.2.5
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)
+      vite: 8.4.5(@types/node@22.20.8)(esbuild@0.28.2)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 22.20.8
