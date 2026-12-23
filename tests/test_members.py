@@ -129,11 +129,12 @@ def test_operands_follow_the_other_methods(cls: type) -> None:
             cls.min(1, bad)  # type: ignore[arg-type]
 
 
-def test_both_backends_agree_on_random_values() -> None:
-    r = random.Random(5)  # nosec B311 - seeded test data, not security
+@pytest.mark.seed(5)
+def test_both_backends_agree_on_random_values(rng: random.Random) -> None:
     for _ in range(3000):
         a, b, c = (
-            f"{r.choice(['', '-'])}{r.randint(0, 10 ** r.randint(1, 28))}.{r.randint(0, 10 ** r.randint(0, 6))}" for _ in range(3)
+            f"{rng.choice(['', '-'])}{rng.randint(0, 10 ** rng.randint(1, 28))}.{rng.randint(0, 10 ** rng.randint(0, 6))}"
+            for _ in range(3)
         )
         for name in UNARY:
             assert _answer(NetDecimal, name, [a]) == _answer(NetDecimalPy, name, [a])

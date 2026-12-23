@@ -1,5 +1,6 @@
 
 import random
+from collections.abc import Callable
 
 import pytest
 
@@ -11,31 +12,31 @@ from gen_convert import (
 )
 
 
-def test_generation_is_deterministic() -> None:
-    first = list(generate_values(100, random.Random(42)))
-    second = list(generate_values(100, random.Random(42)))
+def test_generation_is_deterministic(make_rng: Callable[[int], random.Random]) -> None:
+    first = list(generate_values(100, make_rng(42)))
+    second = list(generate_values(100, make_rng(42)))
 
     assert first == second
 
 
-def test_different_seeds_produce_different_sequences() -> None:
-    first = list(generate_values(100, random.Random(42)))
-    second = list(generate_values(100, random.Random(43)))
+def test_different_seeds_produce_different_sequences(make_rng: Callable[[int], random.Random]) -> None:
+    first = list(generate_values(100, make_rng(42)))
+    second = list(generate_values(100, make_rng(43)))
 
     assert first != second
 
 
 @pytest.mark.parametrize("count", [0, 1, 10, 100])
-def test_generation_count(count: int) -> None:
-    values = list(generate_values(count, random.Random(42)))
+def test_generation_count(count: int, make_rng: Callable[[int], random.Random]) -> None:
+    values = list(generate_values(count, make_rng(42)))
 
     assert len(values) == count
 
 
-def test_every_value_is_emitted_for_every_kind() -> None:
+def test_every_value_is_emitted_for_every_kind(make_rng: Callable[[int], random.Random]) -> None:
     count = 10
 
-    lines = list(generate_lines(count, random.Random(42)))
+    lines = list(generate_lines(count, make_rng(42)))
 
     assert len(lines) == count * len(KINDS)
 
