@@ -32,8 +32,20 @@ def _params(obj: Any) -> list[list[Any]] | None:
     return [[p.name, p.kind.name, p.default is not inspect.Parameter.empty] for p in sig.parameters.values()]
 
 
-_NOT_API = {"__doc__", "__module__", "__dict__", "__weakref__", "__firstlineno__", "__static_attributes__", "__annotations__",
-            "__qualname__", "__slots__", "__match_args__", "__abstractmethods__", "_abc_impl"}
+_NOT_API = {
+    "__doc__",
+    "__module__",
+    "__dict__",
+    "__weakref__",
+    "__firstlineno__",
+    "__static_attributes__",
+    "__annotations__",
+    "__qualname__",
+    "__slots__",
+    "__match_args__",
+    "__abstractmethods__",
+    "_abc_impl",
+}
 
 
 def _kind(attr: Any) -> str:

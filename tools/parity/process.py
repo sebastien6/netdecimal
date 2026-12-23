@@ -13,15 +13,10 @@ class ProcessError(RuntimeError):
     """Raised when a subprocess cannot be started or fails."""
 
 
-_ALLOWED_EXECUTABLES = {
-    "dotnet",
-    "node",
-    "python",
-    "python3",
-    "python3.11",
-    "python3.12",
-    "python3.13",
-}
+# The only programs this tool starts, by file name (so a full path to one of them is fine), and the only characters an argument may hold.
+# An argument with anything else (a space, a quote, a shell character) is refused, so no input can add an option or a command.
+ALLOWED_PROGRAM = re.compile(r"(dotnet|node|python[0-9.]*)(\.exe)?")
+SAFE_ARGUMENT = re.compile(r"[A-Za-z0-9._\-/@:+=]+")
 
 
 def resolve_program(value: str | Path) -> Path:
@@ -29,17 +24,17 @@ def resolve_program(value: str | Path) -> Path:
 
     candidate = Path(value)
 
-    if candidate.is_absolute() or candidate.parent != Path("."):
-        resolved = candidate.expanduser().resolve()
-    else:
-        if candidate.name not in _ALLOWED_EXECUTABLES:
-            raise ValueError(f"Executable not allowed: {value}")
+    if not ALLOWED_PROGRAM.fullmatch(candidate.name):
+        raise ValueError(f"Executable not allowed: {value}")
 
+    if candidate.is_absolute() or candidate.parent != Path("."):
+        resolved = candidate.expanduser().absolute()  # not resolve(): a venv's python is a symlink and must stay one
+    else:
         found = shutil.which(str(value))
         if found is None:
             raise FileNotFoundError(f"Executable not found: {value}")
 
-        resolved = Path(found).resolve()
+        resolved = Path(found).absolute()
 
     if not resolved.is_file():
         raise FileNotFoundError(f"Executable does not exist: {resolved}")
@@ -64,15 +59,15 @@ def run(
     """Run an executable without invoking a shell."""
 
     program = resolve_program(executable)
+    checked = [str(argument) for argument in arguments]
 
-    command = [
-        str(program),
-        *(str(argument) for argument in arguments),
-    ]
+    for argument in checked:
+        if not SAFE_ARGUMENT.fullmatch(argument):
+            raise ValueError(f"invalid command-line argument: {argument!r}")
 
     try:
-        return subprocess.run([
-            command,
+        return subprocess.run(  # nosec B603 - allow-listed executable, validated arguments, shell=False
+            [str(program), *checked],
             stdin=stdin,
             stdout=stdout,
             stderr=stderr,
@@ -82,7 +77,7 @@ def run(
             check=True,
             shell=False,
             close_fds=True,
-            ])  # nosec B603
+        )
 
     except subprocess.CalledProcessError as exc:
         raise ProcessError(

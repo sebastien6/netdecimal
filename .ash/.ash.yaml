@@ -18,3 +18,10 @@ global_settings:
       reason: Local virtualenv of third-party packages; not our code.
     - path: "node/node_modules/**"
       reason: Third-party packages; npm audit and Dependabot cover them.
+    - path: "tests/**"
+      reason: >-
+        Test code. pytest uses assert (bandit B101) and the tests draw seeded random test data (B311) on purpose; nothing here ships in the
+        package. The same files are excluded from bandit in pyproject.toml and from CodeQL in .github/codeql/codeql-config.yml.
+    - path: "tools/**/test_*.py"
+      reason: >-
+        Tests of the lab tools. They use pytest asserts and seeded random test data, as the tests/ folder does.

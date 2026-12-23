@@ -53,6 +53,7 @@ exclude = ["**/__pycache__/**", "**/*.pyc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["seed(n): the seed of the rng fixture (default 0)"]
 
 [tool.ruff]
 line-length = 130
