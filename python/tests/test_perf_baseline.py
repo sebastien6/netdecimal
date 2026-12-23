@@ -1,7 +1,7 @@
 """Performance guard that does not depend on the machine.
 
 Each operation is timed next to the standard library `decimal` on the same run, and the ratio is compared with the ratio
-recorded in `tests/data/perf_baseline.json`. A change that makes an operation clearly slower relative to `decimal` fails; a
+recorded in `python/tests/data/perf_baseline.json`. A change that makes an operation clearly slower relative to `decimal` fails; a
 faster or a noisy machine does not. Record again after a deliberate change with
 `NETDECIMAL_RECORD_PERF=1 pytest tests/test_perf_baseline.py`.
 

@@ -13,7 +13,7 @@ Two known differences are counted apart and do not fail the run (see docs, "Know
 
 ``--dotnet 11`` compares ``to_double(dotnet=11)`` (the nearest double) with the answers of a .NET 11 run, and ``--record`` then writes
 only the f64 and f32 cases, as the kinds ``f64_11`` and ``f32_11``. ``--record`` writes the cases as ``kind|text|expected`` lines, without those two known differences, so that the recorded answers hold on
-any machine (tests/data/convert_vectors.txt.gz is made so).
+any machine (testdata/dotnet/convert_vectors.txt.gz is made so).
 """
 import gzip
 import struct

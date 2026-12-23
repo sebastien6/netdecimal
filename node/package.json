@@ -39,13 +39,15 @@
     "THIRD_PARTY_NOTICES.txt"
   ],
   "scripts": {
-    "build:native": "napi build --platform --release --esm --js index.js --dts index.d.ts -o native",
+    "build:native": "napi build --platform --release --esm --js index.js --dts index.d.ts -o native --manifest-path ../crates/netdecimal-node/Cargo.toml",
     "build:ts": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly",
     "build": "pnpm build:native && pnpm build:ts",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "bench": "vitest bench --run"
+    "bench": "vitest bench --run",
+    "lint": "biome check .",
+    "format": "biome check --write ."
   },
   "napi": {
     "binaryName": "netdecimal",
@@ -59,6 +61,7 @@
     ]
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@napi-rs/cli": "^3.12.0",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",

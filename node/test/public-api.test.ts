@@ -39,7 +39,10 @@ describe("the checker itself", () => {
 
   it("reads classes, getters, static methods, optional parameters and interfaces", () => {
     const c = base.C;
-    expect(c?.members?.["static make"]?.params).toEqual([["x", false, "number"], ["opts", true, "{ k?: number }"]]);
+    expect(c?.members?.["static make"]?.params).toEqual([
+      ["x", false, "number"],
+      ["opts", true, "{ k?: number }"],
+    ]);
     expect(c?.members?.["get size"]?.kind).toBe("getter");
     expect(c?.members?.name?.readonly).toBe(true);
     expect(base.Options?.members?.a?.optional).toBe(true);

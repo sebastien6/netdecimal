@@ -1,4 +1,4 @@
-// The same recorded answers of the real .NET as the Python tests (tests/data, no .NET needed).
+// The same recorded answers of the real .NET as the Python tests (testdata/dotnet, no .NET needed).
 import { describe, expect, test } from "vitest";
 import { NetDecimal, OverflowError } from "../ts/index.ts";
 import { dumps } from "../ts/wire.ts";

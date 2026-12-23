@@ -8,13 +8,13 @@ them. Both backends (compiled and pure Python) must give the recorded answer.
 import gzip
 import random
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
 from netdecimal import MAX_VALUE, MIN_VALUE, MINUS_ONE, ONE, ZERO, NetDecimal, NetDecimalPy
+from paths import TESTDATA
 
-DATA = Path(__file__).parent / "data" / "member_vectors.txt.gz"
+DATA = TESTDATA / "member_vectors.txt.gz"
 CLASSES = [NetDecimal, NetDecimalPy]
 UNARY = {
     "Sign": "sign", "IsInteger": "is_integer", "IsNegative": "is_negative", "IsPositive": "is_positive",

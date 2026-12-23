@@ -45,8 +45,7 @@ function bitsOf(value: unknown): bigint {
     case "bigint":
       return ofInteger(value);
     case "number":
-      if (!Number.isSafeInteger(value))
-        throw new TypeError("build a NetDecimal from text, a bigint or a safe integer, never from a float");
+      if (!Number.isSafeInteger(value)) throw new TypeError("build a NetDecimal from text, a bigint or a safe integer, never from a float");
       return ofInteger(BigInt(value));
     default:
       throw new TypeError(`cannot build a NetDecimal from ${value === null ? "null" : typeof value}`);
@@ -104,8 +103,7 @@ export class NetDecimal {
    */
   static fromDouble(value: number | bigint, options: { dotnet?: number } = {}): NetDecimal {
     const { dotnet = 9 } = options;
-    if (typeof value !== "number" && typeof value !== "bigint")
-      throw new TypeError(`fromDouble needs a number or a bigint, not ${typeof value}`);
+    if (typeof value !== "number" && typeof value !== "bigint") throw new TypeError(`fromDouble needs a number or a bigint, not ${typeof value}`);
     if (!Number.isInteger(dotnet)) throw new TypeError("dotnet must be an integer");
     if (dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
     return wrap(run(() => native.fromDouble(Number(value), dotnet >= 11)));

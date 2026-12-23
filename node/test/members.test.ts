@@ -9,19 +9,32 @@ function answer(name: string, args: string[]): string {
   const [a = "", b = "", c = ""] = args;
   try {
     switch (name) {
-      case "Sign": return String(new NetDecimal(a).sign());
-      case "IsInteger": return yes(new NetDecimal(a).isInteger());
-      case "IsNegative": return yes(new NetDecimal(a).isNegative());
-      case "IsPositive": return yes(new NetDecimal(a).isPositive());
-      case "IsEvenInteger": return yes(new NetDecimal(a).isEvenInteger());
-      case "IsOddInteger": return yes(new NetDecimal(a).isOddInteger());
-      case "IsCanonical": return yes(new NetDecimal(a).isCanonical());
-      case "Min": return NetDecimal.min(a, b).toString();
-      case "Max": return NetDecimal.max(a, b).toString();
-      case "MinMagnitude": return NetDecimal.minMagnitude(a, b).toString();
-      case "MaxMagnitude": return NetDecimal.maxMagnitude(a, b).toString();
-      case "CopySign": return new NetDecimal(a).copySign(b).toString();
-      case "Clamp": return new NetDecimal(a).clamp(b, c).toString();
+      case "Sign":
+        return String(new NetDecimal(a).sign());
+      case "IsInteger":
+        return yes(new NetDecimal(a).isInteger());
+      case "IsNegative":
+        return yes(new NetDecimal(a).isNegative());
+      case "IsPositive":
+        return yes(new NetDecimal(a).isPositive());
+      case "IsEvenInteger":
+        return yes(new NetDecimal(a).isEvenInteger());
+      case "IsOddInteger":
+        return yes(new NetDecimal(a).isOddInteger());
+      case "IsCanonical":
+        return yes(new NetDecimal(a).isCanonical());
+      case "Min":
+        return NetDecimal.min(a, b).toString();
+      case "Max":
+        return NetDecimal.max(a, b).toString();
+      case "MinMagnitude":
+        return NetDecimal.minMagnitude(a, b).toString();
+      case "MaxMagnitude":
+        return NetDecimal.maxMagnitude(a, b).toString();
+      case "CopySign":
+        return new NetDecimal(a).copySign(b).toString();
+      case "Clamp":
+        return new NetDecimal(a).clamp(b, c).toString();
     }
   } catch (error) {
     if (error instanceof RangeError) return "ERR:arg";

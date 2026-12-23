@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import importlib.util
-from pathlib import Path
 
 import pytest
 
+from paths import TOOLS
+
 _spec = importlib.util.spec_from_file_location(
-    "set_version", Path(__file__).resolve().parents[1] / "tools" / "release" / "set_version.py"
+    "set_version", TOOLS / "release" / "set_version.py"
 )
 set_version = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(set_version)

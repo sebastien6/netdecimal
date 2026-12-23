@@ -38,7 +38,11 @@ const CLOSE = ")]}";
 
 /** Source without comments, on one line per statement. */
 function strip(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Splits at `sep` where every bracket is closed (an arrow `=>` is not a bracket; generics are tracked for commas). */
@@ -171,14 +175,20 @@ export function parse(source: string): Record<string, Item> {
     while (text[i] === " ") i++;
     if (i >= text.length) break;
     const rest = text.slice(i);
-    const head = /^(?:export\s+(?:declare\s+)?|declare\s+)?(class|interface|function|const|type)\s+([\w$]+)|^export\s*\{([^}]*)\}\s*;?|^import\b[^;]*;/.exec(rest);
+    const head = /^(?:export\s+(?:declare\s+)?|declare\s+)?(class|interface|function|const|type)\s+([\w$]+)|^export\s*\{([^}]*)\}\s*;?|^import\b[^;]*;/.exec(
+      rest,
+    );
     if (!head) throw new Error(`cannot read near: ${rest.slice(0, 80)}`);
     if (head[0].startsWith("import")) {
       i += head[0].length;
       continue;
     }
     if (head[3] !== undefined) {
-      for (const name of head[3].split(",").map((n) => n.trim()).filter(Boolean)) out[name] = { kind: "reexport" };
+      for (const name of head[3]
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean))
+        out[name] = { kind: "reexport" };
       i += head[0].length;
       continue;
     }
@@ -302,7 +312,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     }
     const lost = problems(recorded, current);
     if (lost.length && !process.argv.includes("--allow-changes")) {
-      console.error(`Refusing to record: the public API lost something (pass --allow-changes for a deliberate break, in a major release):\n  ${lost.join("\n  ")}`);
+      console.error(
+        `Refusing to record: the public API lost something (pass --allow-changes for a deliberate break, in a major release):\n  ${lost.join("\n  ")}`,
+      );
       process.exit(1);
     }
     const next = lost.length ? current : merge(recorded, current);

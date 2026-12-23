@@ -11,7 +11,9 @@ function answer(op: string, args: string[]): string {
     if (op === "bits") return new NetDecimal(args[0] ?? "").getBits().join("|");
     if (op === "frombits") return NetDecimal.fromInts(args.map(Number)).getBits().join("|");
     const [lo, mid, hi, neg, scale] = args as [string, string, string, string, string];
-    return NetDecimal.fromParts(Number(lo), Number(mid), Number(hi), neg === "1", Number(scale)).getBits().join("|");
+    return NetDecimal.fromParts(Number(lo), Number(mid), Number(hi), neg === "1", Number(scale))
+      .getBits()
+      .join("|");
   } catch (error) {
     if (error instanceof RangeError && !(error instanceof OverflowError)) return op === "frombits" ? "ERR:arg" : "ERR:range";
     throw error;

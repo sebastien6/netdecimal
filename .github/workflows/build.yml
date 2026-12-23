@@ -52,9 +52,9 @@ jobs:
         run: cargo llvm-cov -p netdecimal-core --lcov --output-path rust-lcov.info
       - name: Python tests with coverage
         run: |
-          uv sync --locked --group dev --no-install-project --no-build
+          uv sync --project python --locked --group dev --no-install-project --no-build
           make build
-          .venv/bin/python -m pytest -q --cov=netdecimal --cov-report=xml
+          (cd python && .venv/bin/python -m pytest -q --cov=netdecimal --cov-report=xml:../coverage.xml)
       - name: TypeScript tests with coverage
         working-directory: node
         run: |

@@ -6,7 +6,7 @@ netdecimal is the arithmetic of .NET `System.Decimal` for Python, TypeScript / N
 |---|---|---|---|
 | Python | `pip install netdecimal` | [README](../README.md) | <https://sebastien6.github.io/netdecimal/python/netdecimal.html> |
 | TypeScript / Node | `npm install netdecimal` | [node/README.md](../node/README.md) | <https://sebastien6.github.io/netdecimal/typescript/index.html> |
-| Rust | `cargo add netdecimal-core` | [core/README.md](../core/README.md) | <https://docs.rs/netdecimal-core> |
+| Rust | `cargo add netdecimal-core` | [crates/netdecimal-core/README.md](../crates/netdecimal-core/README.md) | <https://docs.rs/netdecimal-core> |
 
 The site is at <https://sebastien6.github.io/netdecimal/>.
 

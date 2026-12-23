@@ -5,7 +5,7 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
   - package-ecosystem: uv
-    directory: /
+    directory: /python
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
   - package-ecosystem: github-actions
@@ -13,11 +13,7 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
   - package-ecosystem: cargo
-    directory: /node
-    schedule: { interval: weekly }
-    cooldown: { default-days: 7 }
-  - package-ecosystem: cargo
-    directory: /core/fuzz
+    directory: /crates/netdecimal-core/fuzz
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
   - package-ecosystem: npm

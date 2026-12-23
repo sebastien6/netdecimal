@@ -1,9 +1,7 @@
-import fc from "fast-check";
 import { inspect } from "node:util";
+import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import {
-  DivideByZeroError, dot, FormatError, MAX_VALUE, mean, MidpointRounding, MIN_VALUE, NetDecimal, OverflowError, total,
-} from "../ts/index.ts";
+import { DivideByZeroError, dot, FormatError, MAX_VALUE, MIN_VALUE, MidpointRounding, mean, NetDecimal, OverflowError, total } from "../ts/index.ts";
 
 const make = (n: bigint, scale: number) => new NetDecimal(scale ? `${n}e-${scale}` : n);
 const digits = fc.bigInt({ min: -(10n ** 20n), max: 10n ** 20n });
@@ -27,8 +25,7 @@ describe("values", () => {
   });
 
   test("what would lose digits is refused", () => {
-    for (const bad of [0.1, Number.MAX_SAFE_INTEGER + 2, Number.NaN, Infinity])
-      expect(() => new NetDecimal(bad)).toThrow(TypeError);
+    for (const bad of [0.1, Number.MAX_SAFE_INTEGER + 2, Number.NaN, Infinity]) expect(() => new NetDecimal(bad)).toThrow(TypeError);
     for (const bad of [true, null, {}, []]) expect(() => new NetDecimal(bad as never)).toThrow(TypeError);
     expect(() => new NetDecimal("abc")).toThrow(FormatError);
     expect(() => new NetDecimal(2n ** 96n)).toThrow(OverflowError);
@@ -110,41 +107,52 @@ describe("values", () => {
 
 describe("properties", () => {
   test("text round trip", () => {
-    fc.assert(fc.property(digits, scales, (n, s) => {
-      const x = make(n, s);
-      const back = new NetDecimal(x.toString());
-      expect(back.equals(x)).toBe(true);
-      expect(back.scale).toBe(x.scale);
-    }), { numRuns: 1000 });
+    fc.assert(
+      fc.property(digits, scales, (n, s) => {
+        const x = make(n, s);
+        const back = new NetDecimal(x.toString());
+        expect(back.equals(x)).toBe(true);
+        expect(back.scale).toBe(x.scale);
+      }),
+      { numRuns: 1000 },
+    );
   });
 
   test("addition commutes, the scale is the larger one", () => {
-    fc.assert(fc.property(small, scales, small, scales, (n1, s1, n2, s2) => {
-      const a = make(n1, s1);
-      const b = make(n2, s2);
-      expect(a.add(b).bits).toBe(b.add(a).bits);
-      expect(a.add(b).scale).toBe(Math.max(a.scale, b.scale));
-    }), { numRuns: 1000 });
+    fc.assert(
+      fc.property(small, scales, small, scales, (n1, s1, n2, s2) => {
+        const a = make(n1, s1);
+        const b = make(n2, s2);
+        expect(a.add(b).bits).toBe(b.add(a).bits);
+        expect(a.add(b).scale).toBe(Math.max(a.scale, b.scale));
+      }),
+      { numRuns: 1000 },
+    );
   });
 
   test("a sum never gains a decimal", () => {
-    fc.assert(fc.property(digits, scales, digits, scales, (n1, s1, n2, s2) => {
-      const a = make(n1, s1);
-      const b = make(n2, s2);
-      expect(a.add(b).scale).toBeLessThanOrEqual(Math.max(a.scale, b.scale));
-    }), { numRuns: 1000 });
+    fc.assert(
+      fc.property(digits, scales, digits, scales, (n1, s1, n2, s2) => {
+        const a = make(n1, s1);
+        const b = make(n2, s2);
+        expect(a.add(b).scale).toBeLessThanOrEqual(Math.max(a.scale, b.scale));
+      }),
+      { numRuns: 1000 },
+    );
   });
 
   test("total, mean and dot equal the loops", () => {
-    fc.assert(fc.property(fc.array(fc.tuple(small, scales), { maxLength: 40 }), (items) => {
-      const values = items.map(([n, s]) => make(n, s).toString());
-      const sum = values.reduce((acc, v) => acc.add(v), new NetDecimal(0));
-      expect(str(total(values))).toBe(str(sum));
-      if (values.length) {
-        expect(str(mean(values))).toBe(str(sum.div(values.length)));
-        const products = values.reduce((acc, v) => acc.add(new NetDecimal(v).mul(v)), new NetDecimal(0));
-        expect(str(dot(values, values))).toBe(str(products));
-      }
-    }));
+    fc.assert(
+      fc.property(fc.array(fc.tuple(small, scales), { maxLength: 40 }), (items) => {
+        const values = items.map(([n, s]) => make(n, s).toString());
+        const sum = values.reduce((acc, v) => acc.add(v), new NetDecimal(0));
+        expect(str(total(values))).toBe(str(sum));
+        if (values.length) {
+          expect(str(mean(values))).toBe(str(sum.div(values.length)));
+          const products = values.reduce((acc, v) => acc.add(new NetDecimal(v).mul(v)), new NetDecimal(0));
+          expect(str(dot(values, values))).toBe(str(products));
+        }
+      }),
+    );
   });
 });

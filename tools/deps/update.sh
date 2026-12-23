@@ -3,7 +3,7 @@
 #   make deps-update               versions inside the ranges already declared (safe)
 #   make deps-update LATEST=1      also let the npm packages jump to their latest major versions
 #   make deps-update PUSH=0        stop after the commit (nothing leaves your machine)
-# Covers: Rust (root workspace, node/, core/fuzz), Python (uv.lock), npm (node/, tools/docs).
+# Covers: Rust (the workspace in crates/, the fuzz crate), Python (python/uv.lock), npm (node/, tools/docs).
 # Not covered: GitHub Actions (Dependabot does those), pinned "==" versions in pyproject.toml, the NuGet oracle.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -21,13 +21,12 @@ git show-ref --quiet "refs/heads/$branch" && branch="$branch-$(date +%H%M)"
 echo "==> New branch $branch from origin/main"
 git switch --quiet -c "$branch" origin/main
 
-echo "==> Update Rust (root workspace, node, core/fuzz)"
+echo "==> Update Rust (workspace, fuzz crate)"
 cargo update
-cargo update --manifest-path node/Cargo.toml
-cargo update --manifest-path core/fuzz/Cargo.toml
+cargo update --manifest-path crates/netdecimal-core/fuzz/Cargo.toml
 
-echo "==> Update Python (uv.lock)"
-uv lock --upgrade
+echo "==> Update Python (python/uv.lock)"
+uv lock --project python --upgrade
 
 echo "==> Update npm (node, tools/docs)"
 if [[ "$LATEST" == 1 ]]; then flag="--latest"; else flag=""; fi
@@ -43,7 +42,7 @@ fi
 git diff --stat | tail -12
 
 echo "==> Install the updated tools, then lint and test (Rust, Python, TypeScript)"
-uv sync --group dev --no-install-project --no-build
+uv sync --project python --group dev --no-install-project --no-build
 make lint
 make test
 make node

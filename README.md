@@ -23,7 +23,7 @@ Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; 
 
 **API documentation:** [Python](https://sebastien6.github.io/netdecimal/python/netdecimal.html) · [TypeScript / Node](https://sebastien6.github.io/netdecimal/typescript/index.html) · [Rust](https://docs.rs/netdecimal-core)
 
-This repository holds: `core/`, the Rust crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core); `rust/`, the PyO3 binding; `src/`, the Python package; `node/`, the TypeScript package.
+This repository holds: `crates/`, the Rust workspace (the crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core) and the PyO3 and napi-rs bindings); `python/`, the Python package; `node/`, the TypeScript package; `testdata/`, the answers recorded from real .NET that all of them replay; `tools/`, the .NET oracles, the parity run and the release scripts.
 
 A .NET decimal is a 96-bit integer with a scale from 0 to 28. Python's `decimal.Decimal` has neither limit and rounds to significant digits, so migrated code gets different last digits, scales and overflow behaviour. `NetDecimal` computes exactly with `decimal` and fits every result to the .NET rules: scale capped at 28, 96-bit range (`OverflowError`), half-to-even rounding of a result that does not fit, scale of the operands kept (`1.50 * 2 == 3.00`), trailing zeros of a quotient stripped.
 
@@ -126,9 +126,9 @@ Real .NET 8, the Python package and the Node package on the same random inputs (
 documents (no difference).
 
 ## How it was checked
-`from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. A further 300,000 doubles were compared with .NET Core 3.1, 5, 6, 7, 8, 9, 10 (legacy mode) and 11 (exact mode): 0 differences. 200,000 recorded answers per mode are replayed by `tests/test_from_double.py` (no .NET needed).
+`from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. A further 300,000 doubles were compared with .NET Core 3.1, 5, 6, 7, 8, 9, 10 (legacy mode) and 11 (exact mode): 0 differences. 200,000 recorded answers per mode are replayed by `python/tests/test_from_double.py` (no .NET needed).
 
-114,543 operations (parse, add, sub, mul, div, rem, round, truncate, floor, ceiling; limits, 1E-28, rounding ties, random values up to 28 digits) were recorded from the real .NET System.Decimal; `tests/test_vectors.py` replays them (data files only, no .NET needed). Result: 99.1 % identical text, no different value except 3 remainders of extreme operands where .NET itself is inexact.
+114,543 operations (parse, add, sub, mul, div, rem, round, truncate, floor, ceiling; limits, 1E-28, rounding ties, random values up to 28 digits) were recorded from the real .NET System.Decimal; `python/tests/test_vectors.py` replays them (data files only, no .NET needed). Result: 99.1 % identical text, no different value except 3 remainders of extreme operands where .NET itself is inexact.
 
 Known differences (same value, other scale): the scale .NET gives to a zero result (`0` or `0.0` depending on the size of the operands) and the scale of a few quotients.
 

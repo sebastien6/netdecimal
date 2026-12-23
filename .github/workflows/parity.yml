@@ -33,13 +33,13 @@ jobs:
           node-version: 22
       - name: Build both packages and the two oracles
         run: |
-          uv sync --locked --group dev --no-install-project --no-build
+          uv sync --project python --locked --group dev --no-install-project --no-build
           make build
           (cd node && pnpm install --frozen-lockfile && pnpm build)
           dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o "$RUNNER_TEMP/arithmetic"
           dotnet build -c Release tools/wire_oracle -o "$RUNNER_TEMP/json"
       - name: Compare
         run: |
-          .venv/bin/python tools/parity/run.py --millions 0.5 \
+          python/.venv/bin/python tools/parity/run.py --millions 0.5 \
             --arithmetic-oracle "$RUNNER_TEMP/arithmetic/Oracle.dll" --json-oracle "$RUNNER_TEMP/json/WireOracle.dll"
-          .venv/bin/python tools/parity/check.py
+          python/.venv/bin/python tools/parity/check.py

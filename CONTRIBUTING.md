@@ -5,7 +5,7 @@ Thank you for helping. By submitting a contribution you agree that it is license
 ## Set up
 
 ```bash
-uv sync --locked --group dev --no-install-project   # creates .venv from uv.lock
+uv sync --project python --locked --group dev --no-install-project   # creates python/.venv from python/uv.lock
 make build        # develop build of the Rust extension
 make test         # Rust and Python tests
 make lint         # clippy -D warnings, rustfmt, ruff, mypy --strict
@@ -17,6 +17,18 @@ Node 22.12 or later, pnpm and a Rust toolchain.
 
 ```bash
 make node         # install, build, type check, tests with coverage
+make lint-node    # Biome (lint + format check) and the type check
+make fmt          # formats Rust, Python and TypeScript
+```
+
+## Layout
+
+```
+crates/   Rust workspace: netdecimal-core (published), netdecimal-py (PyO3), netdecimal-node (napi-rs)
+python/   the Python package: src/, tests/, benchmarks/, pyproject.toml
+node/     the TypeScript package: ts/, test/, bench/, package.json
+testdata/ answers recorded from real .NET, replayed by the Python, TypeScript and Rust tests (see testdata/README.md)
+tools/    .NET oracles, parity run, release and maintenance scripts
 ```
 
 ## Releasing
@@ -40,7 +52,7 @@ By hand (if the automation is unavailable): `make version V=X.Y.Z`, merge throug
 
 - The behaviour of .NET `System.Decimal` is the specification. A change of arithmetic needs a recorded vector from a real .NET runtime (`tools/live_oracle`), not a guess.
 - The Rust core and the pure-Python reference (`NetDecimalPy`) must give the same answers; the Python tests compare them.
-- Add a test with every fix. Keep `ruff`, `mypy --strict`, `clippy` and `cargo fmt` clean.
+- Add a test with every fix. Keep `ruff`, `mypy --strict`, `clippy`, `cargo fmt` and `biome` clean (`make lint`).
 - Do not add dependencies without a reason in the pull request. Allowed licences are in `deny.toml`.
 
 ## Reporting a security problem
