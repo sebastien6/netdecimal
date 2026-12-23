@@ -1,7 +1,7 @@
 # netdecimal: Rust core + PyO3 binding + Python package (lint, miri, fuzz, bench, deny).
 PY ?= .venv/bin/python
 FUZZ_DURATION ?= 30
-.PHONY: coverage coverage-rust coverage-python coverage-node bench-wire bench-node bench-all test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
+.PHONY: node-build lint-node coverage coverage-rust coverage-python coverage-node bench-wire bench-node bench-all test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -32,6 +32,9 @@ lint: ## clippy -D warnings, rustfmt, ruff, mypy --strict
 	cargo fmt --all -- --check
 	$(PY) -m ruff check src
 	$(PY) -m mypy
+	$(MAKE) lint-node
+lint-node: ## TypeScript: type check of the sources and the tests (no linter or formatter is configured yet)
+	cd node && pnpm typecheck
 fmt:
 	cargo fmt --all
 	$(PY) -m ruff format src tests
@@ -63,9 +66,11 @@ wheels: ## release wheels without Rust sources and without local paths (macOS ar
 check-wheels: ## a delivered wheel must hold no Rust source and no local path
 	@for w in dist/*.whl; do echo $$w; unzip -l $$w | grep -E '\.(rs|toml)$$' && echo "  SOURCE FOUND" || echo "  no Rust source"; unzip -p $$w 'netdecimal/_rs*' | strings | grep -E "$(HOME)|/Users/" && echo "  LOCAL PATH FOUND" || echo "  no local path"; done
 
+node-build: ## build the TypeScript package (native addon and bundle)
+	cd node && pnpm install --frozen-lockfile && pnpm build
 node: ## build, type check and test the TypeScript package
 	cd node && pnpm install --frozen-lockfile && pnpm build && pnpm typecheck && pnpm coverage
-parity: build ## compare Python and TypeScript with real .NET 8 and chart it (needs the .NET SDK, matplotlib, a built node/)
+parity: build node-build ## compare Python and TypeScript with real .NET 8 and chart it (needs the .NET SDK, matplotlib, a built node/)
 	dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o target/oracle
 	dotnet build -c Release tools/wire_oracle -o target/wire-oracle
 	$(PY) tools/parity/run.py --arithmetic-oracle target/oracle/Oracle.dll --json-oracle target/wire-oracle/WireOracle.dll

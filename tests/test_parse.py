@@ -103,7 +103,18 @@ def test_lone_surrogate_is_not_a_number(cls: type) -> None:
 
 
 def test_backends_agree_on_odd_text() -> None:
-    for text in ["1", "-0", "-0.00", " \t\n1,234.5600 ", "1-", "0,0", ",", "9" * 40, "0." + "0" * 40 + "1", "1" + "0" * 30 + ".5"]:
+    for text in [
+        "1",
+        "-0",
+        "-0.00",
+        " \t\n1,234.5600 ",
+        "1-",
+        "0,0",
+        ",",
+        "9" * 40,
+        "0." + "0" * 40 + "1",
+        "1" + "0" * 30 + ".5",
+    ]:
         a, b = NetDecimal.try_parse(text), NetDecimalPy.try_parse(text)
         assert (a is None) == (b is None)
         if a is not None and b is not None:
