@@ -57,6 +57,32 @@ describe.each([
   });
 });
 
+describe.each([
+  ["from_single_vectors.txt.gz", [4, 6, 9, 10]], // 7 digits up to .NET 10 (measured on 3.1, 5, 6, 7, 9 and 10)
+  ["from_single_exact_vectors.txt.gz", [11, 12]], // exact from .NET 11
+] as const)("(decimal)float: %s", (file, versions) => {
+  test.each([...versions])("dotnet %i", (dotnet) => {
+    const rows = lines(file);
+    expect(rows).toHaveLength(50_000);
+    const view = new DataView(new ArrayBuffer(4));
+    const wrong: string[] = [];
+    for (const row of rows) {
+      const [hex, ...want] = row.split("|");
+      view.setUint32(0, Number.parseInt(hex!, 16));
+      let got: string;
+      try {
+        const v = NetDecimal.fromSingle(view.getFloat32(0), { dotnet });
+        got = `${v}|${v.scale}`;
+      } catch (error) {
+        if (!(error instanceof OverflowError)) throw error;
+        got = "ERR:overflow";
+      }
+      if (got !== want.join("|")) wrong.push(`${hex} want ${want.join("|")} got ${got}`);
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+  });
+});
+
 test("8,300 documents recorded from Newtonsoft.Json", () => {
   const rows = lines("wire-dotnet.tsv.gz");
   expect(rows).toHaveLength(8300);

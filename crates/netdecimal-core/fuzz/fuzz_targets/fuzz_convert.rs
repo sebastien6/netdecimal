@@ -58,5 +58,8 @@ fuzz_target!(|i: In| {
         assert!(a.to_f64_exact() <= b.to_f64_exact());
     }
     assert_eq!(a.to_f32(), legacy as f32);
-    assert_eq!(a.to_f32_exact(), exact as f32);
+    // one rounding straight to f32: never farther from the value than the double narrowed to f32 (two roundings)
+    let single = a.to_f32_exact();
+    assert!(single.is_finite());
+    assert!((f64::from(single) - exact).abs() <= (f64::from(exact as f32) - exact).abs());
 });

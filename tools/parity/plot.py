@@ -18,6 +18,7 @@ SERIES = [
 SUITES = [  # a suite that the report does not hold (an older report) is left out
     ("arithmetic", "Arithmetic\n+ - * / % round parse"),
     ("double", "(decimal)double cast"),
+    ("single", "(decimal)float cast"),
     ("convert", "Casts and conversions\n(integers, float, double)"),
     ("members", "Members\nSign, Min, Max, IsInteger ..."),
     ("bits", "GetBits / new Decimal(int[4])"),

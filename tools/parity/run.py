@@ -317,6 +317,11 @@ def build_suites(
             total,
             lambda n, seed: [live / "gen_double.py", n, seed],
         ),
+        "single": (
+            args.arithmetic_oracle,
+            total,
+            lambda n, seed: [live / "gen_single.py", n, seed],
+        ),
         "convert": (
             args.arithmetic_oracle,
             total // 5,

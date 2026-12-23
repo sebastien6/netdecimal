@@ -813,6 +813,18 @@ const DOUBLE_POWERS_10: [f64; 29] = [
 ///
 /// [`Error::Overflow`] for `NaN`, an infinity, and a magnitude that does not fit in 96 bits.
 fn from_f64(x: f64) -> Result {
+    round_float(x, 15)
+}
+
+/// `(decimal)float` of .NET up to .NET 10: the value rounded to **7 significant digits** (half to even), then made a decimal.
+///
+/// `DecCalc.VarDecFromR4` is `VarDecFromR8` with 7 digits instead of 15, working on the float widened to a double.
+fn from_f32(x: f32) -> Result {
+    round_float(f64::from(x), 7)
+}
+
+/// The shared algorithm of `VarDecFromR8` (`digits` is 15) and `VarDecFromR4` (7): `x` rounded to `digits` significant digits.
+fn round_float(x: f64, digits: i32) -> Result {
     let bits = x.to_bits();
     // GetExponent: the 11 bits of the biased exponent; DBLBIAS = 1022 in the runtime.
     let exp = ((bits >> 52) & 0x7FF) as i32 - 1022;
@@ -830,16 +842,16 @@ fn from_f64(x: f64) -> Result {
     let neg = x < 0.0;
     let mut dbl = x.abs();
     // Round to a 15-digit integer: log10(2) * 2^16 = 19728.3 (integer multiplication, arithmetic shift, as in the runtime).
-    let mut power = 14 - ((exp * 19728) >> 16); // between -14 and 43
+    let mut power = (digits - 1) - ((exp * 19728) >> 16); // 15 digits: between -14 and 43
     if power >= 0 {
         power = power.min(28);
         dbl *= DOUBLE_POWERS_10[power as usize];
-    } else if power != -1 || dbl >= 1e15 {
+    } else if power != -1 || dbl >= 10f64.powi(digits) {
         dbl /= DOUBLE_POWERS_10[(-power) as usize];
     } else {
         power = 0; // not scaled
     }
-    if dbl < 1e14 && power < 28 {
+    if dbl < 10f64.powi(digits - 1) && power < 28 {
         dbl *= 10.0;
         power += 1;
     }
@@ -854,7 +866,7 @@ fn from_f64(x: f64) -> Result {
         return Ok(zero);
     }
     if power < 0 {
-        // power factors of ten were scaled away: put them back (at most 14), the scale is 0.
+        // power factors of ten were scaled away: put them back (at most 14, 8 for a float), the scale is 0.
         let m = u128::from(mant) * P10[(-power) as usize];
         return if m < LIM {
             Ok(Decimal { neg, m, s: 0 })
@@ -864,12 +876,12 @@ fn from_f64(x: f64) -> Result {
     }
     // Remove trailing zeros while the scale allows it: at most 14 digits, tried by 8, 4, 2 and 1 as the runtime does.
     let mut power = power as u32;
-    let mut lmax = power.min(14);
-    for (digits, den) in [(8u32, 100_000_000u64), (4, 10_000), (2, 100), (1, 10)] {
-        if lmax >= digits && mant.is_multiple_of(den) {
+    let mut lmax = power.min(digits as u32 - 1);
+    for (step, den) in [(8u32, 100_000_000u64), (4, 10_000), (2, 100), (1, 10)] {
+        if lmax >= step && mant.is_multiple_of(den) {
             mant /= den;
-            power -= digits;
-            lmax -= digits;
+            power -= step;
+            lmax -= step;
         }
     }
     Ok(Decimal {
@@ -1368,11 +1380,20 @@ impl Decimal {
         self.to_f64() as f32
     }
 
-    /// `decimal.ToSingle` of .NET 11 and later: [`Decimal::to_f64_exact`] narrowed to `f32`.
+    /// `decimal.ToSingle` of .NET 11 and later: the `f32` nearest to the value, **one** rounding (half to even).
+    ///
+    /// Narrowing [`Decimal::to_f64_exact`] would round twice and miss when the double lands exactly between two floats:
+    /// `16777217.0000000001` is above the midpoint of `16777216` and `16777218`, and .NET 11 rounds it up.
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// assert_eq!("16777217.0000000001".parse::<Decimal>()?.to_f32_exact(), 16_777_218.0);
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)]
     pub fn to_f32_exact(&self) -> f32 {
-        self.to_f64_exact() as f32
+        // `str::parse` is correctly rounded; a decimal's text is always a valid float literal.
+        self.to_string().parse().unwrap_or(f32::NAN)
     }
 
     /// The conversion `(decimal)double` of .NET 10 and earlier: the double rounded to 15 significant digits, half to even.
@@ -1382,6 +1403,32 @@ impl Decimal {
     /// [`Error::Overflow`] for NaN, infinities and values of 2^96 or more.
     pub fn from_f64(x: f64) -> Result {
         from_f64(x)
+    }
+
+    /// The conversion `(decimal)float` of .NET 10 and earlier: the float rounded to 7 significant digits, half to even.
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// assert_eq!(Decimal::from_f32(0.1)?.to_string(), "0.1");
+    /// assert_eq!(Decimal::from_f32(16_777_216.0)?.to_string(), "16777220");
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Overflow`] for NaN, infinities and values of 2^96 or more.
+    pub fn from_f32(x: f32) -> Result {
+        from_f32(x)
+    }
+
+    /// The conversion `(decimal)float` of .NET 11 and later: the exact value of the float, rounded to fit 28 decimals and 96 bits
+    /// (the same as [`Decimal::from_f64_exact`] of the float widened to a double).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Overflow`] for NaN, infinities and values of 2^96 or more.
+    pub fn from_f32_exact(x: f32) -> Result {
+        from_f64_exact(f64::from(x))
     }
 
     /// The conversion `(decimal)double` of .NET 11 and later: the exact value of the double, rounded to fit 28 decimals

@@ -44,6 +44,7 @@ loads('{"price":1.50}');                                               // { pric
 | `a == b`, `a < b`, `hash(a)` | `a.equals(b)`, `a.lt(b)`, `a.compareTo(b)`, `a.hashKey()` |
 | `OverflowError`, `ZeroDivisionError`, `ValueError` | `OverflowError`, `DivideByZeroError`, `FormatError` / `RangeError` |
 | `NetDecimal.from_double(x, dotnet=10)` | `NetDecimal.fromDouble(x, { dotnet: 10 })` |
+| `NetDecimal.from_single(x, dotnet=10)` | `NetDecimal.fromSingle(x, { dotnet: 10 })` |
 | `to_decimal()`, the pure-Python fallback | none: the native module is required |
 | `wire.unknown_type_count()`, `shadow()` | `unknownTypeCount()`, `shadow()` |
 

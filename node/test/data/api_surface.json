@@ -52,6 +52,24 @@
      ],
      "type": "NetDecimal"
     },
+    "static fromSingle": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "value",
+       false,
+       "number | bigint"
+      ],
+      [
+       "options",
+       true,
+       "{ dotnet?: number; }"
+      ]
+     ],
+     "type": "NetDecimal"
+    },
     "get bits": {
      "kind": "getter",
      "static": false,

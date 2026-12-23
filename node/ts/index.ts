@@ -109,6 +109,17 @@ export class NetDecimal {
     return wrap(run(() => native.fromDouble(Number(value), dotnet >= 11)));
   }
 
+  /**
+   * The `(decimal)float` cast of .NET: the number is first narrowed to a 32-bit float (`Math.fround`). Below `dotnet: 11` (default 9, also .NET
+   * Framework and every .NET up to 10) the float is rounded to 7 significant digits (`fromSingle(0.1)` is `0.1`, `fromSingle(16777216)` is
+   * `16777220`); from 11 on the cast is exact (`0.100000001490116119384765625`). `OverflowError` for NaN, the infinities and a number beyond the
+   * float range.
+   */
+  static fromSingle(value: number | bigint, options: { dotnet?: number } = {}): NetDecimal {
+    if (typeof value !== "number" && typeof value !== "bigint") throw new TypeError(`fromSingle needs a number or a bigint, not ${typeof value}`);
+    return wrap(run(() => native.fromSingle(Number(value), dotnetExact(options))));
+  }
+
   /** The representation: magnitude (bits 0 to 95), scale (96 to 103), sign (104), as `decimal.GetBits` holds it. */
   get bits(): bigint {
     return this.#bits;

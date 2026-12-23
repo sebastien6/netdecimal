@@ -169,11 +169,12 @@ def _from_double_exact_parts(x: float) -> tuple[bool, int, int]:
     return (x < 0, q, scale)
 
 
-def _from_double_parts(x: float) -> tuple[bool, int, int]:
-    """The sign, the magnitude and the scale of ``(decimal)x`` in .NET up to .NET 10 (``DecCalc.VarDecFromR8``).
+def _from_double_parts(x: float, digits: int = 15) -> tuple[bool, int, int]:
+    """The sign, magnitude and scale of ``(decimal)x`` in .NET up to .NET 10 (``VarDecFromR8``; ``VarDecFromR4`` with 7 digits).
 
     Args:
         x: The float.
+        digits: The significant digits kept: 15 for a double, 7 for a float32 widened to a double.
 
     Returns:
         ``(negative, magnitude, scale)``; ``(False, 0, 0)`` for zero.
@@ -189,15 +190,15 @@ def _from_double_parts(x: float) -> tuple[bool, int, int]:
         raise OverflowError("Value was either too large or too small for a Decimal.")  # nan and the infinities too
     neg = x < 0
     dbl = abs(x)
-    power = 14 - ((exp * 19728) >> 16)  # between -14 and 43
+    power = (digits - 1) - ((exp * 19728) >> 16)  # 15 digits: between -14 and 43
     if power >= 0:
         power = min(power, 28)
         dbl *= _DOUBLE_POWERS_10[power]
-    elif power != -1 or dbl >= 1e15:
+    elif power != -1 or dbl >= 10.0**digits:
         dbl /= _DOUBLE_POWERS_10[-power]
     else:
         power = 0
-    if dbl < 1e14 and power < 28:
+    if dbl < 10.0 ** (digits - 1) and power < 28:
         dbl *= 10.0
         power += 1
     mant = round(dbl)  # half to even, as Math.Round
@@ -205,13 +206,34 @@ def _from_double_parts(x: float) -> tuple[bool, int, int]:
         return (False, 0, 0)
     if power < 0:
         return (neg, mant * 10 ** (-power), 0)
-    lmax = min(power, 14)
-    for digits, den in ((8, 100_000_000), (4, 10_000), (2, 100), (1, 10)):
-        if lmax >= digits and mant % den == 0:
+    lmax = min(power, digits - 1)
+    for step, den in ((8, 100_000_000), (4, 10_000), (2, 100), (1, 10)):
+        if lmax >= step and mant % den == 0:
             mant //= den
-            power -= digits
-            lmax -= digits
+            power -= step
+            lmax -= step
     return (neg, mant, power)
+
+
+def _nearest_float32(d: Decimal) -> float:
+    """The float32 nearest to ``d`` (one rounding, half to even), as a float; ``d`` is a finite decimal."""
+    if not d:
+        return 0.0
+    num, den = abs(d).as_integer_ratio()
+    shift = 24 - (num.bit_length() - den.bit_length())  # puts the quotient near 2**23 .. 2**25
+    while True:
+        q, r = divmod(num << shift, den) if shift >= 0 else divmod(num, den << -shift)
+        if q >= 1 << 24:
+            shift -= 1
+        elif q < 1 << 23:
+            shift += 1
+        else:
+            break
+    twice, base = 2 * r, (den if shift >= 0 else den << -shift)
+    if twice > base or (twice == base and q & 1):
+        q += 1
+    value = math.ldexp(q, -shift)
+    return -value if d < 0 else value
 
 
 def _i32(x: int) -> int:
@@ -284,6 +306,43 @@ class NetDecimal:
         except OverflowError:
             raise OverflowError("Value was either too large or too small for a Decimal.") from None
         neg, mant, scale = (_from_double_exact_parts if dotnet >= 11 else _from_double_parts)(x)
+        digits = tuple(int(c) for c in str(mant))
+        return NetDecimal(Decimal((1 if neg and mant else 0, digits, -scale)))
+
+    @staticmethod
+    def from_single(value: float | int, *, dotnet: int = 9) -> NetDecimal:
+        """The ``(decimal)float`` cast of .NET up to .NET 10: the float32 value rounded to 7 significant digits (half to even).
+
+        ``from_single(0.1)`` is ``0.1`` (a Python float is first narrowed to 32 bits, as ``(float)x`` does) and
+        ``from_single(16777216)`` is ``16777220``. ``dotnet`` is the major version of the .NET runtime to imitate (9 by default,
+        which also covers .NET Framework and every .NET Core and .NET version up to 10); from 11 on the cast is exact:
+        ``from_single(0.1, dotnet=11)`` is ``0.100000001490116119384765625``.
+
+        Args:
+            value: A float (narrowed to 32 bits first), or an int. A bool is refused.
+            dotnet: Major version of the .NET runtime to imitate: below 11 the 7-digit cast, from 11 the exact one.
+
+        Returns:
+            The value, with the scale .NET gives it.
+
+        Raises:
+            TypeError: When ``value`` is not a float or an int, or ``dotnet`` is not an int.
+            ValueError: When ``dotnet`` is below 1.
+            OverflowError: For ``nan``, the infinities and a magnitude beyond the float32 range or of 2**96 or more.
+        """
+        if isinstance(value, bool) or not isinstance(value, (float, int)):
+            raise TypeError(f"from_single needs a float or an int, not {type(value).__name__}")
+        if not isinstance(dotnet, int):
+            raise TypeError(f"dotnet must be an int, not {type(dotnet).__name__}")
+        if dotnet < 1:
+            raise ValueError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)")
+        try:
+            x = float(value)
+            if math.isfinite(x):
+                x = struct.unpack("<f", struct.pack("<f", x))[0]  # (float)x: rounds to 32 bits
+        except OverflowError:  # an int too big for a float, or a float beyond the float32 range
+            raise OverflowError("Value was either too large or too small for a Decimal.") from None
+        neg, mant, scale = _from_double_exact_parts(x) if dotnet >= 11 else _from_double_parts(x, 7)
         digits = tuple(int(c) for c in str(mant))
         return NetDecimal(Decimal((1 if neg and mant else 0, digits, -scale)))
 
@@ -655,7 +714,13 @@ class NetDecimal:
         return -value if negative else value
 
     def to_single(self, *, dotnet: int = 9) -> float:
-        """``decimal.ToSingle``: ``to_double`` narrowed to 32 bits, as a float. ``dotnet`` as for ``to_double``."""
+        """``decimal.ToSingle``, as a float holding a 32-bit value.
+
+        Up to .NET 10 this is ``to_double`` narrowed to 32 bits (two roundings). From .NET 11 (``dotnet=11``) it is the float32
+        nearest to the value, rounded once, half to even.
+        """
+        if dotnet >= 11:
+            return _nearest_float32(self._d)
         return float(struct.unpack("<f", struct.pack("<f", self.to_double(dotnet=dotnet)))[0])
 
     def __int__(self) -> int:

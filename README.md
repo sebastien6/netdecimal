@@ -49,7 +49,15 @@ NetDecimal.from_double(0.1, dotnet=11)      # 0.1000000000000000055511151231   (
 NetDecimal.from_double(float("nan"))        # OverflowError (also inf and |x| >= 2**96)
 NetDecimal(0.1)                             # TypeError, as before
 ```
-In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). `(decimal)float` (7 digits) is not covered. The exact behaviour was checked on .NET 11 only; before release 1.4 it started at `dotnet=10`, which real .NET 10 does not do (see the changelog).
+
+`NetDecimal.from_single(x, dotnet=9)` is the `(decimal)float` cast, with the same `dotnet` choice: below 11 the float32 is rounded to **7 significant digits**, from 11 it is exact. A Python float is narrowed to 32 bits first, as `(float)x` does. Checked on .NET 3.1, 5, 6, 7, 9, 10 and 11 with 500,000 floats each: 0 differences.
+
+```python
+NetDecimal.from_single(0.1)                 # 0.1
+NetDecimal.from_single(16777216)            # 16777220                         (7 digits)
+NetDecimal.from_single(0.1, dotnet=11)      # 0.100000001490116119384765625    (.NET 11 and later)
+```
+In the exact mode the scale is the number of decimals the double really has, capped at 28 and lowered until the value fits (`0.5` is `0.5`, `1e22` is `10000000000000000000000`). The exact behaviour was checked on .NET 11 only; before release 1.4 it started at `dotnet=10`, which real .NET 10 does not do (see the changelog).
 
 ## Conversions out of a decimal
 `d.to_int32()` (and `to_byte`, `to_sbyte`, `to_int16`, `to_uint16`, `to_uint32`, `to_int64`, `to_uint64`) truncate towards zero and raise `OverflowError` outside the range, as `decimal.ToInt32` throws `OverflowException`. `Convert.ToInt32(d)` rounds to even first: `d.round().to_int32()`. `int(d)` and `float(d)` work. TypeScript has the same methods in camel case (`toInt32()`; the 64-bit ones return a `bigint`).
