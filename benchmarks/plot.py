@@ -26,11 +26,11 @@ BEFORE_NS = {  # criterion means of the core before the safe 256-bit path (4 Dec
 }
 
 
-def operand() -> str:
+def operand(rng: random.Random) -> str:
     """Return a business-like number: up to 8 integer digits, scale 0 to 6."""
-    ip, sc = random.randint(1, 8), random.randint(0, 6)
-    s = str(random.randint(1, 9)) + "".join(random.choice("0123456789") for _ in range(ip - 1))
-    return s + ("." + "".join(random.choice("0123456789") for _ in range(sc)) if sc else "")
+    ip, sc = rng.randint(1, 8), rng.randint(0, 6)
+    s = str(rng.randint(1, 9)) + "".join(rng.choice("0123456789") for _ in range(ip - 1))
+    return s + ("." + "".join(rng.choice("0123456789") for _ in range(sc)) if sc else "")
 
 
 def measure(xs: list, ys: list, rnd) -> dict[str, float]:  # type: ignore[type-arg]
@@ -58,8 +58,9 @@ def criterion_ns(name: str) -> float:
 
 
 if __name__ == "__main__":
-    random.seed(7)
-    a, b = [operand() for _ in range(1000)], [operand() for _ in range(1000)]
+    RANDOM_SEED = 42
+    rng = random.Random(RANDOM_SEED)
+    a, b = [operand(rng) for _ in range(1000)], [operand(rng) for _ in range(1000)]
     getcontext().prec = 28
     py_dec = measure([Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2))
     pure = measure([NetDecimalPy(x) for x in a], [NetDecimalPy(x) for x in b], lambda d: d.round(2))
