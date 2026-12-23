@@ -47,8 +47,9 @@ def category(expected: str, got: str) -> str:
         return CATS[0]
     if expected.startswith("ERR") or got.startswith("ERR"):
         return CATS[4]
-    if Decimal(expected) == Decimal(got):
-        return CATS[1] if Decimal(expected) == 0 else CATS[2]
+    want, have = Decimal(expected), Decimal(got)
+    if want.compare(have) == 0:  # numeric equality: "1.0" and "1.00" differ as text but not as values
+        return CATS[1] if want.is_zero() else CATS[2]
     return CATS[3]
 
 
