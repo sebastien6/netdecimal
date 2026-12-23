@@ -51,6 +51,12 @@ pub fn parse(text: String) -> Result<BigInt> {
     out(text.parse::<Decimal>())
 }
 
+/// `decimal.TryParse` in the invariant culture (`NumberStyles.Number`): the value, or `null` where .NET returns false.
+#[napi]
+pub fn try_parse(text: String) -> Option<BigInt> {
+    Decimal::try_parse(&text).map(pack)
+}
+
 /// The text of a value, all decimals kept.
 #[napi]
 pub fn format(a: BigInt) -> Result<String> {

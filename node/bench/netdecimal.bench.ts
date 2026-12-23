@@ -27,6 +27,7 @@ test("1,000 operations", async ({ bench }) => {
     bench("isInteger", () => void xs.map((x) => x.isInteger())),
     bench("toInt64", () => void xs.map((x) => x.toInt64())),
     bench("getBits", () => void xs.map((x) => x.getBits())),
+    bench("tryParse", () => void xs.map(() => NetDecimal.tryParse(" 1,234,567.89- "))),
   );
 });
 

@@ -50,6 +50,15 @@ while ((line = Console.ReadLine()) != null)
             Console.WriteLine(string.Join("|", decimal.GetBits(d)));
             continue;
         }
+        if (f[0] == "tryparse")
+        {
+            // "tryparse|hex": decimal.TryParse(text, NumberStyles.Number, invariant). The text travels as the hex of its UTF-8 bytes, so spaces, "|",
+            // control characters and non-ASCII digits are safe. Prints "false", or the four ints of GetBits of the value (scale and sign included).
+            var raw = new byte[f[1].Length / 2];
+            for (int i = 0; i < raw.Length; i++) raw[i] = Convert.ToByte(f[1].Substring(2 * i, 2), 16);
+            Console.WriteLine(decimal.TryParse(System.Text.Encoding.UTF8.GetString(raw), NumberStyles.Number, inv, out var parsed) ? string.Join("|", decimal.GetBits(parsed)) : "false");
+            continue;
+        }
         if (f[0] == "mem")
         {
             // "mem|name|a|b|c": a static member of System.Decimal (or Math, for the ones every runtime has) found by reflection, so one build runs

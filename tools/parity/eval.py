@@ -1,4 +1,4 @@
-"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|convert|members|bits|json < inputs``."""
+"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|convert|members|bits|parse|json < inputs``."""
 
 import base64
 import importlib.util
@@ -112,6 +112,12 @@ def bits(line: str) -> str:
     return "|".join(map(str, r))
 
 
+def parse(line: str) -> str:
+    """Answer one "tryparse|hex of the UTF-8 text" line as the oracle writes it."""
+    d = NetDecimal.try_parse(bytes.fromhex(line.split("|")[1]).decode("utf-8"))
+    return "false" if d is None else "|".join(map(str, d.get_bits()))
+
+
 def main() -> None:
     """Answer every line of standard input."""
     spec = importlib.util.spec_from_file_location("trees", TOOLS / "wire_oracle" / "compare_python.py")
@@ -125,6 +131,7 @@ def main() -> None:
         "convert": convert,
         "members": members,
         "bits": bits,
+        "parse": parse,
         "json": lambda line: base64.b64encode(dumps(trees.build(json.loads(line)))).decode(),
     }[sys.argv[1]]
     for line in sys.stdin:

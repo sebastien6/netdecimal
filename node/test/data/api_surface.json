@@ -77,6 +77,19 @@
      ],
      "type": "NetDecimal"
     },
+    "static tryParse": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "text",
+       false,
+       "string"
+      ]
+     ],
+     "type": "NetDecimal | null"
+    },
     "static fromParts": {
      "kind": "method",
      "static": true,
