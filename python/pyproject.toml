@@ -13,21 +13,21 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Sebastien Durand" }]
 keywords = ["decimal", "dotnet", "System.Decimal", "migration", "arithmetic"]
 classifiers = [
-  "Development Status :: 5 - Production/Stable",
-  "Intended Audience :: Developers",
-  "Programming Language :: Rust",
-  "Operating System :: POSIX :: Linux",
-  "Operating System :: Microsoft :: Windows",
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
-  "Programming Language :: Python :: 3.14",
-  "Programming Language :: Python :: 3.15",
-  "Programming Language :: Python :: Implementation :: CPython",
-  "Typing :: Typed",
-  "Topic :: Scientific/Engineering :: Mathematics",
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Rust",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Typing :: Typed",
+    "Topic :: Scientific/Engineering :: Mathematics",
 ]
 dependencies = []
 
@@ -40,10 +40,23 @@ Changelog = "https://github.com/sebastien6/netdecimal/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 test = ["pytest>=8", "pytest-cov>=6", "hypothesis>=6"]
-dev = [{ include-group = "test" }, "maturin>=1.9,<2", "ruff>=0.8", "mypy>=1.13"]
+dev = [
+    { include-group = "test" },
+    "maturin>=1.9,<2",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pillow>=13.0.0",
+]
 docs = ["pdoc==16.0.0"]
-charts = ["matplotlib>=3.9", "plotly>=7.2.0", "kaleido>=1.5.2"] # make plot, make parity (benchmarks/plot.py, tools/parity/plot.py)
-zig = ["ziglang==0.17.1", "cargo-zigbuild==0.25.0"] # cross-linking the Linux Node addons (release.yml)
+charts = [
+    "matplotlib>=3.9",
+    "plotly>=7.2.0",
+    "kaleido>=1.5.2",
+] # make plot, make parity (benchmarks/plot.py, tools/parity/plot.py)
+zig = [
+    "ziglang==0.17.1",
+    "cargo-zigbuild==0.25.0",
+] # cross-linking the Linux Node addons (release.yml)
 
 [tool.maturin]
 python-source = "src"
@@ -78,9 +91,4 @@ python_version = "3.11"
 files = ["src"]
 
 [tool.bandit]
-exclude_dirs = [
-    "tests",
-    "test",
-    "*/tests/*",
-    "*/test/*",
-]
+exclude_dirs = ["tests", "test", "*/tests/*", "*/test/*"]
