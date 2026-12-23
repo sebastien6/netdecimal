@@ -1,5 +1,5 @@
 //! Conversions out of a decimal: truncating integer casts and `ToDouble` / `ToSingle`. The recorded answers of the real runtime are
-//! replayed by the Python and Node test suites (`tests/data/convert_vectors.txt.gz`); these are the cases that need no file.
+//! replayed by the Python and Node test suites (`testdata/dotnet/convert_vectors.txt.gz`); these are the cases that need no file.
 use netdecimal_core::{Decimal, Error};
 
 fn d(text: &str) -> Decimal {

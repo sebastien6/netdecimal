@@ -1,0 +1,18 @@
+# Test data recorded from real .NET
+
+Every file under `dotnet/` holds inputs and the answers of a real .NET `System.Decimal` (or Newtonsoft.Json) run, so the Python,
+TypeScript and Rust tests can replay them without .NET. They are the proof of parity: **do not edit them by hand**; record them again
+with the generator and oracle named below, and review the diff as a change of the specification.
+
+| File | Recorded with | Replayed by |
+|---|---|---|
+| `vector-inputs.txt.gz`, `vector-expected-dotnet.txt.gz` | `tools/live_oracle` (`gen.py`), .NET 8 | `python/tests/test_vectors.py`, `node/test/vectors.test.ts` |
+| `member_vectors.txt.gz` | `tools/live_oracle` (`gen_members.py`) | `test_members.py`, `members.test.ts` |
+| `bits_vectors.txt.gz` | `tools/live_oracle` (`gen_bits.py`) | `test_bits.py`, `bits.test.ts` |
+| `convert_vectors.txt.gz` | `tools/live_oracle` (`gen_convert.py`, `compare_convert.py --record`) | `test_convert.py`, `convert.test.ts` |
+| `parse_vectors.txt.gz` | `tools/live_oracle` (`gen_parse.py`, `compare_parse.py --record`) | `test_parse.py`, `parse.test.ts` |
+| `from_double_vectors.txt.gz`, `from_double_exact_vectors.txt.gz` | `tools/live_oracle` (`gen_double.py`) | `test_from_double.py` |
+| `wire-dotnet.tsv.gz` | `tools/wire_oracle` (Newtonsoft.Json 13) | `test_wire_dotnet.py` |
+
+Package-specific records stay with their package: `python/tests/data/` (API snapshot, performance baseline) and `node/test/data/`
+(API snapshot).

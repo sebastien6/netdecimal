@@ -9,8 +9,8 @@ cp tools/docs/index.html site/
 
 # Python: pdoc imports the package, so build it first (into its own environment, not .venv).
 export UV_PROJECT_ENVIRONMENT="$PWD/target/docs-venv"
-uv sync --locked --no-default-groups --group docs --no-build
-uv run --no-sync pdoc --docformat google --output-directory site/python netdecimal netdecimal.wire
+uv sync --project python --locked --no-default-groups --group docs --no-build
+uv run --project python --no-sync pdoc --docformat google --output-directory site/python netdecimal netdecimal.wire
 
 # TypeScript: the sources import the declarations of the native module, so build that first.
 (cd node && pnpm install --frozen-lockfile && pnpm build)

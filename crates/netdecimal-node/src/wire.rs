@@ -1,6 +1,6 @@
 //! JSON as .NET writes it. The text of numbers, strings and dates comes from `rust/wire/fmt.rs`, the file the Python package
 //! uses. JavaScript classifies the objects (`lower` in `ts/wire.ts`); this file walks the tree, writes and parses.
-#[path = "../../rust/wire/fmt.rs"]
+#[path = "../../netdecimal-py/src/wire/fmt.rs"]
 mod fmt;
 
 use crate::{pack, unpack};

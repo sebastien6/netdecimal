@@ -44,15 +44,15 @@ jobs:
           cache-dependency-path: node/pnpm-lock.yaml
       - name: Set up
         run: |
-          uv sync --locked --group dev --no-install-project --no-build
-          uv pip install --no-build --python .venv/bin/python orjson==3.13.0 # information only: the comparison is printed, never a limit
+          uv sync --project python --locked --group dev --no-install-project --no-build
+          uv pip install --no-build --python python/.venv/bin/python orjson==3.13.0 # information only: the comparison is printed, never a limit
           mkdir -p results
       - name: The machine
         run: |
           {
             echo "machine: ${{ matrix.os }}"; uname -m; nproc
             lscpu | grep -E 'Model name|Architecture|^CPU\(s\)|Thread|MHz|L2|L3' || true
-            echo "python $(.venv/bin/python -V)  node $(node -v)  $(rustc -V)"
+            echo "python $(python/.venv/bin/python -V)  node $(node -v)  $(rustc -V)"
             git rev-parse HEAD
           } | tee results/machine.txt
       - name: Rust (criterion)

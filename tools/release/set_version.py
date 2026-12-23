@@ -1,6 +1,6 @@
 """Write one version number to every file that holds it: set_version.py 1.2.3 (or `make version V=1.2.3`).
 
-The argument may also be patch, minor, major or preview: the next version is worked out from core/Cargo.toml
+The argument may also be patch, minor, major or preview: the next version is worked out from crates/netdecimal-core/Cargo.toml
 (the release workflow "Bump version" uses that).
 
 A preview is `X.Y.Z-preview.N` (Cargo, npm, the git tag) and `X.Y.ZrcN` in the Python files: PEP 440 reads "preview" as "rc",
@@ -21,16 +21,16 @@ OWN = r'^(version = ")[^"]+(")'
 CORE = r'^(netdecimal-core = \{ path = "[^"]+", version = ")[^"]+(")'
 # Each file with the patterns to rewrite and the spelling it takes: "semver" (1.4.0-preview.1) or "pep440" (1.4.0rc1).
 FILES = {
-    "core/Cargo.toml": ([OWN], "semver"),
-    "Cargo.toml": ([OWN, CORE], "semver"),
-    "pyproject.toml": ([OWN], "pep440"),
-    "src/netdecimal/__init__.py": ([r'^(__version__ = ")[^"]+(")'], "pep440"),
+    "crates/netdecimal-core/Cargo.toml": ([OWN], "semver"),
+    "crates/netdecimal-py/Cargo.toml": ([OWN, CORE], "semver"),
+    "python/pyproject.toml": ([OWN], "pep440"),
+    "python/src/netdecimal/__init__.py": ([r'^(__version__ = ")[^"]+(")'], "pep440"),
     "node/package.json": ([r'^(  "version": ")[^"]+(")'], "semver"),
-    "node/Cargo.toml": ([OWN, CORE], "semver"),
-    "uv.lock": ([r'^(name = "netdecimal"\nversion = ")[^"]+(")'], "pep440"),
+    "crates/netdecimal-node/Cargo.toml": ([OWN, CORE], "semver"),
+    "python/uv.lock": ([r'^(name = "netdecimal"\nversion = ")[^"]+(")'], "pep440"),
 }
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-preview\.([1-9]\d*))?")
-LOCKED = ["Cargo.toml", "node/Cargo.toml", "core/fuzz/Cargo.toml"]
+LOCKED = ["Cargo.toml", "crates/netdecimal-core/fuzz/Cargo.toml"]  # the workspace and the fuzz crate
 
 
 def parse(version: str) -> tuple[int, int, int, int | None]:
@@ -67,11 +67,11 @@ def bump(current: str, kind: str) -> str:
 
 
 def next_version(kind: str) -> str:
-    """The version after the current one (core/Cargo.toml)."""
-    match = re.search(OWN, (ROOT / "core/Cargo.toml").read_text(encoding="utf-8"), flags=re.MULTILINE)
+    """The version after the current one (crates/netdecimal-core/Cargo.toml)."""
+    match = re.search(OWN, (ROOT / "crates/netdecimal-core/Cargo.toml").read_text(encoding="utf-8"), flags=re.MULTILINE)
     current = re.search(r'version = "([^"]+)"', match.group(0)) if match else None
     if current is None:
-        sys.exit("cannot read the current version from core/Cargo.toml")
+        sys.exit("cannot read the current version from crates/netdecimal-core/Cargo.toml")
     return bump(current.group(1), kind)
 
 

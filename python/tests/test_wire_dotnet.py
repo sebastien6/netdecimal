@@ -4,22 +4,21 @@ import base64
 import gzip
 import importlib.util
 import json
-from pathlib import Path
 
 import pytest
 
 from netdecimal import wire
+from paths import TESTDATA, TOOLS
 
-ROOT = Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(not hasattr(wire, "dumps"), reason="needs the compiled extension")
 
 
 def test_recorded_newtonsoft_output() -> None:
-    spec = importlib.util.spec_from_file_location("compare_python", ROOT / "tools" / "wire_oracle" / "compare_python.py")
+    spec = importlib.util.spec_from_file_location("compare_python", TOOLS / "wire_oracle" / "compare_python.py")
     assert spec is not None and spec.loader is not None
     oracle = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(oracle)
-    lines = gzip.decompress((ROOT / "tests" / "data" / "wire-dotnet.tsv.gz").read_bytes()).decode().splitlines()
+    lines = gzip.decompress((TESTDATA / "wire-dotnet.tsv.gz").read_bytes()).decode().splitlines()
     assert len(lines) == 8300
     wrong = []
     for n, line in enumerate(lines):

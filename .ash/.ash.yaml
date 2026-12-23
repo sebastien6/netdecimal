@@ -2,7 +2,7 @@ project_name: netdecimal
 global_settings:
   severity_threshold: MEDIUM
   ignore_paths:
-    - path: "tests/data/wire-dotnet.tsv.gz"
+    - path: "testdata/dotnet/wire-dotnet.tsv.gz"
       reason: >-
         False positive. .NET System.Decimal oracle data: hex bit patterns and hashes of
         test values. ASH unpacks the archive and detect-secrets flags every hex string.
@@ -14,11 +14,11 @@ global_settings:
       reason: >-
         Build and lab output (cargo, docs virtualenv, version matrix, old-release test copies); not our code.
         Git ignores it, but bandit and semgrep do not read .gitignore.
-    - path: ".venv/**"
+    - path: "**/.venv/**"
       reason: Local virtualenv of third-party packages; not our code.
     - path: "node/node_modules/**"
       reason: Third-party packages; npm audit and Dependabot cover them.
-    - path: "tests/**"
+    - path: "python/tests/**"
       reason: >-
         Test code. pytest uses assert (bandit B101) and the tests draw seeded random test data (B311) on purpose; nothing here ships in the
         package. The same files are excluded from bandit in pyproject.toml and from CodeQL in .github/codeql/codeql-config.yml.

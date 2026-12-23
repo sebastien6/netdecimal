@@ -1,0 +1,7 @@
+netdecimal
+Copyright 2026 the netdecimal authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The compiled extension is built with third-party Rust crates, all available under
+"MIT OR Apache-2.0" terms (the full list is in src/netdecimal/THIRD_PARTY_NOTICES.txt).

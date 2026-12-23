@@ -1,0 +1,5 @@
+# Text files are LF in the working tree on every platform (Biome, ruff and rustfmt format with LF; the sha256 of recorded data stays the same).
+* text=auto eol=lf
+*.gz binary
+*.png binary
+*.node binary

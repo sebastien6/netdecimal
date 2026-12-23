@@ -44,7 +44,7 @@ jobs:
           LABEL: ${{ github.event.label.name }}
         run: |
           git fetch --no-tags origin main
-          if ! git diff --quiet origin/main...HEAD -- core/Cargo.toml Cargo.toml node/Cargo.toml pyproject.toml node/package.json src/netdecimal/__init__.py; then
+          if ! git diff --quiet origin/main...HEAD -- crates/netdecimal-core/Cargo.toml crates/netdecimal-py/Cargo.toml crates/netdecimal-node/Cargo.toml python/pyproject.toml node/package.json python/src/netdecimal/__init__.py; then
             gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "This branch already changes the version, so nothing was bumped (no double bump)."
             gh pr edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label "$LABEL"
             exit 1
@@ -54,7 +54,7 @@ jobs:
           BUMP: ${{ steps.kind.outputs.bump }}
         run: |
           python3 tools/release/set_version.py "$BUMP"
-          echo "VERSION=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
+          echo "VERSION=$(grep -m1 '^version' crates/netdecimal-core/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
       - name: Commit, push and start the checks on the new commit
         env:
           GH_TOKEN: ${{ github.token }}
