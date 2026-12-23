@@ -135,6 +135,40 @@ impl NetDecimal {
             Decimal::from_f64(x)
         })
     }
+    /// The `(decimal)float` cast of .NET up to .NET 10: the value as a 32-bit float, rounded to **7 significant digits** (half to even).
+    ///
+    /// `NetDecimal.from_single(0.1)` is `0.1` (a Python float is first narrowed to 32 bits, as `(float)x` does) and
+    /// `from_single(16777216)` is `16777220`. `dotnet` is the major version of the .NET runtime to imitate (default 9): from 11 on the cast is
+    /// exact, `from_single(0.1, dotnet=11)` is `0.100000001490116119384765625`.
+    ///
+    /// Raises `OverflowError` for `nan`, the infinities, a magnitude beyond the 32-bit float range or of 2**96 or more, and `TypeError` for
+    /// anything but a float or int.
+    #[staticmethod]
+    #[pyo3(signature = (value, *, dotnet = 9))]
+    #[allow(clippy::cast_possible_truncation)]
+    fn from_single(value: &Bound<'_, PyAny>, dotnet: i64) -> PyResult<NetDecimal> {
+        if dotnet < 1 {
+            return Err(PyValueError::new_err(
+                "dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)",
+            ));
+        }
+        if value.is_instance_of::<PyBool>()
+            || !(value.is_instance_of::<PyFloat>() || value.is_instance_of::<PyInt>())
+        {
+            let tn = value.get_type().name()?.to_string();
+            return Err(PyTypeError::new_err(format!(
+                "from_single needs a float or an int, not {tn}"
+            )));
+        }
+        let x = value
+            .extract::<f64>()
+            .map_err(|_| err(Error::Overflow, ""))? as f32;
+        ok(if dotnet >= 11 {
+            Decimal::from_f32_exact(x)
+        } else {
+            Decimal::from_f32(x)
+        })
+    }
     /// Number of digits after the decimal point (0 to 28), as `decimal.GetBits` reports it.
     #[getter]
     fn scale(&self) -> u32 {
@@ -447,7 +481,7 @@ impl NetDecimal {
             self.0.to_f64()
         })
     }
-    /// `decimal.ToSingle`: `to_double` narrowed to 32 bits, returned as the float it is. `dotnet` as for `to_double`.
+    /// `decimal.ToSingle`: `to_double` narrowed to 32 bits (two roundings), or from `dotnet=11` the nearest float32 (one rounding), returned as the float it is.
     #[pyo3(signature = (*, dotnet = 9))]
     fn to_single(&self, dotnet: i64) -> PyResult<f64> {
         check_dotnet(dotnet)?;

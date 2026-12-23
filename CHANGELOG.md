@@ -6,10 +6,21 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- `to_single(dotnet=11)` / `toSingle({ dotnet: 11 })` / `Decimal::to_f32_exact` now rounds once, as .NET 11 does: the float32 nearest to the decimal. It narrowed the
+  nearest double before, which rounds twice and missed 39 of 3,300,000 conversions on .NET 11 (`-16777217.0000000009`, `16777217.0000000001`). Checked against
+  .NET 11: 0 differences left (negative zero apart). Up to .NET 10 nothing changes (`to_double` narrowed, two roundings, as the runtime does).
 - CI builds and tests the Python package on the oldest and the newest supported versions (3.11 and 3.15), and reports on the 3.16 prerelease (it cannot fail the build). 3.15 is now a trove classifier.
 
 ### Added
 
+- `(decimal)float`, in Rust, Python and TypeScript. Nothing existing changes.
+  - `NetDecimal.from_single(x, dotnet=9)` / `NetDecimal.fromSingle(x, { dotnet })` / `Decimal::from_f32` and `from_f32_exact`. A Python float or a JavaScript
+    number is first narrowed to 32 bits, as `(float)x` does. Up to .NET 10 (`dotnet` below 11) the float is rounded to **7 significant digits**, half to even
+    (`from_single(0.1)` is `0.1`, `from_single(16777216)` is `16777220`); from .NET 11 the cast is exact (`from_single(0.1, dotnet=11)` is
+    `0.100000001490116119384765625`). `OverflowError` for NaN, the infinities, a magnitude beyond the float32 range or of 2**96 or more.
+  - Checked against 500,000 floats on each of .NET 3.1, 5, 6, 7, 9, 10 and 11: 0 differences in Rust, Python (both backends) and TypeScript. 50,000 recorded
+    vectors per mode (`testdata/dotnet/from_single*.txt.gz`) replay in Python and Node; a new libFuzzer target `fuzz_from_f32` covers every bit pattern.
+  - The parity run has a new suite `single` (`tools/live_oracle/gen_single.py`).
 - `TryParse`, in Rust, Python and TypeScript. Nothing existing changes.
   - `NetDecimal.try_parse(text)` / `NetDecimal.tryParse(text)` / `Decimal::try_parse(text)` is `decimal.TryParse(text, out d)` in the invariant culture
     (`NumberStyles.Number`): it returns the value, or `None` / `null` where .NET returns false (text that is not a number, or a value that does not fit).

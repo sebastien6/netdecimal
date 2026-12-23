@@ -204,7 +204,7 @@ pub fn to_double(a: BigInt, exact: bool) -> Result<f64> {
     Ok(if exact { d.to_f64_exact() } else { d.to_f64() })
 }
 
-/// `decimal.ToSingle`: the double narrowed to 32 bits, returned as the double it is.
+/// `decimal.ToSingle`: the double narrowed to 32 bits (.NET 10 and earlier), or with `exact` the nearest float32 (.NET 11 and later), returned as the double it is.
 #[napi]
 pub fn to_single(a: BigInt, exact: bool) -> Result<f64> {
     let d = unpack(&a)?;
@@ -218,6 +218,18 @@ pub fn from_double(x: f64, exact: bool) -> Result<BigInt> {
         Decimal::from_f64_exact(x)
     } else {
         Decimal::from_f64(x)
+    })
+}
+
+/// The `(decimal)float` cast: the number is narrowed to 32 bits first; `exact` is the behaviour of .NET 11 and later.
+#[napi]
+#[allow(clippy::cast_possible_truncation)]
+pub fn from_single(x: f64, exact: bool) -> Result<BigInt> {
+    let x = x as f32;
+    out(if exact {
+        Decimal::from_f32_exact(x)
+    } else {
+        Decimal::from_f32(x)
     })
 }
 

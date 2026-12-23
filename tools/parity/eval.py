@@ -1,4 +1,4 @@
-"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|convert|members|bits|parse|json < inputs``."""
+"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|single|convert|members|bits|parse|json < inputs``."""
 
 import base64
 import importlib.util
@@ -47,6 +47,16 @@ def double(line: str) -> str:
     x = struct.unpack("<d", struct.pack("<Q", int(line.split("|")[1], 16)))[0]
     try:
         v = NetDecimal.from_double(x, dotnet=int(os.environ.get("PARITY_DOTNET", "9")))  # the .NET major being compared
+    except OverflowError:
+        return "ERR:overflow"
+    return f"{v}|{v.scale}"
+
+
+def single(line: str) -> str:
+    """Answer one (decimal)float line: the text and the scale."""
+    x = struct.unpack("<f", struct.pack("<I", int(line.split("|")[1], 16)))[0]
+    try:
+        v = NetDecimal.from_single(x, dotnet=int(os.environ.get("PARITY_DOTNET", "9")))
     except OverflowError:
         return "ERR:overflow"
     return f"{v}|{v.scale}"
@@ -128,6 +138,7 @@ def main() -> None:
     answer = {
         "arithmetic": arithmetic,
         "double": double,
+        "single": single,
         "convert": convert,
         "members": members,
         "bits": bits,

@@ -19,6 +19,22 @@ class NetDecimal:
     def __init__(self, value: Operand = 0) -> None:
         """Create a value; ``OverflowError`` if it needs more than 96 bits, ``ValueError`` if the text is not a number."""
     @staticmethod
+    def from_single(value: float | int, *, dotnet: int = 9) -> NetDecimal:
+        """The ``(decimal)float`` cast of .NET up to .NET 10: the float32 value rounded to 7 significant digits (half to even).
+
+        Args:
+            value: A float (narrowed to 32 bits first), or an int. A bool is refused.
+            dotnet: Major version of the .NET runtime to imitate: below 11 the 7-digit cast, from 11 the exact one.
+
+        Returns:
+            The value, with the scale .NET gives it.
+
+        Raises:
+            TypeError: When ``value`` is not a float or an int, or ``dotnet`` is not an int.
+            ValueError: When ``dotnet`` is below 1.
+            OverflowError: For ``nan``, the infinities and a magnitude beyond the float32 range or of 2**96 or more.
+        """
+    @staticmethod
     def from_double(value: float | int, *, dotnet: int = 9) -> NetDecimal:
         """The ``(decimal)double`` cast of .NET up to .NET 10: the float rounded to 15 significant digits (half to even).
 

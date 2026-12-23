@@ -422,3 +422,19 @@ def test_dotnet_must_be_a_valid_version(cls: DecimalClass) -> None:
 
     with pytest.raises(ValueError, match="major version"):
         cls("1").to_double(dotnet=0)
+
+
+@pytest.mark.parametrize("cls", BACKENDS)
+@pytest.mark.parametrize(
+    ("text", "bits"),
+    [
+        ("16777217.0000000001", 0x4B800001),  # above the midpoint of two floats: .NET 11 rounds up (the double would be the midpoint)
+        ("-16777217.0000000009", 0xCB800001),
+        ("16777217", 0x4B800000),  # the exact midpoint: half to even
+        ("0.1", 0x3DCCCCCD),
+    ],
+)
+def test_to_single_net11_rounds_once(cls: DecimalClass, text: str, bits: int) -> None:
+    """.NET 11 returns the float32 nearest to the decimal; narrowing the double rounded twice and missed these."""
+    got = cls(text).to_single(dotnet=11)
+    assert struct.unpack("<I", struct.pack("<f", got))[0] == bits

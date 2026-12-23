@@ -481,6 +481,21 @@
             ]
           ]
         },
+        "from_single": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "value",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
         "get_bits": {
           "kind": "method",
           "params": [
@@ -1243,6 +1258,21 @@
               "scale",
               "POSITIONAL_OR_KEYWORD",
               false
+            ]
+          ]
+        },
+        "from_single": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "value",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
             ]
           ]
         },

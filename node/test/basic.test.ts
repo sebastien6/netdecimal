@@ -84,6 +84,19 @@ describe("values", () => {
     expect(new NetDecimal("-0.00").hashKey()).toBe("0");
   });
 
+  test("fromSingle", () => {
+    expect(str(NetDecimal.fromSingle(0.1))).toBe("0.1"); // a double is narrowed to 32 bits, then rounded to 7 digits
+    expect(str(NetDecimal.fromSingle(1 / 3))).toBe("0.3333333");
+    expect(str(NetDecimal.fromSingle(16777216))).toBe("16777220");
+    expect(str(NetDecimal.fromSingle(0.1, { dotnet: 10 }))).toBe("0.1");
+    expect(str(NetDecimal.fromSingle(0.1, { dotnet: 11 }))).toBe("0.100000001490116119384765625");
+    expect(str(NetDecimal.fromSingle(12n))).toBe("12");
+    for (const bad of [Number.NaN, Infinity, 3.5e38, 1e300, 10n ** 400n]) expect(() => NetDecimal.fromSingle(bad)).toThrow(OverflowError);
+    expect(() => NetDecimal.fromSingle("1" as never)).toThrow(TypeError);
+    expect(() => NetDecimal.fromSingle(1, { dotnet: 9.5 })).toThrow(TypeError);
+    expect(() => NetDecimal.fromSingle(1, { dotnet: 0 })).toThrow(RangeError);
+  });
+
   test("fromDouble", () => {
     expect(str(NetDecimal.fromDouble(0.1))).toBe("0.1");
     expect(str(NetDecimal.fromDouble(1 / 3, { dotnet: 8 }))).toBe("0.333333333333333");

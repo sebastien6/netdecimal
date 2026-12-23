@@ -16,6 +16,14 @@ while ((line = Console.ReadLine()) != null)
             Console.WriteLine(((decimal)x).ToString(inv) + "|" + ((parts[3] >> 16) & 0xFF));
             continue;
         }
+        if (f[0] == "froms")
+        {
+            // the cast (decimal)float of the runtime this oracle runs on: a is the 8 hex digits of the float
+            float x = BitConverter.Int32BitsToSingle(Convert.ToInt32(f[1], 16));
+            var parts = decimal.GetBits((decimal)x);
+            Console.WriteLine(((decimal)x).ToString(inv) + "|" + ((parts[3] >> 16) & 0xFF));
+            continue;
+        }
         if (f[0] == "conv")
         {
             // "conv|kind|decimal": the explicit conversions out of a decimal. Integers print as text, floating point as the hex of its bits.

@@ -12,6 +12,7 @@ with the generator and oracle named below, and review the diff as a change of th
 | `convert_vectors.txt.gz` | `tools/live_oracle` (`gen_convert.py`, `compare_convert.py --record`) | `test_convert.py`, `convert.test.ts` |
 | `parse_vectors.txt.gz` | `tools/live_oracle` (`gen_parse.py`, `compare_parse.py --record`) | `test_parse.py`, `parse.test.ts` |
 | `from_double_vectors.txt.gz`, `from_double_exact_vectors.txt.gz` | `tools/live_oracle` (`gen_double.py`) | `test_from_double.py` |
+| `from_single_vectors.txt.gz`, `from_single_exact_vectors.txt.gz` | `tools/live_oracle` (`gen_single.py`) | `test_from_single.py`, `vectors.test.ts` |
 | `wire-dotnet.tsv.gz` | `tools/wire_oracle` (Newtonsoft.Json 13) | `test_wire_dotnet.py` |
 
 Package-specific records stay with their package: `python/tests/data/` (API snapshot, performance baseline) and `node/test/data/`
