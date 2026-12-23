@@ -1,14 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": [
-      "ts/**",
-      "test/**/*.ts",
-      "bench/**",
-      "build.mjs",
-      "vitest.config.ts",
-      "!**/data"
-    ]
+    "includes": ["ts/**", "test/**/*.ts", "bench/**", "build.mjs", "vitest.config.ts", "!**/data"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -26,9 +19,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "test/**"
-      ],
+      "includes": ["test/**"],
       "linter": {
         "rules": {
           "suspicious": {
