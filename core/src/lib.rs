@@ -411,6 +411,71 @@ fn parse(text: &str) -> Result {
     fit_big(neg, &value, s, false)
 }
 
+/// Reads the text as `decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture)` does and returns it as plain `[-]digits[.digits]`,
+/// or `None` when .NET would refuse it.
+///
+/// `NumberStyles.Number` allows white space (space and U+0009 to U+000D) around the number, one sign before or after it (not both, and no
+/// space between a leading sign and the digits), a point, and commas between the digits before the point (`1,000.5`, and `1,,0` too).
+/// No exponent, no currency, no parentheses, and only ASCII digits. Trailing U+0000 characters are ignored, as in .NET.
+fn dotnet_number(text: &str) -> Option<String> {
+    let t = text.as_bytes();
+    let white = |c: u8| c == b' ' || (b'\t'..=b'\r').contains(&c);
+    let mut i = 0;
+    while i < t.len() && white(t[i]) {
+        i += 1;
+    }
+    let mut neg = false;
+    let mut signed = false;
+    if i < t.len() && (t[i] == b'+' || t[i] == b'-') {
+        neg = t[i] == b'-';
+        signed = true;
+        i += 1;
+    }
+    let (mut whole, mut frac) = (String::new(), String::new());
+    let (mut dot, mut any) = (false, false);
+    while i < t.len() {
+        let c = t[i];
+        if c.is_ascii_digit() {
+            any = true;
+            if dot { &mut frac } else { &mut whole }.push(c as char);
+        } else if c == b'.' && !dot {
+            dot = true;
+        } else if c == b',' && any && !dot {
+            // a group separator between digits is dropped
+        } else {
+            break;
+        }
+        i += 1;
+    }
+    if !any {
+        return None;
+    }
+    while i < t.len() {
+        if white(t[i]) {
+            i += 1;
+        } else if !signed && (t[i] == b'+' || t[i] == b'-') {
+            neg = t[i] == b'-';
+            signed = true;
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    if t[i..].iter().any(|&c| c != 0) {
+        return None;
+    }
+    let mut out = String::with_capacity(whole.len() + frac.len() + 3);
+    if neg {
+        out.push('-');
+    }
+    out.push_str(if whole.is_empty() { "0" } else { &whole });
+    if !frac.is_empty() {
+        out.push('.');
+        out.push_str(&frac);
+    }
+    Some(out)
+}
+
 /// Formats a value in invariant culture with all its decimals (`1.50` stays `1.50`; a zero is printed without a sign).
 fn to_string(d: &Decimal) -> String {
     let digits = d.m.to_string();
@@ -984,6 +1049,23 @@ impl Decimal {
             (self.m >> 64) as u32 as i32,
             flags as i32,
         ]
+    }
+
+    /// `decimal.TryParse(text, out d)` in the invariant culture, that is `NumberStyles.Number`: white space and one sign around the digits, a
+    /// point, commas between the digits, no exponent. `None` where .NET returns `false`: text that is not a number, or a value that does not fit.
+    ///
+    /// This is not the grammar of [`FromStr`](std::str::FromStr), which also reads an exponent (`"1.5e3"`). More than 28 decimals are rounded half
+    /// to even, as `decimal.Parse` does.
+    ///
+    /// ```
+    /// use netdecimal_core::Decimal;
+    /// assert_eq!(Decimal::try_parse(" 1,234.50-").unwrap().to_string(), "-1234.50");
+    /// assert!(Decimal::try_parse("1e3").is_none());
+    /// assert!("1e3".parse::<Decimal>().is_ok());
+    /// ```
+    #[must_use]
+    pub fn try_parse(text: &str) -> Option<Decimal> {
+        parse(&dotnet_number(text)?).ok()
     }
 
     /// `new decimal(int[])`: the inverse of [`Decimal::to_bits`], the scale kept as given. A negative zero loses its sign (see [`Decimal::from_parts`]).

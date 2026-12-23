@@ -10,6 +10,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `TryParse`, in Rust, Python and TypeScript. Nothing existing changes.
+  - `NetDecimal.try_parse(text)` / `NetDecimal.tryParse(text)` / `Decimal::try_parse(text)` is `decimal.TryParse(text, out d)` in the invariant culture
+    (`NumberStyles.Number`): it returns the value, or `None` / `null` where .NET returns false (text that is not a number, or a value that does not fit).
+    It takes white space (space and U+0009 to U+000D) around the number, one sign before or after it (`"1.5-"` is `-1.5`), a point, and commas
+    between the digits (`"1,234.50"`); it refuses an exponent, a currency symbol, parentheses and digits of other scripts. More than 28 decimals
+    are rounded half to even, as `decimal.Parse` does. A `TypeError` is raised for anything but a string.
+  - The constructor is unchanged and stays more lenient (`NetDecimal("1.5e3")` is `1500`; `try_parse("1.5e3")` is `None`).
+  - Checked against 300,000 texts on each of .NET 3.1, 5, 6, 7, 8, 9, 10 and 11 (all eight runtimes give the same answers): 0 differences, apart
+    from the known one below. 10,000 recorded vectors (`tests/data/parse_vectors.txt.gz`) replay in Python (both backends) and Node.
+  - Known difference: .NET keeps the sign of a negative zero (`"-0"`); this library has no negative zero.
+  - `NumberStyles` other than `Number`, other cultures and `IFormatProvider` are not in this step (the text model, later in Phase 1).
 - `GetBits` and the bit constructors, in Rust, Python and TypeScript. Nothing existing changes.
   - `get_bits()` / `getBits()` / `to_bits()` returns `(lo, mid, hi, flags)`, four signed 32-bit integers as `decimal.GetBits` does
     (the scale in bits 16 to 23 of `flags`, the sign in bit 31: `NetDecimal("-1.50").get_bits()` is `(150, 0, 0, -2147352576)`).

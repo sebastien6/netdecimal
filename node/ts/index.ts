@@ -146,6 +146,17 @@ export class NetDecimal {
   }
 
   /**
+   * `decimal.TryParse(text, out d)` in the invariant culture, that is `NumberStyles.Number`: white space and one sign (before or after) around
+   * the digits, a point and commas between the digits (`" 1,234.50-"` is `-1234.50`); no exponent, currency or parentheses. `null` where .NET
+   * returns false, a value that does not fit included. The constructor is more lenient (it reads an exponent). `TypeError` when `text` is not a string.
+   */
+  static tryParse(text: string): NetDecimal | null {
+    if (typeof text !== "string") throw new TypeError(`tryParse needs a string, not ${typeof text}`);
+    const bits = native.tryParse(text);
+    return bits == null ? null : wrap(bits);
+  }
+
+  /**
    * `new decimal(lo, mid, hi, isNegative, scale)`: the magnitude as three signed 32-bit integers (`-1` is `0xFFFFFFFF`), the sign and the
    * scale. `RangeError` when `scale` is not from 0 to 28. A zero never keeps a sign here, so `fromParts(0, 0, 0, true, 2)` is `0.00`.
    */

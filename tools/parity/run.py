@@ -346,6 +346,11 @@ def build_suites(
                 "--no-negative-zero",
             ],
         ),
+        "parse": (
+            args.arithmetic_oracle,
+            total // 5,  # one answer per generated text
+            lambda n, seed: [str(ROOT / "tools/live_oracle/gen_parse.py"), n, seed, "--no-negative-zero"],
+        ),
         "json": (
             args.json_oracle,
             total // 5,

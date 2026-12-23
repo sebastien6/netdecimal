@@ -169,6 +169,24 @@ impl NetDecimal {
             .map_err(|_| PyValueError::new_err("bits must hold four integers"))?;
         ok(Decimal::from_bits(words))
     }
+    /// `decimal.TryParse(text, out d)` in the invariant culture, that is `NumberStyles.Number`: white space and one sign (before or after) around
+    /// the digits, a point and commas between the digits; no exponent, currency or parentheses. `None` where .NET returns false, a value that
+    /// does not fit included. The constructor is more lenient (it reads an exponent). Raises `TypeError` when `text` is not a str.
+    #[staticmethod]
+    fn try_parse(text: &Bound<'_, PyAny>) -> PyResult<Option<NetDecimal>> {
+        let Ok(text) = text.cast::<pyo3::types::PyString>() else {
+            let tn = text.get_type().name()?.to_string();
+            return Err(PyTypeError::new_err(format!(
+                "try_parse needs a str, not {tn}"
+            )));
+        };
+        // A lone surrogate cannot be UTF-8; it is not a number either.
+        Ok(text
+            .to_str()
+            .ok()
+            .and_then(Decimal::try_parse)
+            .map(NetDecimal))
+    }
     /// `new decimal(lo, mid, hi, isNegative, scale)`: the magnitude as three signed 32-bit integers (`-1` is `0xFFFFFFFF`), the sign and
     /// the scale. Raises `ValueError` when `scale` is not from 0 to 28, `OverflowError` for an integer outside the signed 32-bit range.
     /// A zero never keeps a sign here, so `from_parts(0, 0, 0, True, 2)` is `0.00`.

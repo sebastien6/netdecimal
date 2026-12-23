@@ -88,6 +88,49 @@ def _to_decimal(value: Operand) -> Decimal:
     raise TypeError(f"cannot build a NetDecimal from {type(value).__name__}")
 
 
+_WHITE = " \t\n\v\f\r"
+
+
+def _dotnet_number(text: str) -> str | None:
+    """The text as ``decimal.TryParse(text, NumberStyles.Number, invariant)`` reads it: ``[-]digits[.digits]``, or ``None``.
+
+    White space (space and U+0009 to U+000D) around the number, one sign before or after it (no space after a leading sign), a
+    point, and commas between the digits before the point; no exponent, currency or parentheses, ASCII digits only; trailing
+    U+0000 are ignored.
+    """
+    n, i = len(text), 0
+    while i < n and text[i] in _WHITE:
+        i += 1
+    neg = signed = False
+    if i < n and text[i] in "+-":
+        neg, signed, i = text[i] == "-", True, i + 1
+    whole: list[str] = []
+    frac: list[str] = []
+    dot = any_digit = False
+    while i < n:
+        c = text[i]
+        if "0" <= c <= "9":
+            any_digit = True
+            (frac if dot else whole).append(c)
+        elif c == "." and not dot:
+            dot = True
+        elif not (c == "," and any_digit and not dot):
+            break
+        i += 1
+    if not any_digit:
+        return None
+    while i < n:
+        if text[i] in _WHITE:
+            i += 1
+        elif not signed and text[i] in "+-":
+            neg, signed, i = text[i] == "-", True, i + 1
+        else:
+            break
+    if text[i:].strip("\0"):
+        return None
+    return ("-" if neg else "") + ("".join(whole) or "0") + ("." + "".join(frac) if frac else "")
+
+
 _DOUBLE_POWERS_10 = tuple(float(f"1e{i}") for i in range(29))  # the double nearest to each power of ten, as the literals of .NET
 
 
@@ -284,6 +327,28 @@ class NetDecimal:
         if flags & 0x7F00FFFF or scale > 28:
             raise ValueError("Value was invalid.")
         return _from_words(words[0], words[1], words[2], flags >> 31 == 1, scale)
+
+    @staticmethod
+    def try_parse(text: str) -> NetDecimal | None:
+        """``decimal.TryParse(text, out d)`` in the invariant culture (``NumberStyles.Number``): ``None`` where .NET says false.
+
+        White space and one sign (before or after) around the digits, a point and commas between the digits are accepted
+        (``" 1,234.50-"`` is ``-1234.50``); an exponent (``"1e3"``), a currency symbol and parentheses are not. This is stricter
+        than the constructor, which also reads an exponent. More than 28 decimals are rounded half to even. ``None`` too for a
+        value that does not fit.
+
+        Raises:
+            TypeError: When ``text`` is not a str.
+        """
+        if not isinstance(text, str):
+            raise TypeError(f"try_parse needs a str, not {type(text).__name__}")
+        clean = _dotnet_number(text)
+        if clean is None:
+            return None
+        try:
+            return NetDecimal(clean)
+        except (ValueError, OverflowError):
+            return None
 
     @staticmethod
     def from_parts(lo: int, mid: int, hi: int, is_negative: bool, scale: int) -> NetDecimal:

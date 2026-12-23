@@ -43,6 +43,8 @@ fn benches(c: &mut Criterion) {
     for (name, wide) in [("typical", false), ("wide", true)] {
         let (a, b) = set(wide);
         let texts: Vec<String> = a.iter().map(Decimal::to_string).collect();
+        // the same numbers in the syntax of decimal.TryParse: spaces, groups of thousands and a trailing sign
+        let dotnet_texts: Vec<String> = texts.iter().map(|t| format!(" {t}- ")).collect();
         let mut g = c.benchmark_group(name);
         macro_rules! bin {
             ($label:expr, $f:expr) => {
@@ -82,6 +84,13 @@ fn benches(c: &mut Criterion) {
             bn.iter(|| {
                 i = (i + 1) & 1023;
                 let _ = black_box(black_box(&texts[i]).parse::<Decimal>());
+            })
+        });
+        g.bench_function("try_parse", |bn| {
+            let mut i = 0usize;
+            bn.iter(|| {
+                i = (i + 1) & 1023;
+                let _ = black_box(Decimal::try_parse(black_box(&dotnet_texts[i])));
             })
         });
         g.bench_function("to_string", |bn| {
