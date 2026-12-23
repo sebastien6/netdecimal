@@ -35,11 +35,12 @@ lint: ## clippy -D warnings, rustfmt, ruff, mypy --strict
 	cargo fmt --all -- --check
 	cd python && $(PY) -m ruff check src && $(PY) -m mypy
 	$(MAKE) lint-node
-lint-node: ## TypeScript: type check of the sources and the tests
-	cd node && pnpm typecheck
+lint-node: ## TypeScript: Biome (lint + format check) and the type check of sources and tests
+	cd node && pnpm lint && pnpm typecheck
 fmt:
 	cargo fmt --all
 	cd python && $(PY) -m ruff format src tests
+	cd node && pnpm format
 doc: ## rustdoc, warnings are errors
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 bench-rust: ## criterion benchmarks of the core

@@ -125,8 +125,16 @@ function unknown(what: string): never {
   throw new TypeError(`${what} is not JSON serializable`);
 }
 
-function dateTime(year: number, month: number, day: number, hour: number, minute: number, second: number, ticks: number,
-  offset: null | "Z" | number): number[] {
+function dateTime(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  ticks: number,
+  offset: null | "Z" | number,
+): number[] {
   const zone = offset === null ? 0 : offset === "Z" ? 1 : 2;
   return [3, year, month, day, hour, minute, second, ticks, zone, typeof offset === "number" ? offset : 0];
 }
@@ -146,8 +154,16 @@ function lower(value: unknown): unknown {
     if (value instanceof Date) {
       const year = value.getUTCFullYear();
       if (!(year >= 1 && year <= 9999)) throw new RangeError("invalid Date, or a year outside 1 to 9999");
-      return dateTime(year, value.getUTCMonth() + 1, value.getUTCDate(), value.getUTCHours(), value.getUTCMinutes(),
-        value.getUTCSeconds(), value.getUTCMilliseconds() * 10_000, "Z");
+      return dateTime(
+        year,
+        value.getUTCMonth() + 1,
+        value.getUTCDate(),
+        value.getUTCHours(),
+        value.getUTCMinutes(),
+        value.getUTCSeconds(),
+        value.getUTCMilliseconds() * 10_000,
+        "Z",
+      );
     }
     if (value instanceof NetDate) return [4, value.year, value.month, value.day];
     if (value instanceof Raw) return [1, value.text];

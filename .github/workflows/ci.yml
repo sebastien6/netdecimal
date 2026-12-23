@@ -171,6 +171,7 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: pnpm build
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm coverage
       - run: pnpm audit

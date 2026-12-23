@@ -5,7 +5,10 @@ import { dumps, loads } from "../dist/wire.js";
 
 // Business-like operands: up to 8 integer digits, scale 0 to 6 (the same shape as the Python benchmark).
 let seed = 7;
-const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+const random = (n: number) => {
+  seed = (seed * 48271) % 2147483647;
+  return seed % n;
+};
 const operand = () => {
   const scale = random(7);
   return `${1 + random(10 ** (1 + random(8)) - 1)}${scale ? `.${String(random(10 ** scale)).padStart(scale, "0")}` : ""}`;
@@ -40,8 +43,16 @@ test("sum of 1,000 values", async ({ bench }) => {
 });
 
 const rows = Array.from({ length: 10_000 }, (_, i) => ({
-  Id: i, Code: `EX${String(i).padStart(6, "0")}`, Name: `Centre operationnel numero ${i}`, Parent: i % 7,
-  Updated: "2026-12-01T10:00:00", Active: true, Note: null, Weight: 12.5, Label: `C${i}`, Group: Math.floor(i / 3),
+  Id: i,
+  Code: `EX${String(i).padStart(6, "0")}`,
+  Name: `Centre operationnel numero ${i}`,
+  Parent: i % 7,
+  Updated: "2026-12-01T10:00:00",
+  Active: true,
+  Note: null,
+  Weight: 12.5,
+  Label: `C${i}`,
+  Group: Math.floor(i / 3),
 }));
 const exact = rows.map((r, i) => ({ ...r, Amount: new NetDecimal(`${i}.50`) }));
 const payload = dumps(exact);

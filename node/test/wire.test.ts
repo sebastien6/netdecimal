@@ -2,8 +2,18 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { NetDecimal, OverflowError } from "../ts/index.ts";
 import {
-  Double, dumps, loads, NetDate, NetDateTime, Raw, resetShadowMismatchCount, resetUnknownTypeCount, setShadowLogger, shadow,
-  shadowMismatchCount, unknownTypeCount,
+  Double,
+  dumps,
+  loads,
+  NetDate,
+  NetDateTime,
+  Raw,
+  resetShadowMismatchCount,
+  resetUnknownTypeCount,
+  setShadowLogger,
+  shadow,
+  shadowMismatchCount,
+  unknownTypeCount,
 } from "../ts/wire.ts";
 
 const text = (v: unknown, options = {}) => dumps(v, options).toString();
@@ -11,20 +21,35 @@ const d = (s: string) => new NetDecimal(s);
 
 describe("dumps", () => {
   test("decimals keep their scale, whole ones get .0", () => {
-    for (const [value, want] of [["1.50", "1.50"], ["100", "100.0"], ["0", "0.0"], ["-7", "-7.0"], ["0.0", "0.0"],
-      ["79228162514264337593543950335", "79228162514264337593543950335.0"]] as const)
+    for (const [value, want] of [
+      ["1.50", "1.50"],
+      ["100", "100.0"],
+      ["0", "0.0"],
+      ["-7", "-7.0"],
+      ["0.0", "0.0"],
+      ["79228162514264337593543950335", "79228162514264337593543950335.0"],
+    ] as const)
       expect(text(d(value))).toBe(want);
   });
 
   test.each([
-    [1.5, "1.5"], [-0, "-0.0"], [1e-5, "1E-05"], [1e22, "1E+22"], [1e17, "1E+17"], [1e16, "10000000000000000.0"],
-    [1216769381337202.25, "1216769381337202.2"], [0.0001, "0.0001"], [5e-324, "5E-324"], [-2.5e-7, "-2.5E-07"],
-    [Number.NaN, '"NaN"'], [Infinity, '"Infinity"'], [-Infinity, '"-Infinity"'],
+    [1.5, "1.5"],
+    [-0, "-0.0"],
+    [1e-5, "1E-05"],
+    [1e22, "1E+22"],
+    [1e17, "1E+17"],
+    [1e16, "10000000000000000.0"],
+    [1216769381337202.25, "1216769381337202.2"],
+    [0.0001, "0.0001"],
+    [5e-324, "5E-324"],
+    [-2.5e-7, "-2.5E-07"],
+    [Number.NaN, '"NaN"'],
+    [Infinity, '"Infinity"'],
+    [-Infinity, '"-Infinity"'],
   ])("double %s", (x, want) => expect(text(x)).toBe(want));
 
   test("numbers: safe integers are integers, Double is a double", () => {
-    expect(text([1, -0, 100, new Double(100), new Double(1), 2n ** 200n, -(2n ** 70n)]))
-      .toBe(`[1,-0.0,100,100.0,1.0,${2n ** 200n},${-(2n ** 70n)}]`);
+    expect(text([1, -0, 100, new Double(100), new Double(1), 2n ** 200n, -(2n ** 70n)])).toBe(`[1,-0.0,100,100.0,1.0,${2n ** 200n},${-(2n ** 70n)}]`);
   });
 
   test("strings", () => {
@@ -54,7 +79,14 @@ describe("dumps", () => {
 
   test("containers, Raw and key order", () => {
     expect(text({ b: 1, a: new Raw("[1, 2]") })).toBe('{"b":1,"a":[1, 2]}');
-    expect(text(new Map([["10", 1], ["2", 2]]))).toBe('{"10":1,"2":2}');
+    expect(
+      text(
+        new Map([
+          ["10", 1],
+          ["2", 2],
+        ]),
+      ),
+    ).toBe('{"10":1,"2":2}');
     expect(text(Object.assign(Object.create(null), { a: [true, false, null] }))).toBe('{"a":[true,false,null]}');
     expect(text({})).toBe("{}");
     expect(text([])).toBe("[]");
@@ -64,7 +96,9 @@ describe("dumps", () => {
 
   test("unknown types fail closed and are counted", () => {
     resetUnknownTypeCount();
-    class Dto { a = 1; }
+    class Dto {
+      a = 1;
+    }
     const bad = [undefined, () => 1, Symbol("s"), new Set([1]), new Dto(), new Uint8Array(1), new Map([[1, 2]]), [, 1], new Number(1)];
     for (const value of bad) expect(() => dumps({ k: value })).toThrow(TypeError);
     expect(unknownTypeCount()).toBe(bad.length);
@@ -80,14 +114,20 @@ describe("dumps", () => {
   });
 
   test("an exception thrown while reading a value reaches the caller", () => {
-    const boom = { get x(): never { throw new Error("boom"); } };
+    const boom = {
+      get x(): never {
+        throw new Error("boom");
+      },
+    };
     expect(() => dumps(boom)).toThrow("boom");
   });
 });
 
 describe("loads", () => {
   test("types", () => {
-    const r = loads('{"i":1,"big":123456789012345678901234567890,"d":1.50,"e":1E-05,"z":0.0,"s":"\\u00e9\\ud83d\\ude00","t":true,"f":false,"n":null,"a":[1,2.5]}') as any;
+    const r = loads(
+      '{"i":1,"big":123456789012345678901234567890,"d":1.50,"e":1E-05,"z":0.0,"s":"\\u00e9\\ud83d\\ude00","t":true,"f":false,"n":null,"a":[1,2.5]}',
+    ) as any;
     expect([r.i, r.big, r.s, r.t, r.f, r.n]).toEqual([1, 123456789012345678901234567890n, "é😀", true, false, null]);
     expect([String(r.d), String(r.e), String(r.z)]).toEqual(["1.50", "0.00001", "0.0"]);
     expect(r.a[1]).toBeInstanceOf(NetDecimal);
@@ -100,7 +140,10 @@ describe("loads", () => {
 
   test("duplicate keys keep the last value; Map keeps the order", () => {
     expect(loads('{"a":1,"b":2,"a":3}')).toEqual({ a: 3, b: 2 });
-    expect([...(loads('{"10":1,"2":2,"10":3}', { objects: "map" }) as Map<string, number>)]).toEqual([["10", 3], ["2", 2]]);
+    expect([...(loads('{"10":1,"2":2,"10":3}', { objects: "map" }) as Map<string, number>)]).toEqual([
+      ["10", 3],
+      ["2", 2],
+    ]);
   });
 
   test("__proto__ is an ordinary key", () => {
@@ -111,8 +154,33 @@ describe("loads", () => {
     expect(text(r)).toBe('{"__proto__":{"admin":true}}');
   });
 
-  test.each(["", "NaN", "Infinity", "-Infinity", "[NaN]", "[1,]", '{"a":1,}', "01", "1.", ".5", "+1", "1e", "[1] x", "'a'", '"\x01"',
-    '"\\ud800"', '"\\x"', '"\\u12"', '"abc', "{", "[", '{"a"}', "{1:2}", "tru", "-"])("rejects %j", (bad) => {
+  test.each([
+    "",
+    "NaN",
+    "Infinity",
+    "-Infinity",
+    "[NaN]",
+    "[1,]",
+    '{"a":1,}',
+    "01",
+    "1.",
+    ".5",
+    "+1",
+    "1e",
+    "[1] x",
+    "'a'",
+    '"\x01"',
+    '"\\ud800"',
+    '"\\x"',
+    '"\\u12"',
+    '"abc',
+    "{",
+    "[",
+    '{"a"}',
+    "{1:2}",
+    "tru",
+    "-",
+  ])("rejects %j", (bad) => {
     expect(() => loads(bad)).toThrow(SyntaxError);
   });
 
@@ -136,29 +204,42 @@ const decimals = fc
   .map(([neg, m, s]) => new NetDecimal(`${neg && m ? "-" : ""}${m}e-${s}`));
 const leaves = fc.oneof(fc.constant(null), fc.boolean(), fc.integer(), decimals, fc.string({ unit: "grapheme" }));
 const { tree } = fc.letrec((tie) => ({
-  tree: fc.oneof({ maxDepth: 3 }, leaves, fc.array(tie("tree"), { maxLength: 4 }),
-    fc.dictionary(fc.string({ unit: "grapheme", maxLength: 8 }), tie("tree"), { maxKeys: 4 })),
+  tree: fc.oneof(
+    { maxDepth: 3 },
+    leaves,
+    fc.array(tie("tree"), { maxLength: 4 }),
+    fc.dictionary(fc.string({ unit: "grapheme", maxLength: 8 }), tie("tree"), { maxKeys: 4 }),
+  ),
 }));
 
 describe("properties", () => {
   test("dumps of loads of dumps is stable and valid JSON", () => {
-    fc.assert(fc.property(tree, (value) => {
-      const bytes = dumps(value);
-      expect(dumps(loads(bytes)).equals(bytes)).toBe(true);
-      JSON.parse(bytes.toString());
-    }), { numRuns: 1000 });
+    fc.assert(
+      fc.property(tree, (value) => {
+        const bytes = dumps(value);
+        expect(dumps(loads(bytes)).equals(bytes)).toBe(true);
+        JSON.parse(bytes.toString());
+      }),
+      { numRuns: 1000 },
+    );
   });
 
   test("any string is written as JSON.parse reads it back", () => {
-    fc.assert(fc.property(fc.string({ unit: "binary" }), (s) => {
-      expect(JSON.parse(text(s))).toBe(s.toWellFormed());
-    }), { numRuns: 2000 });
+    fc.assert(
+      fc.property(fc.string({ unit: "binary" }), (s) => {
+        expect(JSON.parse(text(s))).toBe(s.toWellFormed());
+      }),
+      { numRuns: 2000 },
+    );
   });
 
   test("any double round trips", () => {
-    fc.assert(fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (x) => {
-      expect(Object.is(Number(text(new Double(x))), x)).toBe(true);
-    }), { numRuns: 5000 });
+    fc.assert(
+      fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (x) => {
+        expect(Object.is(Number(text(new Double(x))), x)).toBe(true);
+      }),
+      { numRuns: 5000 },
+    );
   });
 });
 
