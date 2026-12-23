@@ -3,13 +3,13 @@
 import collections
 import gzip
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
 from netdecimal import BACKEND, MidpointRounding, NetDecimal, NetDecimalPy
+from paths import TESTDATA
 
-DATA = Path(__file__).parent / "data"
+DATA = TESTDATA
 # remainder of extreme operands: .NET itself is inexact there (documented, not reproduced)
 KNOWN_VALUE_DIFFS = {
     "79228162514264337593543950335",

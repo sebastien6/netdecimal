@@ -5,13 +5,13 @@ them. Both backends (compiled and pure Python) must give the recorded answer.
 """
 
 import gzip
-from pathlib import Path
 
 import pytest
 
 from netdecimal import NetDecimal, NetDecimalPy
+from paths import TESTDATA
 
-DATA = Path(__file__).parent / "data" / "parse_vectors.txt.gz"
+DATA = TESTDATA / "parse_vectors.txt.gz"
 CLASSES = [NetDecimal, NetDecimalPy]
 
 

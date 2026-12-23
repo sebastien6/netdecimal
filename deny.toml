@@ -1,6 +1,6 @@
-# cargo deny: licences and advisories of the Rust dependencies.
+# cargo deny: licences and advisories of every Rust dependency of the workspace (core, Python binding, Node binding).
 [licenses]
-allow = ["Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "Unicode-3.0"]
+allow = ["Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "Unicode-3.0", "ISC"] # ISC: libloading (napi)
 confidence-threshold = 0.9
 
 [advisories]

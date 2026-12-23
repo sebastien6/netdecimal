@@ -35,7 +35,7 @@ jobs:
           enable-cache: false
       - name: Set up
         run: |
-          uv sync --locked --group dev --no-install-project --no-build
+          uv sync --project python --locked --group dev --no-install-project --no-build
       - name: Rust tests, clippy, format
         run: |
           cargo test -p netdecimal-core
@@ -47,6 +47,7 @@ jobs:
           make test-python
       - name: Ruff and mypy
         run: |
+          cd python
           .venv/bin/python -m ruff check src
           .venv/bin/python -m mypy
 
@@ -81,10 +82,10 @@ jobs:
         env:
           UV_PYTHON: ${{ steps.py.outputs.python-path }}
         run: |
-          uv sync --locked --group dev --no-install-project --no-build --no-install-package mypy --no-install-package librt # mypy runs in the test job
+          uv sync --project python --locked --group dev --no-install-project --no-build --no-install-package mypy --no-install-package librt # mypy runs in the test job
       - name: Build and Python tests
         run: |
-          .venv/bin/python -VV
+          python/.venv/bin/python -VV
           make build
           make test-python
 
@@ -134,9 +135,9 @@ jobs:
             chmod +x rustup-init && ./rustup-init -y --profile minimal >/dev/null && rm rustup-init
             . ~/.cargo/env
             export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
-            uv sync --locked --group dev --no-install-project --no-build
-            VIRTUAL_ENV=$PWD/.venv-al .venv-al/bin/maturin develop --release --uv
-            .venv-al/bin/python -m pytest -q tests
+            uv sync --project python --locked --group dev --no-install-project --no-build
+            (cd python && VIRTUAL_ENV=$PWD/../.venv-al ../.venv-al/bin/maturin develop --release --uv)
+            (cd python && ../.venv-al/bin/python -m pytest -q tests)
           '
 
   node:
@@ -174,7 +175,7 @@ jobs:
       - run: pnpm coverage
       - run: pnpm audit
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
-        # The action's container is x86_64 only, and one run covers node/Cargo.lock.
+        # The action's container is x86_64 only, and one run covers the whole workspace (one Cargo.lock).
         if: runner.os == 'Linux' && runner.arch == 'X64'
         with:
-          manifest-path: node/Cargo.toml
+          manifest-path: Cargo.toml

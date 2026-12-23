@@ -18,19 +18,18 @@ import gzip
 import math
 import random
 import struct
-from collections.abc import Iterator
-from pathlib import Path
 from typing import TypeAlias
 
 import pytest
 
 from netdecimal import MAX_VALUE, MIN_VALUE, NetDecimal, NetDecimalPy
+from paths import TESTDATA
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
 
-DATA = Path(__file__).parent / "data" / "convert_vectors.txt.gz"
+DATA = TESTDATA / "convert_vectors.txt.gz"
 
 RANDOM_SEED_BACKENDS = 42
 RANDOM_SEED_X64 = 8

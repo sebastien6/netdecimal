@@ -39,7 +39,7 @@
     "THIRD_PARTY_NOTICES.txt"
   ],
   "scripts": {
-    "build:native": "napi build --platform --release --esm --js index.js --dts index.d.ts -o native",
+    "build:native": "napi build --platform --release --esm --js index.js --dts index.d.ts -o native --manifest-path ../crates/netdecimal-node/Cargo.toml",
     "build:ts": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly",
     "build": "pnpm build:native && pnpm build:ts",
     "typecheck": "tsc -p tsconfig.test.json",

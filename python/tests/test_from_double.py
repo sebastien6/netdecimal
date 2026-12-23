@@ -13,8 +13,9 @@ from pathlib import Path
 import pytest
 
 from netdecimal import BACKEND, NetDecimal, NetDecimalPy
+from paths import TESTDATA
 
-DATA = Path(__file__).parent / "data" / "from_double_vectors.txt.gz"
+DATA = TESTDATA / "from_double_vectors.txt.gz"
 CLASSES = [NetDecimal, NetDecimalPy]
 
 
@@ -30,7 +31,7 @@ def _answer(cls: type, x: float, dotnet: int = 9) -> str:
     return f"{v}|{v.scale}"
 
 
-EXACT = Path(__file__).parent / "data" / "from_double_exact_vectors.txt.gz"
+EXACT = TESTDATA / "from_double_exact_vectors.txt.gz"
 
 
 @pytest.mark.parametrize("cls", CLASSES)

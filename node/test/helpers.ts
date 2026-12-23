@@ -4,7 +4,7 @@ import { DivideByZeroError, FormatError, MidpointRounding, NetDecimal, OverflowE
 import { Double, NetDate, NetDateTime } from "../ts/wire.ts";
 
 export function lines(name: string): string[] {
-  const text = gunzipSync(readFileSync(new URL(`../../tests/data/${name}`, import.meta.url))).toString();
+  const text = gunzipSync(readFileSync(new URL(`../../testdata/dotnet/${name}`, import.meta.url))).toString();
   return text.split("\n").filter((l) => l !== "" && !l.startsWith("#"));
 }
 

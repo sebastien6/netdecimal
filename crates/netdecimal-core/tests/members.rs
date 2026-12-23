@@ -1,5 +1,5 @@
 //! Sign, predicates, min and max. The recorded answers of the real runtime are replayed by the Python and Node suites
-//! (`tests/data/member_vectors.txt.gz`); these are the cases that need no file.
+//! (`testdata/dotnet/member_vectors.txt.gz`); these are the cases that need no file.
 use netdecimal_core::{Decimal, Error};
 
 fn d(text: &str) -> Decimal {

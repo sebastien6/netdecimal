@@ -10,9 +10,9 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-core/fuzz/corpus/
-core/fuzz/artifacts/
-core/fuzz/target/
+crates/netdecimal-core/fuzz/corpus/
+crates/netdecimal-core/fuzz/artifacts/
+crates/netdecimal-core/fuzz/target/
 tools/live_oracle/obj/
 tools/live_oracle/out*/
 tools/live_oracle/oracle*/

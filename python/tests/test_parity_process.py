@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-_spec = importlib.util.spec_from_file_location("process", Path(__file__).resolve().parents[1] / "tools" / "parity" / "process.py")
+from paths import TOOLS
+
+_spec = importlib.util.spec_from_file_location("process", TOOLS / "parity" / "process.py")
 process = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(process)
 

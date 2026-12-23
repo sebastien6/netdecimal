@@ -6,7 +6,7 @@ build-backend = "maturin"
 name = "netdecimal"
 version = "1.4.0rc2"
 description = "System.Decimal arithmetic for Python: 96-bit range, scale 0 to 28, the rounding and scale rules of .NET."
-readme = "README.md"
+readme = "../README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -48,7 +48,7 @@ zig = ["ziglang==0.17.1", "cargo-zigbuild==0.25.0"] # cross-linking the Linux No
 [tool.maturin]
 python-source = "src"
 module-name = "netdecimal._rs"
-manifest-path = "Cargo.toml"
+manifest-path = "../crates/netdecimal-py/Cargo.toml"
 strip = true
 exclude = ["**/__pycache__/**", "**/*.pyc"]
 

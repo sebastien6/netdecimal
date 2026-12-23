@@ -29,12 +29,12 @@ jobs:
       - name: Versions must agree with the tag
         id: versions
         run: |
-          v_core=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)
-          v_rs=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          v_py=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-          v_init=$(grep -m1 '^__version__' src/netdecimal/__init__.py | cut -d'"' -f2)
+          v_core=$(grep -m1 '^version' crates/netdecimal-core/Cargo.toml | cut -d'"' -f2)
+          v_rs=$(grep -m1 '^version' crates/netdecimal-py/Cargo.toml | cut -d'"' -f2)
+          v_py=$(grep -m1 '^version' python/pyproject.toml | cut -d'"' -f2)
+          v_init=$(grep -m1 '^__version__' python/src/netdecimal/__init__.py | cut -d'"' -f2)
           v_node=$(grep -m1 '"version"' node/package.json | cut -d'"' -f4)
-          v_node_rs=$(grep -m1 '^version' node/Cargo.toml | cut -d'"' -f2)
+          v_node_rs=$(grep -m1 '^version' crates/netdecimal-node/Cargo.toml | cut -d'"' -f2)
           echo "core=$v_core rs=$v_rs pyproject=$v_py __init__=$v_init node=$v_node node-crate=$v_node_rs"
           [[ "$v_core" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[1-9][0-9]*)?$ ]] || { echo "::error::not a release version: $v_core"; exit 1; }
           # Cargo and npm write a preview as 1.4.0-preview.1, the Python files as 1.4.0rc1 (the same release, PEP 440 spelling).
@@ -68,17 +68,18 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
+          working-directory: python
           args: --release --out dist
       - name: Smoke test the wheel (not for musl, which this runner cannot load)
         if: matrix.manylinux != 'musllinux_1_2'
         shell: bash
         run: |
-          python -m zipfile -e dist/*.whl smoke # a wheel is a zip: nothing to resolve or install
+          python -m zipfile -e python/dist/*.whl smoke # a wheel is a zip: nothing to resolve or install
           PYTHONPATH=smoke python -c "import netdecimal; assert netdecimal.BACKEND == 'rust'; assert str(netdecimal.NetDecimal('1.50') * 2) == '3.00'"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux }}
-          path: dist
+          path: python/dist
 
   sdist:
     needs: check-version
@@ -90,11 +91,12 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           command: sdist
+          working-directory: python
           args: --out dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sdist
-          path: dist
+          path: python/dist
 
   amazonlinux:
     # The wheel must install and pass the tests on Amazon Linux (arm64), the main target platform.
@@ -117,10 +119,10 @@ jobs:
             set -e
             dnf install -y python3.11 >/dev/null
             export UV_PROJECT_ENVIRONMENT=$PWD/.venv-al UV_PYTHON=python3.11
-            uv sync --locked --only-group test --no-build
+            uv sync --project python --locked --only-group test --no-build
             uv pip install --python .venv-al/bin/python --no-deps dist/*.whl
             .venv-al/bin/python -c "import netdecimal; print(netdecimal.BACKEND); assert netdecimal.BACKEND == \"rust\""
-            .venv-al/bin/python -m pytest -q tests
+            (cd python && ../.venv-al/bin/python -m pytest -q tests)
           '
 
   publish-pypi:
@@ -168,7 +170,7 @@ jobs:
       - name: Is this version already on crates.io?
         id: released
         run: |
-          v=$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)
+          v=$(grep -m1 '^version' crates/netdecimal-core/Cargo.toml | cut -d'"' -f2)
           code=$(curl -s -o /dev/null -w '%{http_code}' -A netdecimal-release "https://crates.io/api/v1/crates/netdecimal-core/$v")
           echo "netdecimal-core $v: HTTP $code"
           if [ "$code" = 200 ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
@@ -225,8 +227,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        working-directory: node
-        shell: bash
+        shell: bash # from the repository root: the workspace builds the addon, the .node file is copied into node/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -245,17 +246,16 @@ jobs:
         env:
           RUSTFLAGS: "-C target-feature=-crt-static --remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          uv sync --locked --only-group zig --no-build
-          # uv puts .venv in the repo root (it finds pyproject.toml above node/), not in node/
-          PATH="$GITHUB_WORKSPACE/.venv/bin:$PATH" cargo zigbuild --locked --release --target "${{ matrix.target }}${{ matrix.zig }}"
-          cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "netdecimal.${{ matrix.file }}.node"
+          uv sync --project python --locked --only-group zig --no-build
+          PATH="$GITHUB_WORKSPACE/python/.venv/bin:$PATH" cargo zigbuild --locked --release -p netdecimal-node --target "${{ matrix.target }}${{ matrix.zig }}"
+          cp "target/${{ matrix.target }}/release/libnetdecimal_node.so" "node/netdecimal.${{ matrix.file }}.node"
       - name: Build (Windows)
         if: runner.os == 'Windows'
         env:
           RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/src"
         run: |
-          cargo build --locked --release --target "${{ matrix.target }}"
-          cp "target/${{ matrix.target }}/release/netdecimal_node.dll" "netdecimal.${{ matrix.file }}.node"
+          cargo build --locked --release -p netdecimal-node --target "${{ matrix.target }}"
+          cp "target/${{ matrix.target }}/release/netdecimal_node.dll" "node/netdecimal.${{ matrix.file }}.node"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: node-${{ matrix.file }}
