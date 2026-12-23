@@ -33,10 +33,11 @@ test-miri: ## undefined behaviour and data races (nightly)
 lint: ## clippy -D warnings, rustfmt, ruff, mypy --strict
 	cargo clippy --workspace --all-targets -- -D warnings
 	cargo fmt --all -- --check
-	cd python && $(PY) -m ruff check src && $(PY) -m mypy
+	$(PY) -m ruff check src
+	$(PY) -m mypy
 	$(MAKE) lint-node
-lint-node: ## TypeScript: Biome (lint + format check) and the type check of sources and tests
-	cd node && pnpm lint && pnpm typecheck
+lint-node: ## TypeScript: type check of the sources and the tests (no linter or formatter is configured yet)
+	cd node && pnpm typecheck
 fmt:
 	cargo fmt --all
 	cd python && $(PY) -m ruff format src tests
