@@ -29,5 +29,3 @@ sonar-coverage.xml
 /site/
 tools/docs/node_modules/
 .ash/ash_output/
-# interactive chart pages (about 5 MB each, they embed plotly): generated next to every PNG, not committed
-benchmarks/results/*.html

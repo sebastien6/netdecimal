@@ -1,6 +1,6 @@
 """One way to save a chart: the interactive HTML page and the PNG, side by side.
 
-``save(fig, "results/parity.png")`` writes ``results/parity.html`` (self-contained, opens offline, hover shows the values) and
+``save(fig, "results/parity.png")`` writes ``results/parity.html`` (about 10 KB, loads plotly.js from the CDN so it needs internet, hover shows the values) and
 ``results/parity.png`` (what the READMEs show). Plotly draws both; the PNG comes from kaleido, which needs a Chrome or Chromium on the machine.
 """
 
@@ -44,7 +44,7 @@ def save(fig: go.Figure, png: str | Path, *, scale: int = 2) -> tuple[Path, Path
     png = Path(png).with_suffix(".png")
     html = png.with_suffix(".html")
     png.parent.mkdir(parents=True, exist_ok=True)
-    fig.write_html(str(html), include_plotlyjs=True, full_html=True)
+    fig.write_html(str(html), include_plotlyjs="cdn", full_html=True)
     fig.write_image(str(png), format="png", scale=scale)
     print(f"HTML: {html}\nPNG:  {png}")
     return html, png
