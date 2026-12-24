@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- The charts (`make plot`, `make parity`, the accuracy chart) are drawn with plotly instead of matplotlib, through one module (`tools/charts.py`: the helix theme and a writer that saves an interactive HTML page and the PNG together). Pillow, which matplotlib needs, leaves the lock file with it. The PNG export needs a Chrome or Chromium.
 - `to_single(dotnet=11)` / `toSingle({ dotnet: 11 })` / `Decimal::to_f32_exact` now rounds once, as .NET 11 does: the float32 nearest to the decimal. It narrowed the
   nearest double before, which rounds twice and missed 39 of 3,300,000 conversions on .NET 11 (`-16777217.0000000009`, `16777217.0000000001`). Checked against
   .NET 11: 0 differences left (negative zero apart). Up to .NET 10 nothing changes (`to_double` narrowed, two roundings, as the runtime does).

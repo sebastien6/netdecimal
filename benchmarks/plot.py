@@ -1,4 +1,4 @@
-"""Draws the performance charts into benchmarks/results/perf.png (run `make bench-python` data is measured again here).
+"""Draws the performance charts into benchmarks/results/perf.png and perf.html (run `make bench-python` data is measured again here).
 
 Chart 1: ns per operation seen from Python (log scale): .NET reference, Python Decimal, pure-Python NetDecimal, compiled NetDecimal.
 Chart 2: the Rust core alone (criterion estimates in target/criterion): typical and wide operands, before and after the 256-bit path.
@@ -7,19 +7,20 @@ Chart 3: a sum of 1,000 values: per-item loop against the one-call ``total``.
 
 import json
 import random
+import sys
 import time
 from decimal import Decimal, getcontext
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-
 import netdecimal
+import plotly.graph_objects as go
 from netdecimal import NetDecimal, NetDecimalPy
+from plotly.subplots import make_subplots
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import charts
+
 DOTNET_NS = {"add": 9, "mul": 14, "div": 81, "round2": 14}  # System.Decimal, .NET 11, same laptop, 1000 operands x 200 passes
 BEFORE_NS = {  # criterion means of the core before the safe 256-bit path (4 Dec, same laptop)
     "typical/add": 4.0, "typical/mul": 3.0, "typical/div": 84.5, "wide/add": 388.3, "wide/mul": 1400.4, "wide/div": 764.1,
@@ -65,33 +66,24 @@ if __name__ == "__main__":
     py_dec = measure([Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2))
     pure = measure([NetDecimalPy(x) for x in a], [NetDecimalPy(x) for x in b], lambda d: d.round(2))
     comp = measure([NetDecimal(x) for x in a], [NetDecimal(x) for x in b], lambda d: d.round(2))
-    fig, axes = plt.subplots(1, 3, figsize=(18, 5.2))
+    fig = make_subplots(rows=1, cols=3, subplot_titles=("From Python: one operation", "Rust core alone (criterion)", "Sum of 1,000 values"), horizontal_spacing=0.07)
 
-    ax = axes[0]
     ops = list(DOTNET_NS)
-    series = [(".NET System.Decimal", DOTNET_NS, "#6a3d9a"), ("Python Decimal (C)", py_dec, "#999999"),
-              ("NetDecimal pure Python", pure, "#e31a1c"), ("NetDecimal compiled (Rust)", comp, "#1f78b4")]
-    w = 0.2
-    for i, (label, data, color) in enumerate(series):
-        ax.bar([j + (i - 1.5) * w for j in range(len(ops))], [data[o] for o in ops], w, label=label, color=color)
-    ax.set_xticks(range(len(ops)), ops)
-    ax.set_yscale("log")
-    ax.set_ylabel("ns per operation (log scale, lower is better)")
-    ax.set_title("From Python: one operation")
-    ax.legend(fontsize=8)
+    for label, data, color in [(".NET System.Decimal", DOTNET_NS, "#6a3d9a"), ("Python Decimal (C)", py_dec, "#999999"),
+                               ("NetDecimal pure Python", pure, "#e31a1c"), ("NetDecimal compiled (Rust)", comp, "#1f78b4")]:
+        fig.add_trace(go.Bar(name=label, x=ops, y=[data[o] for o in ops], marker_color=color, legendgroup="ops",
+                             hovertemplate="%{y:.1f} ns<extra>" + label + "</extra>"), row=1, col=1)
+    fig.update_yaxes(type="log", dtick=1, title_text="ns per operation (log scale, lower is better)", row=1, col=1)
 
-    ax = axes[1]
     names = ["typical/add", "typical/mul", "typical/div", "wide/add", "wide/mul", "wide/div"]
     after = [criterion_ns(n) for n in names]
-    ax.bar([i - 0.2 for i in range(len(names))], [BEFORE_NS[n] for n in names], 0.4, label="before 256-bit path", color="#fdbf6f")
-    ax.bar([i + 0.2 for i in range(len(names))], after, 0.4, label="now", color="#33a02c")
-    ax.set_xticks(range(len(names)), names, rotation=25)
-    ax.set_yscale("log")
-    ax.set_ylabel("ns per operation (log scale)")
-    ax.set_title("Rust core alone (criterion)")
-    ax.legend(fontsize=8)
+    fig.add_trace(go.Bar(name="before 256-bit path", x=names, y=[BEFORE_NS[n] for n in names], marker_color="#fdbf6f", legendgroup="core",
+                         hovertemplate="%{y:.1f} ns<extra>before 256-bit path</extra>"), row=1, col=2)
+    fig.add_trace(go.Bar(name="now", x=names, y=after, marker_color="#33a02c", legendgroup="core",
+                         hovertemplate="%{y:.1f} ns<extra>now</extra>"), row=1, col=2)
+    fig.update_yaxes(type="log", dtick=1, title_text="ns per operation (log scale)", row=1, col=2)
+    fig.update_xaxes(tickangle=-25, row=1, col=2)
 
-    ax = axes[2]
     vals = [f"{random.randint(1, 10**8)}.{random.randint(0, 999999):06d}" for _ in range(1000)]
     nds, decs = [NetDecimal(v) for v in vals], [Decimal(v) for v in vals]
 
@@ -102,18 +94,15 @@ if __name__ == "__main__":
             f()
         return (time.perf_counter() - t) / 1000 * 1e6
 
-    bars = [("Python sum(Decimal)", timed(lambda: sum(decs)), "#999999"),
-            ("NetDecimal, item by item", timed(lambda: sum(nds, NetDecimal(0))), "#e31a1c"),
-            ("netdecimal.total (one call)", timed(lambda: netdecimal.total(nds)), "#1f78b4")]
-    ax.bar([x[0] for x in bars], [x[1] for x in bars], color=[x[2] for x in bars])
-    for i, (_, v, _) in enumerate(bars):
-        ax.text(i, v, f"{v:.1f} us", ha="center", va="bottom", fontsize=9)
-    ax.set_ylabel("microseconds for 1,000 values (lower is better)")
-    ax.set_title("Sum of 1,000 values")
-    ax.tick_params(axis="x", labelrotation=12)
+    bars = [("Python<br>sum(Decimal)", timed(lambda: sum(decs)), "#999999"),
+            ("NetDecimal,<br>item by item", timed(lambda: sum(nds, NetDecimal(0))), "#e31a1c"),
+            ("netdecimal.total<br>(one call)", timed(lambda: netdecimal.total(nds)), "#1f78b4")]
+    fig.add_trace(go.Bar(x=[x[0] for x in bars], y=[x[1] for x in bars], marker_color=[x[2] for x in bars], showlegend=False,
+                         text=[f"{x[1]:.1f} us" for x in bars], textposition="outside", cliponaxis=False,
+                         hovertemplate="%{y:.1f} us<extra></extra>"), row=1, col=3)
+    fig.update_yaxes(title_text="microseconds for 1,000 values (lower is better)", row=1, col=3)
 
-    fig.suptitle(f"netdecimal 0.2.0, backend {netdecimal.BACKEND}, Apple silicon laptop", fontsize=11)
-    fig.tight_layout()
-    out = ROOT / "benchmarks" / "results" / "perf.png"
-    fig.savefig(out, dpi=130)
-    print(out)
+    charts.base_layout(fig, title=f"netdecimal {netdecimal.__version__}, backend {netdecimal.BACKEND}", width=1500, height=520)
+    fig.update_layout(barmode="group", legend={"orientation": "h", "yanchor": "top", "y": -0.18, "xanchor": "center", "x": 0.5},
+                      margin={"l": 70, "r": 30, "t": 90, "b": 120})
+    charts.save(fig, ROOT / "benchmarks" / "results" / "perf.png")

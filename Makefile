@@ -73,7 +73,7 @@ node-build: ## build the TypeScript package (native addon and bundle)
 	cd node && pnpm install --frozen-lockfile && pnpm build
 node: ## build, type check and test the TypeScript package
 	cd node && pnpm install --frozen-lockfile && pnpm build && pnpm typecheck && pnpm coverage
-parity: build node-build ## compare Python and TypeScript with real .NET 8 and chart it (needs the .NET SDK, matplotlib, a built node/)
+parity: build node-build ## compare Python and TypeScript with real .NET 8 and chart it (needs the .NET SDK, Chrome for the PNG, a built node/)
 	dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o target/oracle
 	dotnet build -c Release tools/wire_oracle -o target/wire-oracle
 	$(PY) tools/parity/run.py --arithmetic-oracle target/oracle/Oracle.dll --json-oracle target/wire-oracle/WireOracle.dll
