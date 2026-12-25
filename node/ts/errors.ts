@@ -24,6 +24,10 @@ export function translate(error: unknown, text?: string): unknown {
       return new DivideByZeroError("Attempted to divide by zero.");
     case "ND_RANGE":
       return new RangeError("the lower bound is greater than the upper bound");
+    case "ND_STYLES":
+      return new RangeError("styles must be NumberStyles flags a decimal can use (not AllowHexSpecifier, no other bit)");
+    case "ND_CULTURE":
+      return new RangeError('unknown culture: "" (invariant), en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR or ja-JP');
     case "ND_DEPTH":
       return new RangeError("structure too deep, or circular reference");
     case "ND_JSON":

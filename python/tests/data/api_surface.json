@@ -8,6 +8,7 @@
       "MidpointRounding",
       "NetDecimal",
       "NetDecimalPy",
+      "NumberStyles",
       "ONE",
       "ZERO",
       "dot",
@@ -626,6 +627,31 @@
             ]
           ]
         },
+        "parse": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "text",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "styles",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "culture",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
         "round": {
           "kind": "method",
           "params": [
@@ -796,6 +822,21 @@
               "text",
               "POSITIONAL_OR_KEYWORD",
               false
+            ],
+            [
+              "styles",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "culture",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
             ]
           ]
         }
@@ -1406,6 +1447,31 @@
             ]
           ]
         },
+        "parse": {
+          "kind": "staticmethod",
+          "params": [
+            [
+              "text",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "styles",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "culture",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
         "round": {
           "kind": "method",
           "params": [
@@ -1576,6 +1642,21 @@
               "text",
               "POSITIONAL_OR_KEYWORD",
               false
+            ],
+            [
+              "styles",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "culture",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
             ]
           ]
         }
@@ -1642,6 +1723,11 @@
           "dates",
           "KEYWORD_ONLY",
           true
+        ],
+        [
+          "dotnet",
+          "KEYWORD_ONLY",
+          true
         ]
       ],
       "loads": [
@@ -1669,6 +1755,11 @@
         ],
         [
           "dates",
+          "KEYWORD_ONLY",
+          true
+        ],
+        [
+          "dotnet",
           "KEYWORD_ONLY",
           true
         ]

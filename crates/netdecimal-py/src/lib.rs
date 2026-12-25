@@ -5,7 +5,7 @@
 //! The doc comments of the methods become the Python docstrings.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
-use netdecimal_core::{Decimal, Error, MidpointRounding};
+use netdecimal_core::{Decimal, Error, MidpointRounding, NumberFormat, NumberStyles};
 use pyo3::exceptions::{PyOverflowError, PyTypeError, PyValueError, PyZeroDivisionError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyFloat, PyInt, PyString};
@@ -24,6 +24,24 @@ fn err(e: Error, text: &str) -> PyErr {
         // `Error` is non-exhaustive; the core has no other failure today.
         other => PyValueError::new_err(other.to_string()),
     }
+}
+/// The `NumberStyles` flags and the culture of a `parse`: `ValueError` for flags a decimal cannot use, or a culture that is not in the table.
+fn parse_settings(styles: i64, culture: &str) -> PyResult<(NumberStyles, &'static NumberFormat)> {
+    let flags = u32::try_from(styles)
+        .map(NumberStyles)
+        .ok()
+        .filter(|f| f.is_valid());
+    let Some(flags) = flags else {
+        return Err(PyValueError::new_err(
+            "styles must be NumberStyles flags a decimal can use (not AllowHexSpecifier, no other bit)",
+        ));
+    };
+    let Some(format) = NumberFormat::culture(culture) else {
+        return Err(PyValueError::new_err(format!(
+            "unknown culture {culture:?}: \"\" (invariant), en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR or ja-JP"
+        )));
+    };
+    Ok((flags, format))
 }
 /// `dotnet` is a major version number.
 fn check_dotnet(dotnet: i64) -> PyResult<()> {
@@ -203,23 +221,60 @@ impl NetDecimal {
             .map_err(|_| PyValueError::new_err("bits must hold four integers"))?;
         ok(Decimal::from_bits(words))
     }
-    /// `decimal.TryParse(text, out d)` in the invariant culture, that is `NumberStyles.Number`: white space and one sign (before or after) around
-    /// the digits, a point and commas between the digits; no exponent, currency or parentheses. `None` where .NET returns false, a value that
-    /// does not fit included. The constructor is more lenient (it reads an exponent). Raises `TypeError` when `text` is not a str.
+    /// `decimal.TryParse(text, styles, provider, out d)`: `None` where .NET returns false (not a number in those styles, or a value that does not fit).
+    /// `styles` are the flags of `NumberStyles` (default `Number`: white space and one sign around the digits, a point and group separators; no exponent,
+    /// currency or parentheses) and `culture` the name of a culture of the table (default `""`, the invariant culture; see `NumberStyles` and
+    /// the README). `dotnet` is the major .NET version to imitate (default 9, which covers .NET Core 3.1 to 10; from 11 a space, U+00A0 and U+202F match each
+    /// other as separators). The constructor is more lenient (it reads an exponent). Raises `TypeError` when `text` is not a str, `ValueError` for styles that
+    /// a decimal cannot use (as .NET throws `ArgumentException`) or a culture that is not in the table.
     #[staticmethod]
-    fn try_parse(text: &Bound<'_, PyAny>) -> PyResult<Option<NetDecimal>> {
+    #[pyo3(signature = (text, styles = 111, culture = "", *, dotnet = 9))]
+    fn try_parse(
+        text: &Bound<'_, PyAny>,
+        styles: i64,
+        culture: &str,
+        dotnet: i64,
+    ) -> PyResult<Option<NetDecimal>> {
+        check_dotnet(dotnet)?;
         let Ok(text) = text.cast::<pyo3::types::PyString>() else {
             let tn = text.get_type().name()?.to_string();
             return Err(PyTypeError::new_err(format!(
                 "try_parse needs a str, not {tn}"
             )));
         };
+        let (styles, format) = parse_settings(styles, culture)?;
         // A lone surrogate cannot be UTF-8; it is not a number either.
-        Ok(text
+        let Ok(text) = text.to_str() else {
+            return Ok(None);
+        };
+        Ok(
+            Decimal::try_parse_styles(text, styles, format, dotnet as u32)
+                .map_err(|e| err(e, text))?
+                .map(NetDecimal),
+        )
+    }
+    /// `decimal.Parse(text, styles, provider)`: like `try_parse`, but raises `ValueError` for a text that is not a number in those styles and
+    /// `OverflowError` for a value that does not fit in 96 bits.
+    #[staticmethod]
+    #[pyo3(signature = (text, styles = 111, culture = "", *, dotnet = 9))]
+    fn parse(
+        text: &Bound<'_, PyAny>,
+        styles: i64,
+        culture: &str,
+        dotnet: i64,
+    ) -> PyResult<NetDecimal> {
+        check_dotnet(dotnet)?;
+        let Ok(text) = text.cast::<pyo3::types::PyString>() else {
+            let tn = text.get_type().name()?.to_string();
+            return Err(PyTypeError::new_err(format!("parse needs a str, not {tn}")));
+        };
+        let (styles, format) = parse_settings(styles, culture)?;
+        let s = text
             .to_str()
-            .ok()
-            .and_then(Decimal::try_parse)
-            .map(NetDecimal))
+            .map_err(|_| PyValueError::new_err("not a valid decimal: a lone surrogate"))?;
+        Decimal::parse_styles(s, styles, format, dotnet as u32)
+            .map(NetDecimal)
+            .map_err(|e| err(e, s))
     }
     /// `new decimal(lo, mid, hi, isNegative, scale)`: the magnitude as three signed 32-bit integers (`-1` is `0xFFFFFFFF`), the sign and
     /// the scale. Raises `ValueError` when `scale` is not from 0 to 28, `OverflowError` for an integer outside the signed 32-bit range.

@@ -5,7 +5,7 @@
 ``total``, ``mean`` and ``dot`` process a whole sequence in one call, which avoids the per-item cost of crossing into Rust.
 """
 
-from ._core import MidpointRounding
+from ._core import MidpointRounding, NumberStyles
 from ._core import NetDecimal as NetDecimalPy
 from ._core import dot as _dot_py
 from ._core import mean as _mean_py
@@ -36,6 +36,7 @@ __all__ = [
     "MidpointRounding",
     "NetDecimal",
     "NetDecimalPy",
+    "NumberStyles",
     "dot",
     "mean",
     "total",

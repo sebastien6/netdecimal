@@ -104,9 +104,32 @@
        "text",
        false,
        "string"
+      ],
+      [
+       "options",
+       true,
+       "ParseOptions"
       ]
      ],
      "type": "NetDecimal | null"
+    },
+    "static parse": {
+     "kind": "method",
+     "static": true,
+     "optional": false,
+     "params": [
+      [
+       "text",
+       false,
+       "string"
+      ],
+      [
+       "options",
+       true,
+       "ParseOptions"
+      ]
+     ],
+     "type": "NetDecimal"
     },
     "static fromParts": {
      "kind": "method",
@@ -687,6 +710,36 @@
   "MINUS_ONE": {
    "kind": "const",
    "type": "NetDecimal"
+  },
+  "NumberStyles": {
+   "kind": "const",
+   "type": "Readonly<{ readonly None: 0; readonly AllowLeadingWhite: 1; readonly AllowTrailingWhite: 2; readonly AllowLeadingSign: 4; readonly AllowTrailingSign: 8; readonly AllowParentheses: 16; readonly AllowDecimalPoint: 32; readonly AllowThousands: 64; readonly AllowExponent: 128; readonly AllowCurrencySymbol: 256; readonly AllowHexSpecifier: 512; readonly Integer: 7; readonly Number: 111; readonly Float: 167; readonly Currency: 383; readonly Any: 511; }>"
+  },
+  "ParseOptions": {
+   "kind": "interface",
+   "members": {
+    "styles": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
+    },
+    "culture": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "string"
+    },
+    "dotnet": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
+    }
+   }
   }
  },
  "wire": {
@@ -921,6 +974,13 @@
      "readonly": false,
      "optional": true,
      "type": "\"datetime\" | \"date\""
+    },
+    "dotnet": {
+     "kind": "property",
+     "static": false,
+     "readonly": false,
+     "optional": true,
+     "type": "number"
     }
    }
   },

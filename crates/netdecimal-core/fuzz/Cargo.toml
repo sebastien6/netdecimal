@@ -74,3 +74,9 @@ name = "fuzz_try_parse"
 path = "fuzz_targets/fuzz_try_parse.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "fuzz_parse_styles"
+path = "fuzz_targets/fuzz_parse_styles.rs"
+test = false
+doc = false

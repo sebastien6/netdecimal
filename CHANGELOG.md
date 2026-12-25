@@ -19,6 +19,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **`NumberStyles` and cultures for `parse` / `try_parse`** (Rust `Decimal::parse_styles`, Python `NetDecimal.parse` and `try_parse(text, styles, culture, dotnet=)`, TypeScript
+  `NetDecimal.parse` and `tryParse(text, { styles, culture, dotnet })`): every style a decimal accepts (parentheses, exponent, currency symbol, trailing sign, thousands...)
+  in the invariant culture and in en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR and ja-JP, from a fixed table (ICU 74 / CLDR 44; the machine's culture is never read).
+  `AllowHexSpecifier` and unknown bits are refused as .NET refuses them. `dotnet=11` makes a space, U+00A0 and U+202F match each other. Checked against real .NET on
+  150,000 texts per runtime: 0 differences on 3.1 (invariant culture only) and on 5 to 11 (every culture), in Rust, both Python backends and TypeScript, negative zero
+  apart; 30,026 vectors recorded (`testdata/dotnet/parse_styles_vectors.txt.gz`), a fuzz target (`fuzz_parse_styles`). The default of `try_parse` is unchanged.
 - **Which .NET version has which member** (`testdata/dotnet/decimal_members_by_version.tsv`, made by `tools/members`): 213 public members of `System.Decimal` and
   `Math`/`Convert` overloads on .NET Core 3.1, 5 to 11. Nothing of 3.1 is removed later; the span forms of `GetBits` came with .NET 5, `Decimal.Min`, `Max`, `Clamp`,
   `Sign`, `CopySign`, `IsInteger` and the other generic-math members with .NET 7 (`Math.Min`, `Max`, `Clamp`, `Sign` exist on every version), UTF-8 `Parse` and `TryFormat`

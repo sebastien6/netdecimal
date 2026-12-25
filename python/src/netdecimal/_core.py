@@ -40,6 +40,211 @@ class MidpointRounding(enum.Enum):
     AWAY_FROM_ZERO = "away"
 
 
+class NumberStyles(enum.IntFlag):
+    """``System.Globalization.NumberStyles`` (the values of .NET). ``ALLOW_HEX_SPECIFIER`` is refused for a decimal."""
+
+    NONE = 0
+    ALLOW_LEADING_WHITE = 0x1
+    ALLOW_TRAILING_WHITE = 0x2
+    ALLOW_LEADING_SIGN = 0x4
+    ALLOW_TRAILING_SIGN = 0x8
+    ALLOW_PARENTHESES = 0x10
+    ALLOW_DECIMAL_POINT = 0x20
+    ALLOW_THOUSANDS = 0x40
+    ALLOW_EXPONENT = 0x80
+    ALLOW_CURRENCY_SYMBOL = 0x100
+    ALLOW_HEX_SPECIFIER = 0x200
+    INTEGER = 0x7
+    NUMBER = 0x6F
+    FLOAT = 0xA7
+    CURRENCY = 0x17F
+    ANY = 0x1FF
+
+
+# The invariant culture and 8 common ones as ICU 74 (CLDR 44) writes them, as .NET 5 to 11 report them on Linux:
+# name -> (currency symbol, decimal separator, group separator). The machine's own culture is never read.
+_CULTURES = {
+    "": ("\u00a4", ".", ","),
+    "en-us": ("$", ".", ","),
+    "en-gb": ("\u00a3", ".", ","),
+    "fr-fr": ("\u20ac", ",", "\u202f"),
+    "de-de": ("\u20ac", ",", "."),
+    "es-es": ("\u20ac", ",", "."),
+    "it-it": ("\u20ac", ",", "."),
+    "pt-br": ("R$", ",", "."),
+    "ja-jp": ("\uffe5", ".", ","),
+}
+_STATE_SIGN, _STATE_PARENS, _STATE_DIGITS, _STATE_NON_ZERO, _STATE_DECIMAL, _STATE_CURRENCY = 0x1, 0x2, 0x4, 0x8, 0x10, 0x20
+
+
+def _same_space(c: str, v: str) -> bool:
+    return c in " \u00a0\u202f" and v in " \u00a0\u202f"
+
+
+def _match_chars(text: str, p: int, value: str, modern: bool = False) -> int | None:
+    """``MatchChars``: the position after ``value`` if it is at ``p``.
+
+    Before .NET 11 a space in the text also matches U+00A0 and U+202F in ``value``; from .NET 11 (``modern``) a space, U+00A0 and
+    U+202F are the same character on both sides.
+    """
+    if not value:
+        return None
+    for k, v in enumerate(value):
+        c = text[p + k] if p + k < len(text) else "\0"
+        if c != v and not (_same_space(c, v) if modern else (v in "\u00a0\u202f" and c == " ")):
+            return None
+    return p + len(value)
+
+
+def _scan_number(text: str, styles: int, culture: tuple[str, str, str], modern: bool = False) -> tuple[bool, str, int] | None:
+    """``Number.TryStringToNumber`` of .NET for a decimal: ``(negative, significant digits, scale)`` or ``None``.
+
+    The value is ``0.DIGITS x 10**scale``; trailing zeros of the digits are kept (they give the scale of the result).
+    """
+    n = len(text)
+
+    def at(i: int) -> str:
+        return text[i] if i < n else "\0"
+
+    def _mc(p: int, value: str) -> int | None:
+        return _match_chars(text, p, value, modern)
+
+    symbol, dec_sep, group_sep = culture
+    number_dec, number_group = dec_sep, group_sep  # the currency and number separators of every culture of the table are the same
+    currency: str | None = symbol if styles & NumberStyles.ALLOW_CURRENCY_SYMBOL else None
+    parsing_currency = currency is not None
+    state, neg, p = 0, False, 0
+    ch = at(p)
+    while True:
+        # White space is eaten unless a sign was found that no currency symbol follows:
+        # "-Kr 1231.47" is legal, "- 1231.47" is not.
+        if (
+            ch not in _WHITE
+            or not styles & NumberStyles.ALLOW_LEADING_WHITE
+            or (state & _STATE_SIGN and not state & _STATE_CURRENCY)
+        ):
+            nxt = None
+            if styles & NumberStyles.ALLOW_LEADING_SIGN and not state & _STATE_SIGN:
+                nxt = _mc(p, "+")
+                if nxt is None:
+                    nxt = _mc(p, "-")
+                    neg = neg or nxt is not None
+            cur = _mc(p, currency) if currency is not None else None
+            if nxt is not None:
+                state |= _STATE_SIGN
+                p = nxt - 1
+            elif ch == "(" and styles & NumberStyles.ALLOW_PARENTHESES and not state & _STATE_SIGN:
+                state |= _STATE_SIGN | _STATE_PARENS
+                neg = True
+            elif cur is not None:
+                state |= _STATE_CURRENCY
+                currency = None
+                p = cur - 1
+            else:
+                break
+        p += 1
+        ch = at(p)
+    digits: list[str] = []
+    scale = 0
+    while True:
+        if "0" <= ch <= "9":
+            state |= _STATE_DIGITS
+            if ch != "0" or state & _STATE_NON_ZERO:
+                digits.append(ch)
+                if not state & _STATE_DECIMAL:
+                    scale += 1
+                state |= _STATE_NON_ZERO
+            elif state & _STATE_DECIMAL:
+                scale -= 1
+        else:
+            nxt = None
+            if styles & NumberStyles.ALLOW_DECIMAL_POINT and not state & _STATE_DECIMAL:
+                nxt = _mc(p, dec_sep)
+                if nxt is None and parsing_currency and not state & _STATE_CURRENCY:
+                    nxt = _mc(p, number_dec)
+                if nxt is not None:
+                    state |= _STATE_DECIMAL
+                    p = nxt - 1
+            if nxt is None and styles & NumberStyles.ALLOW_THOUSANDS and state & _STATE_DIGITS and not state & _STATE_DECIMAL:
+                nxt = _mc(p, group_sep)
+                if nxt is None and parsing_currency and not state & _STATE_CURRENCY:
+                    nxt = _mc(p, number_group)
+                if nxt is not None:
+                    p = nxt - 1
+            if nxt is None:
+                break
+        p += 1
+        ch = at(p)
+    if not state & _STATE_DIGITS:
+        return None
+    if ch in "Ee" and ch != "\0" and styles & NumberStyles.ALLOW_EXPONENT:
+        temp = p
+        p += 1
+        ch = at(p)
+        neg_exp = False
+        if (m := _mc(p, "+")) is not None:
+            p, ch = m, at(m)
+        elif (m := _mc(p, "-")) is not None:
+            p, ch, neg_exp = m, at(m), True
+        if "0" <= ch <= "9":
+            exp = 0
+            while True:
+                exp = exp * 10 + (ord(ch) - 48)
+                p += 1
+                ch = at(p)
+                if exp > 1000:
+                    exp = 9999
+                    while "0" <= ch <= "9":
+                        p += 1
+                        ch = at(p)
+                if not "0" <= ch <= "9":
+                    break
+            scale += -exp if neg_exp else exp
+        else:
+            p = temp
+            ch = at(p)
+    while True:
+        if ch not in _WHITE or not styles & NumberStyles.ALLOW_TRAILING_WHITE:
+            nxt = None
+            if styles & NumberStyles.ALLOW_TRAILING_SIGN and not state & _STATE_SIGN:
+                nxt = _mc(p, "+")
+                if nxt is None:
+                    nxt = _mc(p, "-")
+                    neg = neg or nxt is not None
+            cur = _mc(p, currency) if currency is not None else None
+            if nxt is not None:
+                state |= _STATE_SIGN
+                p = nxt - 1
+            elif ch == ")" and state & _STATE_PARENS:
+                state &= ~_STATE_PARENS
+            elif cur is not None:
+                currency = None
+                p = cur - 1
+            else:
+                break
+        p += 1
+        ch = at(p)
+    if state & _STATE_PARENS or text[min(p, n) :].strip("\0"):
+        return None
+    return neg, "".join(digits), scale
+
+
+def _parse_settings(styles: int, culture: str, dotnet: int = 9) -> tuple[int, tuple[str, str, str]]:
+    """The styles and the culture of a parse: ``ValueError`` for flags a decimal cannot use or a culture not in the table."""
+    if isinstance(dotnet, bool) or not isinstance(dotnet, int) or dotnet < 1:
+        raise ValueError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)")
+    if isinstance(styles, bool) or not isinstance(styles, int):
+        raise TypeError(f"styles must be NumberStyles or an int, not {type(styles).__name__}")
+    if not isinstance(culture, str):
+        raise TypeError(f"culture must be a str, not {type(culture).__name__}")
+    if styles < 0 or styles & ~0x1FF:
+        raise ValueError("styles must be NumberStyles flags a decimal can use (not AllowHexSpecifier, no other bit)")
+    found = _CULTURES.get(culture.lower())
+    if found is None:
+        raise ValueError(f'unknown culture {culture!r}: "" (invariant), en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR or ja-JP')
+    return styles, found
+
+
 def _scale(d: Decimal) -> int:
     return max(-d.as_tuple().exponent, 0)  # type: ignore[operator]
 
@@ -388,26 +593,55 @@ class NetDecimal:
         return _from_words(words[0], words[1], words[2], flags >> 31 == 1, scale)
 
     @staticmethod
-    def try_parse(text: str) -> NetDecimal | None:
-        """``decimal.TryParse(text, out d)`` in the invariant culture (``NumberStyles.Number``): ``None`` where .NET says false.
+    def try_parse(text: str, styles: int = NumberStyles.NUMBER, culture: str = "", *, dotnet: int = 9) -> NetDecimal | None:
+        """``decimal.TryParse(text, styles, provider, out d)``: ``None`` where .NET says false.
 
-        White space and one sign (before or after) around the digits, a point and commas between the digits are accepted
-        (``" 1,234.50-"`` is ``-1234.50``); an exponent (``"1e3"``), a currency symbol and parentheses are not. This is stricter
-        than the constructor, which also reads an exponent. More than 28 decimals are rounded half to even. ``None`` too for a
-        value that does not fit.
+        ``styles`` are ``NumberStyles`` flags (default ``NUMBER``: white space and one sign (before or after) around the digits, a
+        point and group separators, so ``" 1,234.50-"`` is ``-1234.50``; no exponent, currency or parentheses).
+        ``dotnet`` is the major .NET version to imitate (default 9, which covers .NET Core 3.1 to 10; from 11 a space, U+00A0 and
+        U+202F match each other as separators). ``culture`` names a culture of the table (default ``""``, the invariant culture;
+        en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR and ja-JP as ICU 74 writes them). More than 28 decimals are rounded half
+        to even. ``None`` too for a value that does not fit.
 
         Raises:
             TypeError: When ``text`` is not a str.
+            ValueError: For styles a decimal cannot use (.NET: ``ArgumentException``) or a culture not in the table.
         """
         if not isinstance(text, str):
             raise TypeError(f"try_parse needs a str, not {type(text).__name__}")
-        clean = _dotnet_number(text)
-        if clean is None:
-            return None
+        flags, fmt = _parse_settings(styles, culture, dotnet)
         try:
-            return NetDecimal(clean)
+            return NetDecimal._parse_scanned(text, flags, fmt, dotnet >= 11)
         except (ValueError, OverflowError):
             return None
+
+    @staticmethod
+    def parse(text: str, styles: int = NumberStyles.NUMBER, culture: str = "", *, dotnet: int = 9) -> NetDecimal:
+        """``decimal.Parse(text, styles, provider)``: like ``try_parse`` but raises where ``try_parse`` gives ``None``.
+
+        Raises:
+            TypeError: When ``text`` is not a str.
+            ValueError: For a text that is no number in those styles, styles a decimal cannot use or a culture not in the table.
+            OverflowError: For a value that does not fit in 96 bits.
+        """
+        if not isinstance(text, str):
+            raise TypeError(f"parse needs a str, not {type(text).__name__}")
+        flags, fmt = _parse_settings(styles, culture, dotnet)
+        return NetDecimal._parse_scanned(text, flags, fmt, dotnet >= 11)
+
+    @staticmethod
+    def _parse_scanned(text: str, flags: int, fmt: tuple[str, str, str], modern: bool) -> NetDecimal:
+        scanned = _scan_number(text, flags, fmt, modern)
+        if scanned is None:
+            raise ValueError(f"not a valid decimal: {text!r}")
+        neg, digits, scale = scanned
+        if not digits:  # zeros keep the scale they were written with, up to 28; the sign is not kept
+            return NetDecimal("0." + "0" * min(max(-scale, 0), 28) if scale < 0 else "0")
+        if scale > 40:  # 10**40 and more cannot fit; the constructor is not asked to build a huge power of ten
+            raise OverflowError("Value was either too large or too small for a Decimal.")
+        if scale < -40:  # under 1e-40 rounds to zero at the largest scale
+            return NetDecimal("0." + "0" * 28)
+        return NetDecimal(f"{'-' if neg else ''}{digits}e{scale - len(digits)}")
 
     @staticmethod
     def from_parts(lo: int, mid: int, hi: int, is_negative: bool, scale: int) -> NetDecimal:
