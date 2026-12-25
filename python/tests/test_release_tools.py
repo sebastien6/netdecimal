@@ -8,9 +8,7 @@ import pytest
 
 from paths import TOOLS
 
-_spec = importlib.util.spec_from_file_location(
-    "set_version", TOOLS / "release" / "set_version.py"
-)
+_spec = importlib.util.spec_from_file_location("set_version", TOOLS / "release" / "set_version.py")
 set_version = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(set_version)
 
