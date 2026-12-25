@@ -468,3 +468,29 @@ export function dot(xs: Iterable<Operand>, ys: Iterable<Operand>): NetDecimal {
   if (a.length !== b.length) throw new RangeError("sequences have different lengths");
   return wrap(run(() => native.dot(a, b)));
 }
+
+const WORD_MASK = (1n << 64n) - 1n;
+
+function packMany(values: Iterable<Operand>): BigUint64Array {
+  const items = Array.from(values, bitsOf);
+  const words = new BigUint64Array(items.length * 2);
+
+  for (let i = 0; i < items.length; i++) {
+    const bits = items[i]!;
+    words[i * 2] = bits & WORD_MASK;
+    words[i * 2 + 1] = bits >> 64n;
+  }
+
+  return words;
+}
+
+function unpackMany(words: BigUint64Array): NetDecimal[] {
+  const result = new Array<NetDecimal>(words.length / 2);
+
+  for (let i = 0; i < result.length; i++) {
+    const bits = words[i * 2]! | (words[i * 2 + 1]! << 64n);
+    result[i] = wrap(bits);
+  }
+
+  return result;
+}
