@@ -30,14 +30,14 @@ def reset_shadow_mismatch_count() -> None:
     _mismatches = 0
 
 
-def shadow(old_bytes: bytes, tree: Any, *, dates: str = "datetime") -> bool:
+def shadow(old_bytes: bytes, tree: Any, *, dates: str = "datetime", dotnet: int = 9) -> bool:
     """Encode ``tree`` with ``dumps`` and compare with ``old_bytes``; log and count a difference. True when identical.
 
     An exception of ``dumps`` counts as a difference too (and is logged), so a shadow call never breaks the request.
     """
     global _mismatches
     try:
-        new = dumps(tree, dates=dates)
+        new = dumps(tree, dates=dates, dotnet=dotnet)
     except Exception:
         _mismatches += 1
         _log.exception("wire shadow: dumps failed")

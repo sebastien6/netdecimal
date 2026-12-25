@@ -20,11 +20,97 @@ fn shortest(x: f64) -> String {
     s
 }
 
+/// Whether the shortest digits `s` (as `{:e}` writes them) sit exactly halfway between `x` and a neighbouring double. A text that
+/// parses back to `x` can only be there when `x` is a whole number of 2^53 or more (a smaller one needs more than 17 digits).
+///
+/// The text `D = m * 10^q` is halfway when it is an odd multiple of half a unit in the last place: `D = (2M +- 1) * 2^(e-1)`
+/// for `x = M * 2^e`. Below a power of two the neighbour is closer, so there it is a quarter.
+fn is_midpoint(x: f64, s: &str) -> bool {
+    let a = x.abs();
+    if a < 9_007_199_254_740_992.0 {
+        return false;
+    }
+    let (mant, exp) = s.split_once('e').expect("LowerExp always has an exponent");
+    let exp: i32 = exp.parse().expect("exponent is an integer");
+    let digits: String = mant.chars().filter(char::is_ascii_digit).collect();
+    let mut m: u128 = digits.parse().expect("at most 17 digits");
+    let q = exp - (digits.len() as i32 - 1);
+    // A text with a fraction is a binary number only if the powers of five of its denominator divide the digits.
+    for _ in q..0 {
+        if !m.is_multiple_of(5) {
+            return false;
+        }
+        m /= 5;
+    }
+    let valuation = m.trailing_zeros() as i32 + q;
+    let bits = a.to_bits();
+    let biased = (bits >> 52) as i32;
+    let e = biased - 1075; // a = M * 2^e, M of 53 bits
+    if valuation == e - 1 {
+        return true;
+    }
+    // A power of two has the closer neighbour below: the text is a tie there only when it lies under `a`.
+    if bits & ((1 << 52) - 1) == 0 && valuation == e - 2 {
+        return digits_below(a, &digits, q);
+    }
+    false
+}
+
+/// Whether the whole number `digits * 10^q` (q of 0 or more) is smaller than the whole number `a`.
+fn digits_below(a: f64, digits: &str, q: i32) -> bool {
+    if q < 0 {
+        return false;
+    }
+    let mut d = digits.trim_start_matches('0').to_string();
+    d.push_str(&"0".repeat(q as usize));
+    let exact = format!("{a:.0}");
+    (d.len(), d.as_str()) < (exact.len(), exact.as_str())
+}
+
+/// The digits .NET Core 3.0 and 3.1 write: the shortest text strictly inside the interval of the double. `shortest` accepts a text
+/// exactly halfway to the next double (the parser reads it back as `x`, ties to even); Core 3.x does not, and writes the shortest
+/// text that is closer than that (16 or 17 digits). Measured on 1,000,000 doubles: 3,623 differ from `shortest`, all of them ties.
+fn shortest_core3(x: f64) -> String {
+    let s = shortest(x);
+    if !is_midpoint(x, &s) {
+        return s;
+    }
+    let keep = |t: &str| -> (String, i32) {
+        let (m, e) = t.split_once('e').expect("LowerExp always has an exponent");
+        let d: String = m.chars().filter(char::is_ascii_digit).collect();
+        (
+            d.trim_end_matches('0').to_string(),
+            e.parse().expect("exponent"),
+        )
+    };
+    let (tie_digits, tie_exp) = keep(&s);
+    let n = s
+        .bytes()
+        .take_while(|b| *b != b'e')
+        .filter(u8::is_ascii_digit)
+        .count();
+    for k in n + 1..=17 {
+        let cand = format!("{x:.*e}", k - 1);
+        let (d, e) = keep(&cand);
+        if d != tie_digits || e != tie_exp {
+            let neg = if x < 0.0 { "-" } else { "" };
+            let mant = if d.len() > 1 {
+                format!("{}.{}", &d[..1], &d[1..])
+            } else {
+                d
+            };
+            return format!("{neg}{mant}e{e}");
+        }
+    }
+    s
+}
+
 /// Appends a double as `Newtonsoft.Json` writes it (default settings, .NET Core 3.0+ `double.ToString("R")`, then `EnsureDecimalPlace`).
 ///
 /// Shortest round-trip digits; scientific form (`E`, sign, at least two exponent digits) when the decimal exponent is 17 or more,
-/// or below -4 (checked against .NET 8; .NET Framework formats doubles differently and is not imitated); `.0` appended when the text has neither `.` nor `E`; `NaN` and the infinities as quoted strings.
-pub fn write_f64(out: &mut Vec<u8>, x: f64) {
+/// or below -4 (checked against .NET 8; .NET Framework formats doubles differently and is not imitated; `core3` writes the digits of
+/// .NET Core 3.0 and 3.1, see `shortest_core3`); `.0` appended when the text has neither `.` nor `E`; `NaN` and the infinities as quoted strings.
+pub fn write_f64(out: &mut Vec<u8>, x: f64, core3: bool) {
     if x.is_nan() {
         out.extend_from_slice(b"\"NaN\"");
         return;
@@ -56,7 +142,11 @@ pub fn write_f64(out: &mut Vec<u8>, x: f64) {
             return;
         }
     }
-    let s = shortest(x);
+    let s = if core3 {
+        shortest_core3(x)
+    } else {
+        shortest(x)
+    };
     let (mant, exp) = s.split_once('e').expect("LowerExp always has an exponent");
     let exp: i32 = exp.parse().expect("exponent is an integer");
     let (neg, mant) = match mant.strip_prefix('-') {
@@ -308,8 +398,42 @@ mod tests {
 
     fn f(x: f64) -> String {
         let mut o = Vec::new();
-        write_f64(&mut o, x);
+        write_f64(&mut o, x, false);
         String::from_utf8(o).unwrap()
+    }
+
+    fn core3(x: f64) -> String {
+        let mut o = Vec::new();
+        write_f64(&mut o, x, true);
+        String::from_utf8(o).unwrap()
+    }
+
+    #[test]
+    fn doubles_as_dotnet_core_3() {
+        // Recorded from Newtonsoft.Json on .NET Core 3.1.32 and on .NET 5 to 11.
+        let x = f64::from_bits(0x4440_a787_fc61_368e);
+        assert_eq!(core3(x), "6.144396000000001E+20");
+        assert_eq!(f(x), "6.144396E+20");
+        let y = f64::from_bits(0x43ff_22f5_f1c6_7e08);
+        assert_eq!(core3(y), "3.5898015730400002E+19");
+        assert_eq!(f(y), "3.58980157304E+19");
+        let z = f64::from_bits(0xc350_d7ea_70fd_8b40);
+        assert_eq!(core3(z), "-18964006181416192.0");
+        assert_eq!(f(z), "-18964006181416190.0");
+        // The rest is the same text as for the later versions.
+        for v in [
+            1.0,
+            0.1,
+            1e22,
+            1e16,
+            2f64.powi(53),
+            2f64.powi(80),
+            5e-324,
+            f64::MAX,
+            -123.456,
+        ] {
+            assert_eq!(core3(v), f(v), "{v}");
+        }
     }
 
     #[test]

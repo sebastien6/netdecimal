@@ -34,6 +34,7 @@ loads('{"price":1.50}');                                               // { pric
   written as UTC with milliseconds; `NetDate` is a date alone. `loads` leaves dates as strings.
 - **Key order.** Plain objects list keys such as `"2"` and `"10"` first. Use a `Map` (and `loads(x, { objects: "map" })`).
 - **Fail closed.** `undefined`, class instances, `Set`... throw a `TypeError` (spread a DTO: `{ ...dto }`).
+- **.NET Core 3.0 and 3.1** write some large doubles (between 1e16 and 1e25) with 16 or 17 digits; `dumps(tree, { dotnet: 3 })` does the same, any other `dotnet` writes what .NET 5 and later write.
 - **.NET Framework** formats a `double` differently from .NET Core 3.0 and later, which is what `dumps` imitates.
 
 ## API beside the Python package

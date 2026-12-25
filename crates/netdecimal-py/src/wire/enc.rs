@@ -18,6 +18,8 @@ const KEY_SLOTS: usize = 512;
 pub struct Enc {
     pub out: Vec<u8>,
     pub date_only: bool,
+    /// Write doubles the way .NET Core 3.0 and 3.1 do (`dotnet=3`).
+    pub core3: bool,
     /// Escaped `"key":` text per key object (keys repeat from row to row). Each cached key is kept alive in `held` for the
     /// whole call, so an address identifies one string.
     keys: Vec<(usize, u32, u32)>,
@@ -118,10 +120,11 @@ impl Enc {
         }
     }
 
-    pub fn new(date_only: bool) -> Self {
+    pub fn new(date_only: bool, core3: bool) -> Self {
         Enc {
             out: Vec::with_capacity(1 << 16),
             date_only,
+            core3,
             keys: vec![(0, 0, 0); KEY_SLOTS],
             key_bytes: Vec::new(),
             held: Vec::new(),
@@ -161,7 +164,7 @@ impl Enc {
             return self.dict(d, depth);
         }
         if let Ok(f) = o.cast_exact::<PyFloat>() {
-            write_f64(&mut self.out, f.value());
+            write_f64(&mut self.out, f.value(), self.core3);
             return Ok(());
         }
         if o.is_none() {
@@ -213,7 +216,7 @@ impl Enc {
             return self.int(o);
         }
         if o.is_instance_of::<PyFloat>() {
-            write_f64(&mut self.out, o.extract::<f64>()?);
+            write_f64(&mut self.out, o.extract::<f64>()?, self.core3);
             return Ok(());
         }
         Err(unknown(o, "object"))
