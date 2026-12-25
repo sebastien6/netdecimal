@@ -304,7 +304,7 @@ impl<'t, 'a> Dec<'t, 'a> {
             v = v * 16
                 + (*c as char)
                     .to_digit(16)
-                    .map_or_else(|| Err(()), Ok)
+                    .map_or(Err(()), Ok)
                     .or_else(|()| self.fail("bad \\u escape"))?;
         }
         self.i += 4;
