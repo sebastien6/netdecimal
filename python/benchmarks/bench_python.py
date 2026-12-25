@@ -21,7 +21,7 @@ import workload
 DOTNET_NS = {"add": 5, "mul": 4, "div": 22, "round2": 14}
 
 
-def extra(xs: list[Any], ys: list[Any], f: Callable[[Any, Any], Any]) -> float:
+def time_one_more(xs: list[Any], ys: list[Any], f: Callable[[Any, Any], Any]) -> float:
     """ns for one more operation, a function of two operands, net of a call to a function that returns its first argument."""
     n = len(xs)
     out: list[Any] = [None] * n
@@ -41,7 +41,7 @@ def bench(label: str, xs: list, ys: list, method_round: bool, more: dict | None 
     """Print ns per operation for add, mul, div and round(2), then the operations that exist in every class under another spelling."""
     res = workload.measure(xs, ys, method_round=method_round)
     cells = [f"{op} {res[op]:6.0f} ns ({res[op] / DOTNET_NS[op]:4.0f}x .NET)" for op in workload.OPS]
-    cells += [f"{name} {extra(xs, ys, g):6.0f} ns" for name, g in (more or {}).items()]
+    cells += [f"{name} {time_one_more(xs, ys, g):6.0f} ns" for name, g in (more or {}).items()]
     print(f"{label:24}" + "  ".join(cells) + f"   [loop {res['loop']:.0f} ns]")
 
 
