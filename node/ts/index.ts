@@ -82,21 +82,21 @@ function fromWords(lo: number, mid: number, hi: number, negative: boolean, scale
  * @example new NetDecimal("1.50").mul(2).toString() // "3.00"
  */
 export class NetDecimal {
-  #bits: bigint;
+   #bits: bigint;
 
-  static {
-    wrap = (bits) => {
-      const value = new NetDecimal(0);
-      value.#bits = bits;
-      return value;
-    };
+  private constructor(bits: bigint) {
+      this.#bits = bits;
   }
 
-  /** From text, a `bigint`, a safe integer or another value; `OverflowError` beyond 96 bits, `FormatError` for bad text. */
-  constructor(value: Operand = 0) {
-    this.#bits = bitsOf(value);
+  static from(value: Operand): NetDecimal {
+      return new NetDecimal(bitsOf(value));
   }
 
+  static fromBits(bits: bigint): NetDecimal {
+      return new NetDecimal(bits);
+  }
+
+  wrap = (bits) => NetDecimal.fromBits(bits);
   /**
    * The `(decimal)double` cast of .NET. Below `dotnet: 11` (default 9, also .NET Framework and every .NET up to 10) the double is rounded to 15
    * significant digits; from 11 on the cast is exact. `OverflowError` for NaN, the infinities and 2**96 or more.
