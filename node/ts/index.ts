@@ -551,15 +551,15 @@ export function total(values: Iterable<Operand>): NetDecimal {
 
 /** The sum divided by the number of items (`Enumerable.Average`); `RangeError` when empty. */
 export function mean(values: Iterable<Operand>): NetDecimal {
-  const bits = Array.from(values, bitsOf);
+  const words = packMany(values);
   if (bits.length === 0) throw new RangeError("sequence contains no elements");
   return wrap(run(() => native.mean(bits)));
 }
 
 /** Dot product: the products, each fitted, added left to right. `RangeError` when the lengths differ. */
 export function dot(xs: Iterable<Operand>, ys: Iterable<Operand>): NetDecimal {
-  const a = Array.from(xs, bitsOf);
-  const b = Array.from(ys, bitsOf);
+  const a = Array.packMany(xs);
+  const b = Array.packMany(ys);
   if (a.length !== b.length) throw new RangeError("sequences have different lengths");
   return wrap(run(() => native.dot(a, b)));
 }
