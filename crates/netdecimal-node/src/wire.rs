@@ -30,6 +30,7 @@ fn item<T: FromNapiValue>(a: &Array, i: u32) -> Result<T> {
 struct Enc<'a> {
     out: Vec<u8>,
     date_only: bool,
+    core3: bool,
     lower: Lower<'a>,
 }
 
@@ -47,7 +48,7 @@ impl<'a> Enc<'a> {
             self.out
                 .extend_from_slice(itoa::Buffer::new().format(x as i64).as_bytes());
         } else {
-            write_f64(&mut self.out, x);
+            write_f64(&mut self.out, x, self.core3);
         }
     }
 
@@ -139,7 +140,7 @@ impl<'a> Enc<'a> {
                 let text: String = item(&a, 1)?;
                 self.out.extend_from_slice(text.as_bytes());
             }
-            DOUBLE => write_f64(&mut self.out, item(&a, 1)?),
+            DOUBLE => write_f64(&mut self.out, item(&a, 1)?, self.core3),
             DATE_TIME => {
                 // [kind, year, month, day, hour, minute, second, ticks, zone, offset minutes]
                 let zone = match item::<u32>(&a, 8)? {
@@ -193,11 +194,13 @@ impl<'a> Enc<'a> {
 pub fn dumps<'a>(
     tree: Unknown<'a>,
     date_only: bool,
+    core3: bool,
     lower: Function<'a, Unknown<'a>, Unknown<'a>>,
 ) -> Result<Buffer> {
     let mut e = Enc {
         out: Vec::with_capacity(1 << 12),
         date_only,
+        core3,
         lower,
     };
     e.value(tree, 0)?;

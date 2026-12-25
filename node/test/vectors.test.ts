@@ -1,7 +1,7 @@
 // The same recorded answers of the real .NET as the Python tests (testdata/dotnet, no .NET needed).
 import { describe, expect, test } from "vitest";
 import { NetDecimal, OverflowError } from "../ts/index.ts";
-import { dumps } from "../ts/wire.ts";
+import { Double, dumps } from "../ts/wire.ts";
 import { build, doubleFromHex, evaluate, lines } from "./helpers.ts";
 
 // Remainder of extreme operands: .NET itself is inexact there (documented, not reproduced).
@@ -93,4 +93,25 @@ test("8,300 documents recorded from Newtonsoft.Json", () => {
     if (!got.equals(Buffer.from(want, "base64"))) wrong.push(`${Buffer.from(want, "base64")} got ${got}`);
   }
   expect(wrong.slice(0, 3)).toEqual([]);
+});
+
+test("doubles written by Newtonsoft.Json on .NET Core 3.1 and on .NET 5 to 11", () => {
+  const rows = lines("wire_double_core3_vectors.txt.gz");
+  expect(rows).toHaveLength(7560);
+  const wrong: string[] = [];
+  let different = 0;
+  for (const row of rows) {
+    const [hex, core3, later] = row.split("\t") as [string, string, string];
+    const x = new Double(doubleFromHex(hex));
+    if (dumps(x, { dotnet: 3 }).toString() !== core3) wrong.push(`${hex} .NET Core 3.1 wants ${core3}`);
+    if (dumps(x).toString() !== later) wrong.push(`${hex} wants ${later}`);
+    if (core3 !== later) different += 1;
+  }
+  expect(wrong.slice(0, 5)).toEqual([]);
+  expect(different).toBe(3559);
+});
+
+test("dotnet is a major version number", () => {
+  expect(() => dumps(1, { dotnet: 0 })).toThrow(RangeError);
+  expect(dumps(new Double(1e22), { dotnet: 3 }).toString()).toBe("1E+22");
 });

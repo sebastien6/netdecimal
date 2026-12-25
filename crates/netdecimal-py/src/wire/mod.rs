@@ -37,21 +37,24 @@ impl Raw {
 /// `dumps(tree, *, dates="datetime") -> bytes`: the JSON Newtonsoft.Json writes by default (compact, UTF-8, keys in insertion order).
 ///
 /// Supported: dict (str keys), list, tuple, str, int (any size), bool, None, float, NetDecimal (exact text, scale kept),
-/// datetime, date (`dates="datetime"`: midnight datetime; `"date"`: `YYYY-MM-DD`) and Raw. Any other type raises `TypeError`
+/// datetime, date (`dates="datetime"`: midnight datetime; `"date"`: `YYYY-MM-DD`) and Raw. `dotnet` is the major version of the .NET
+/// runtime to imitate (default 9): only 3 (.NET Core 3.0 and 3.1) writes some large doubles differently, with 16 or 17 digits. Any other type raises `TypeError`
 /// and increments `unknown_type_count()`.
 #[pyfunction]
-#[pyo3(signature = (tree, *, dates = "datetime"))]
+#[pyo3(signature = (tree, *, dates = "datetime", dotnet = 9))]
 fn dumps<'py>(
     py: Python<'py>,
     tree: &Bound<'py, PyAny>,
     dates: &str,
+    dotnet: i64,
 ) -> PyResult<Bound<'py, PyBytes>> {
+    crate::check_dotnet(dotnet)?;
     let date_only = match dates {
         "datetime" => false,
         "date" => true,
         _ => return Err(PyValueError::new_err("dates must be 'datetime' or 'date'")),
     };
-    let mut e = enc::Enc::new(date_only);
+    let mut e = enc::Enc::new(date_only, dotnet == 3);
     e.value(tree, 0)?;
     Ok(PyBytes::new(py, &e.out))
 }

@@ -167,8 +167,11 @@ class Raw:
     text: str
     def __init__(self, text: str) -> None: ...
 
-def dumps(tree: object, *, dates: str = "datetime") -> bytes:
-    """The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order); ``TypeError`` for an unknown type (counted)."""
+def dumps(tree: object, *, dates: str = "datetime", dotnet: int = 9) -> bytes:
+    """The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order); ``TypeError`` for an unknown type (counted).
+
+    ``dotnet=3`` writes doubles as .NET Core 3.0 and 3.1 do.
+    """
 
 def loads(data: bytes | str, *, numbers: str = "decimal") -> object:
     """Parse JSON; integers to ``int``, numbers with a fraction or exponent to ``NetDecimal`` (``numbers="float"``: ``float``)."""

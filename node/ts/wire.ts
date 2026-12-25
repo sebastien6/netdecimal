@@ -103,6 +103,11 @@ export class NetDateTime {
 export interface DumpsOptions {
   /** How a `NetDate` is written: at midnight (default) or `yyyy-MM-dd`. */
   dates?: "datetime" | "date";
+  /**
+   * Major version of the .NET runtime to imitate (default 9). Only 3 (.NET Core 3.0 and 3.1) differs: it writes some large doubles
+   * (between 1e16 and 1e25, about 1 in 300) with 16 or 17 digits where every later version writes the shortest text.
+   */
+  dotnet?: number;
 }
 
 export interface LoadsOptions {
@@ -175,10 +180,11 @@ function lower(value: unknown): unknown {
 
 /** The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order). */
 export function dumps(tree: unknown, options: DumpsOptions = {}): Buffer {
-  const { dates = "datetime" } = options;
+  const { dates = "datetime", dotnet = 9 } = options;
   if (dates !== "datetime" && dates !== "date") throw new RangeError("dates must be 'datetime' or 'date'");
+  if (!Number.isInteger(dotnet) || dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
   try {
-    return native.dumps(tree, dates === "date", lower);
+    return native.dumps(tree, dates === "date", dotnet === 3, lower);
   } catch (error) {
     throw translate(error);
   }

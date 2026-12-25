@@ -20,6 +20,8 @@ benchmarks/results/*.json
 .venv-al/
 tools/wire_oracle/obj/
 tools/wire_oracle/bin/
+tools/members/obj/
+tools/members/bin/
 
 # coverage reports
 coverage.xml
