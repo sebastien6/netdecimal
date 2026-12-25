@@ -32,20 +32,19 @@ the tested revision and execution date.
 
 import argparse
 import collections
+import sys
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Sequence
 
-import matplotlib
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from netdecimal import MidpointRounding, NetDecimal
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import charts
 
 
 # ---------------------------------------------------------------------------
@@ -481,68 +480,6 @@ def operation_percentages(
     return result
 
 
-def draw_panel(
-    ax: plt.Axes,
-    name: str,
-    comparison: Comparison,
-    operations: Sequence[str],
-    total_cases: int,
-) -> None:
-    """Draw the stacked category chart for one implementation."""
-
-    percentages = operation_percentages(
-        comparison.operations,
-        operations,
-    )
-
-    bottom = [0.0] * len(operations)
-
-    for category_name, color in zip(
-        CATEGORIES,
-        COLORS,
-        strict=True,
-    ):
-        values = [
-            percentages[operation][category_name]
-            for operation in operations
-        ]
-
-        ax.bar(
-            operations,
-            values,
-            bottom=bottom,
-            label=category_name,
-            color=color,
-        )
-
-        bottom = [
-            previous + current
-            for previous, current in zip(
-                bottom,
-                values,
-                strict=True,
-            )
-        ]
-
-    identical = comparison.totals[CATEGORIES[0]]
-    different = total_cases - identical
-
-    difference_text = (
-        f", {different:,} differ"
-        if different
-        else ", none differ"
-    )
-
-    ax.set_ylim(80, 100.2)
-    ax.set_ylabel("% of cases (axis starts at 80)")
-
-    ax.set_title(
-        f"{name}: {identical:,} identical{difference_text}",
-        fontsize=10.5,
-        loc="left",
-    )
-
-
 def create_chart(
     comparisons: dict[str, Comparison],
     chart_path: Path,
@@ -658,68 +595,32 @@ def create_chart(
         )
 
     runtime_label = f" {runtime}" if runtime else ""
+    top, bottom = 100, 170
+    height = 330 * len(names) + top + bottom
+    plot_height = height - top - bottom  # paper units are fractions of this
 
-    fig.update_layout(
-        title=dict(
-            text=(
-                f"Compiled NetDecimal ({', '.join(names)}) "
-                f"vs live .NET{runtime_label} System.Decimal"
-                f"<br><sup>{total_cases:,} fuzzed cases</sup>"
-            ),
-            x=0.5,
+    charts.base_layout(
+        fig,
+        title=(
+            f"Compiled NetDecimal ({', '.join(names)}) vs live .NET{runtime_label} System.Decimal"
+            f"<br><sup>{total_cases:,} fuzzed cases</sup>"
         ),
-        barmode="stack",
-        height=360 * len(names) + 130,
-        template="plotly_white",
-        hovermode="x unified",
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="center",
-            x=0.5,
-        ),
-        margin=dict(t=130, b=85),
+        width=1180,
+        height=height,
     )
-
-    fig.update_xaxes(title_text="Operation")
+    fig.update_layout(
+        barmode="stack",
+        hovermode="x unified",
+        legend={"orientation": "h", "yanchor": "top", "y": -75 / plot_height, "xanchor": "center", "x": 0.5},
+        margin={"t": top, "b": bottom},
+    )
+    fig.update_xaxes(title_text="Operation", showgrid=False)
 
     if stamp:
-        fig.add_annotation(
-            text=stamp,
-            xref="paper",
-            yref="paper",
-            x=1,
-            y=-0.16,
-            showarrow=False,
-            xanchor="right",
-            font=dict(size=10, color="gray"),
-        )
+        charts.footnote(fig, stamp, y=-(bottom - 20) / plot_height, x=1, anchor="right", size=10)
 
-    # HTML is the primary output.
-    html_path = chart_path.with_suffix(".html")
+    charts.save(fig, chart_path)
 
-    fig.write_html(
-        str(html_path),
-        include_plotlyjs=True,
-        full_html=True,
-    )
-
-    # PNG is always generated alongside HTML.
-    png_path = chart_path.with_suffix(".png")
-
-    fig.write_image(
-        str(png_path),
-        format="png",
-        scale=2,
-    )
-
-    print(f"HTML: {html_path}")
-    print(f"PNG:  {png_path}")
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 def parse_arguments() -> argparse.Namespace:
     """Parse command-line arguments."""
