@@ -428,7 +428,10 @@ def test_dotnet_must_be_a_valid_version(cls: DecimalClass) -> None:
 @pytest.mark.parametrize(
     ("text", "bits"),
     [
-        ("16777217.0000000001", 0x4B800001),  # above the midpoint of two floats: .NET 11 rounds up (the double would be the midpoint)
+        (
+            "16777217.0000000001",
+            0x4B800001,
+        ),  # above the midpoint of two floats: .NET 11 rounds up (the double would be the midpoint)
         ("-16777217.0000000009", 0xCB800001),
         ("16777217", 0x4B800000),  # the exact midpoint: half to even
         ("0.1", 0x3DCCCCCD),

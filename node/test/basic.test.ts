@@ -1,5 +1,5 @@
 import { inspect } from "node:util";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { DivideByZeroError, dot, FormatError, MAX_VALUE, MIN_VALUE, MidpointRounding, mean, NetDecimal, OverflowError, total } from "../ts/index.ts";
 
