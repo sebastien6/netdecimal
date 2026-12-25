@@ -14,6 +14,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **Which .NET version has which member** (`testdata/dotnet/decimal_members_by_version.tsv`, made by `tools/members`): 213 public members of `System.Decimal` and
+  `Math`/`Convert` overloads on .NET Core 3.1, 5 to 11. Nothing of 3.1 is removed later; the span forms of `GetBits` came with .NET 5, `Decimal.Min`, `Max`, `Clamp`,
+  `Sign`, `CopySign`, `IsInteger` and the other generic-math members with .NET 7 (`Math.Min`, `Max`, `Clamp`, `Sign` exist on every version), UTF-8 `Parse` and `TryFormat`
+  with .NET 8, `TryParsePartial` with .NET 11. Checked by `python/tests/test_dotnet_members.py`.
+- **`dumps(tree, dotnet=3)`** / `dumps(tree, { dotnet: 3 })`: the doubles of .NET Core 3.0 and 3.1. Newtonsoft.Json there writes a double whose shortest text is exactly
+  halfway to the next double with 16 or 17 digits (`6.144396000000001E+20`, where .NET 5 and later write `6.144396E+20`): about 1 in 300 doubles between 1e16 and 1e25.
+  Measured on 1,000,000 random doubles and 1,000,000 chosen ones: 0 differences against .NET Core 3.1.32 and .NET 5 to 11, in Python and TypeScript
+  (7,560 recorded vectors, `testdata/dotnet/wire_double_core3_vectors.txt.gz`). The default (`dotnet=9`) and every other value write what they wrote before; `shadow` takes `dotnet` too.
 - `(decimal)float`, in Rust, Python and TypeScript. Nothing existing changes.
   - `NetDecimal.from_single(x, dotnet=9)` / `NetDecimal.fromSingle(x, { dotnet })` / `Decimal::from_f32` and `from_f32_exact`. A Python float or a JavaScript
     number is first narrowed to 32 bits, as `(float)x` does. Up to .NET 10 (`dotnet` below 11) the float is rounded to **7 significant digits**, half to even
