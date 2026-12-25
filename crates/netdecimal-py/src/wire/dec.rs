@@ -248,8 +248,7 @@ impl<'a, 'py> Dec<'a, 'py> {
             v = v * 16
                 + (*c as char)
                     .to_digit(16)
-                    .map_or_else(|| Err(()), Ok)
-                    .or_else(|()| self.fail("bad \\u escape"))?;
+                    .map_or_else(|| self.fail("bad \\u escape"), Ok)?;
         }
         self.i += 4;
         Ok(v)
