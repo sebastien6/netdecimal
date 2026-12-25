@@ -22,6 +22,7 @@ const LIMIT = 1n << 96n;
 const MAGNITUDE = LIMIT - 1n;
 const SIGN = 1n << 104n;
 const INSPECT = Symbol.for("nodejs.util.inspect.custom");
+const WORD_MASK = (1n << 64n) - 1n;
 
 function run<T>(f: () => T, text?: string): T {
   try {
@@ -448,29 +449,6 @@ export const MINUS_ONE = new NetDecimal(-1);
 export const MAX_VALUE = new NetDecimal("79228162514264337593543950335");
 export const MIN_VALUE = new NetDecimal("-79228162514264337593543950335");
 
-/** Left-to-right sum, every partial sum fitted as .NET does (`Enumerable.Sum`): one native call. Empty gives 0. */
-export function total(values: Iterable<Operand>): NetDecimal {
-  const bits = Array.from(values, bitsOf);
-  return wrap(run(() => native.total(bits)));
-}
-
-/** The sum divided by the number of items (`Enumerable.Average`); `RangeError` when empty. */
-export function mean(values: Iterable<Operand>): NetDecimal {
-  const bits = Array.from(values, bitsOf);
-  if (bits.length === 0) throw new RangeError("sequence contains no elements");
-  return wrap(run(() => native.mean(bits)));
-}
-
-/** Dot product: the products, each fitted, added left to right. `RangeError` when the lengths differ. */
-export function dot(xs: Iterable<Operand>, ys: Iterable<Operand>): NetDecimal {
-  const a = Array.from(xs, bitsOf);
-  const b = Array.from(ys, bitsOf);
-  if (a.length !== b.length) throw new RangeError("sequences have different lengths");
-  return wrap(run(() => native.dot(a, b)));
-}
-
-const WORD_MASK = (1n << 64n) - 1n;
-
 function packMany(values: Iterable<Operand>): BigUint64Array {
   const items = Array.from(values, bitsOf);
   const words = new BigUint64Array(items.length * 2);
@@ -521,4 +499,67 @@ export function mulMany(
   }
 
   return unpackMany(run(() => native.mulMany(a, b)));
+}
+
+export function subMany(
+  xs: Iterable<Operand>,
+  ys: Iterable<Operand>,
+): NetDecimal[] {
+  const a = packMany(xs);
+  const b = packMany(ys);
+
+  if (a.length !== b.length) {
+    throw new RangeError("sequences have different lengths");
+  }
+
+  return unpackMany(run(() => native.subMany(a, b)));
+}
+
+export function divMany(
+  xs: Iterable<Operand>,
+  ys: Iterable<Operand>,
+): NetDecimal[] {
+  const a = packMany(xs);
+  const b = packMany(ys);
+
+  if (a.length !== b.length) {
+    throw new RangeError("sequences have different lengths");
+  }
+
+  return unpackMany(run(() => native.divMany(a, b)));
+}
+
+export function remMany(
+  xs: Iterable<Operand>,
+  ys: Iterable<Operand>,
+): NetDecimal[] {
+  const a = packMany(xs);
+  const b = packMany(ys);
+
+  if (a.length !== b.length) {
+    throw new RangeError("sequences have different lengths");
+  }
+
+  return unpackMany(run(() => native.remMany(a, b)));
+}
+
+/** Left-to-right sum, every partial sum fitted as .NET does (`Enumerable.Sum`): one native call. Empty gives 0. */
+export function total(values: Iterable<Operand>): NetDecimal {
+  const words = packMany(values);
+  return wrap(run(() => native.total(words)));
+}
+
+/** The sum divided by the number of items (`Enumerable.Average`); `RangeError` when empty. */
+export function mean(values: Iterable<Operand>): NetDecimal {
+  const bits = Array.from(values, bitsOf);
+  if (bits.length === 0) throw new RangeError("sequence contains no elements");
+  return wrap(run(() => native.mean(bits)));
+}
+
+/** Dot product: the products, each fitted, added left to right. `RangeError` when the lengths differ. */
+export function dot(xs: Iterable<Operand>, ys: Iterable<Operand>): NetDecimal {
+  const a = Array.from(xs, bitsOf);
+  const b = Array.from(ys, bitsOf);
+  if (a.length !== b.length) throw new RangeError("sequences have different lengths");
+  return wrap(run(() => native.dot(a, b)));
 }
