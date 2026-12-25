@@ -21,35 +21,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import charts
 
-DOTNET_NS = {"add": 9, "mul": 14, "div": 81, "round2": 14}  # System.Decimal, .NET 11, same laptop, 1000 operands x 200 passes
+sys.path.insert(0, str(ROOT / "benchmarks"))
+import operands
+import workload
+
+DOTNET_NS = {"add": 5, "mul": 4, "div": 22, "round2": 14}  # System.Decimal, .NET 11, same laptop, operands.txt, the protocol of METHOD.md
 BEFORE_NS = {  # criterion means of the core before the safe 256-bit path (4 Dec, same laptop)
     "typical/add": 4.0, "typical/mul": 3.0, "typical/div": 84.5, "wide/add": 388.3, "wide/mul": 1400.4, "wide/div": 764.1,
 }
-
-
-def operand(rng: random.Random) -> str:
-    """Return a business-like number: up to 8 integer digits, scale 0 to 6."""
-    ip, sc = rng.randint(1, 8), rng.randint(0, 6)
-    s = str(rng.randint(1, 9)) + "".join(rng.choice("0123456789") for _ in range(ip - 1))
-    return s + ("." + "".join(rng.choice("0123456789") for _ in range(sc)) if sc else "")
-
-
-def measure(xs: list, ys: list, rnd) -> dict[str, float]:  # type: ignore[type-arg]
-    """ns per operation for add, mul, div and round(2)."""
-    ops = {
-        "add": lambda: [x + y for x, y in zip(xs, ys, strict=True)],
-        "mul": lambda: [x * y for x, y in zip(xs, ys, strict=True)],
-        "div": lambda: [x / y for x, y in zip(xs, ys, strict=True)],
-        "round2": lambda: [rnd(x * y) for x, y in zip(xs, ys, strict=True)],
-    }
-    out = {}
-    for name, f in ops.items():
-        f()
-        t = time.perf_counter()
-        for _ in range(60):
-            f()
-        out[name] = (time.perf_counter() - t) / (len(xs) * 60) * 1e9
-    return out
 
 
 def criterion_ns(name: str) -> float:
@@ -59,13 +38,11 @@ def criterion_ns(name: str) -> float:
 
 
 if __name__ == "__main__":
-    RANDOM_SEED = 42
-    rng = random.Random(RANDOM_SEED)
-    a, b = [operand(rng) for _ in range(1000)], [operand(rng) for _ in range(1000)]
+    a, b = operands.load()
     getcontext().prec = 28
-    py_dec = measure([Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2))
-    pure = measure([NetDecimalPy(x) for x in a], [NetDecimalPy(x) for x in b], lambda d: d.round(2))
-    comp = measure([NetDecimal(x) for x in a], [NetDecimal(x) for x in b], lambda d: d.round(2))
+    py_dec = workload.measure([Decimal(x) for x in a], [Decimal(x) for x in b], method_round=False)
+    pure = workload.measure([NetDecimalPy(x) for x in a], [NetDecimalPy(x) for x in b], method_round=True)
+    comp = workload.measure([NetDecimal(x) for x in a], [NetDecimal(x) for x in b], method_round=True)
     fig = make_subplots(rows=1, cols=3, subplot_titles=("From Python: one operation", "Rust core alone (criterion)", "Sum of 1,000 values"), horizontal_spacing=0.07)
 
     ops = list(DOTNET_NS)

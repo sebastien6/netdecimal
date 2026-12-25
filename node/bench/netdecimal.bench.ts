@@ -1,21 +1,17 @@
 // Run with `pnpm bench` (after `pnpm build`): the built, minified package, as an application uses it.
+import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { MidpointRounding, NetDecimal, total } from "../dist/index.js";
 import { dumps, loads } from "../dist/wire.js";
 
-// Business-like operands: up to 8 integer digits, scale 0 to 6 (the same shape as the Python benchmark).
-let seed = 7;
-const random = (n: number) => {
-  seed = (seed * 48271) % 2147483647;
-  return seed % n;
-};
-const operand = () => {
-  const scale = random(7);
-  return `${1 + random(10 ** (1 + random(8)) - 1)}${scale ? `.${String(random(10 ** scale)).padStart(scale, "0")}` : ""}`;
-};
-const texts = Array.from({ length: 1000 }, operand);
+// The operands every language reads (benchmarks/METHOD.md): one file, 1,000 pairs.
+const pairs = readFileSync(new URL("../../benchmarks/operands.txt", import.meta.url), "utf8")
+  .trim()
+  .split("\n")
+  .map((line) => line.split("|") as [string, string]);
+const texts = pairs.map(([x]) => x);
 const xs = texts.map((t) => new NetDecimal(t));
-const ys = Array.from({ length: 1000 }, () => new NetDecimal(operand()));
+const ys = pairs.map(([, y]) => new NetDecimal(y));
 const numbers = texts.map(Number);
 
 test("1,000 operations", async ({ bench }) => {
