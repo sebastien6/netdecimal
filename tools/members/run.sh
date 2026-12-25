@@ -9,9 +9,9 @@ export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 versions=()
 for host in "$HOME/.dotnet-oracle/dotnet" /usr/bin/dotnet; do
   root="$(dirname "$(readlink -f "$host")")/shared/Microsoft.NETCore.App"
-  [ -d "$root" ] || continue
+  [[ -d "$root" ]] || continue
   for v in $(ls "$root"); do
-    [ -f "$work/m$v.txt" ] && continue
+    [[ -f "$work/m$v.txt" ]] && continue
     "$host" exec --runtimeconfig "$work/out/Members.runtimeconfig.json" --fx-version "$v" "$work/out/Members.dll" > "$work/m$v.txt"
     versions+=("$v")
   done
