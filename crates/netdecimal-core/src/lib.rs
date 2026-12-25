@@ -53,10 +53,12 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+mod number;
 mod u256;
 use num_bigint::BigUint;
 use num_integer::Integer;
 use num_traits::{ToPrimitive, Zero};
+pub use number::{NumberFormat, NumberStyles, CULTURES};
 use u256::U256;
 
 // Exclusive upper bound of the magnitude: `2^96` (the largest magnitude is `2^96 - 1 = 79228162514264337593543950335`).
@@ -96,7 +98,7 @@ pub enum Error {
     Overflow,
     /// Division or remainder by zero (.NET `DivideByZeroException`).
     DivideByZero,
-    /// `clamp` was given a lower bound above the upper bound (.NET `ArgumentException`).
+    /// `clamp` was given a lower bound above the upper bound, or `NumberStyles` that a decimal cannot use (.NET `ArgumentException`).
     Range,
     /// The text is not a decimal number (.NET `FormatException`).
     Format,
@@ -1078,6 +1080,71 @@ impl Decimal {
     #[must_use]
     pub fn try_parse(text: &str) -> Option<Decimal> {
         parse(&dotnet_number(text)?).ok()
+    }
+
+    /// `decimal.Parse(text, styles, provider)` for one of the cultures of [`CULTURES`]: the white space, signs, parentheses, currency symbol,
+    /// group separators, decimal point and exponent that `styles` allow, with the symbols of `format`. [`NumberStyles::NUMBER`] and
+    /// [`NumberFormat::INVARIANT`] are what `decimal.Parse(text)` uses. More than 28 decimals are rounded half to even.
+    ///
+    /// `dotnet` is the major version of the .NET runtime to imitate: below 11 (use 9) the rules of .NET Core 3.1 to 10; from 11 a space,
+    /// U+00A0 and U+202F match each other, in the text and in the separators and symbols of the culture (before, only a space in the
+    /// text matched the other two).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Range`] when `styles` has a bit that is not a style or the hexadecimal specifier (.NET throws `ArgumentException`),
+    /// [`Error::Format`] when the text is not a number in those styles, [`Error::Overflow`] when it does not fit in 96 bits.
+    ///
+    /// ```
+    /// use netdecimal_core::{Decimal, NumberFormat, NumberStyles};
+    /// let fr = NumberFormat::culture("fr-FR").unwrap();
+    /// let d = Decimal::parse_styles("1\u{202F}234,50 \u{20AC}", NumberStyles::CURRENCY, fr, 9)?;
+    /// assert_eq!(d.to_string(), "1234.50");
+    /// assert_eq!(Decimal::parse_styles("(1,5)", NumberStyles::ANY, &NumberFormat::INVARIANT, 9)?.to_string(), "-15");
+    /// # Ok::<(), netdecimal_core::Error>(())
+    /// ```
+    pub fn parse_styles(
+        text: &str,
+        styles: NumberStyles,
+        format: &NumberFormat,
+        dotnet: u32,
+    ) -> Result {
+        if !styles.is_valid() {
+            return Err(Error::Range);
+        }
+        let scanned = number::scan(text, styles, format, dotnet >= 11).ok_or(Error::Format)?;
+        if scanned.digits.is_empty() {
+            // Zeros keep the scale they were written with (up to 28); a sign is not kept (see `from_parts`).
+            return Ok(Decimal {
+                neg: false,
+                m: 0,
+                s: (-i64::from(scanned.scale)).clamp(0, 28) as u32,
+            });
+        }
+        let digits: String = scanned.digits.iter().map(|&d| d as char).collect();
+        let exp = i64::from(scanned.scale) - scanned.digits.len() as i64;
+        parse(&format!(
+            "{}{digits}e{exp}",
+            if scanned.neg { "-" } else { "" }
+        ))
+    }
+
+    /// `decimal.TryParse(text, styles, provider, out d)`: `Ok(None)` where .NET returns `false` (not a number, or it does not fit).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Range`] for `styles` that a decimal cannot use: .NET throws `ArgumentException` there too, it does not return `false`.
+    pub fn try_parse_styles(
+        text: &str,
+        styles: NumberStyles,
+        format: &NumberFormat,
+        dotnet: u32,
+    ) -> Result<Option<Decimal>> {
+        match Self::parse_styles(text, styles, format, dotnet) {
+            Ok(d) => Ok(Some(d)),
+            Err(Error::Range) => Err(Error::Range),
+            Err(_) => Ok(None),
+        }
     }
 
     /// `new decimal(int[])`: the inverse of [`Decimal::to_bits`], the scale kept as given. A negative zero loses its sign (see [`Decimal::from_parts`]).

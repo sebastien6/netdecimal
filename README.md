@@ -99,8 +99,27 @@ NetDecimal("1e3")                     # 1000: the constructor reads it
 NetDecimal.try_parse("abc")           # None, and a value above the 96-bit range too
 ```
 
-TypeScript has `NetDecimal.tryParse(text)` (returns `null`), Rust has `Decimal::try_parse(text)` (returns `Option`). Other `NumberStyles` and
-cultures come later. Same answers as .NET Core 3.1 to 11 on 300,000 texts each; known difference: .NET keeps the sign of `"-0"`.
+`NetDecimal.parse(text)` is `decimal.Parse`: `ValueError` for a text that is not a number, `OverflowError` for a value that does not fit.
+
+Other `NumberStyles` and nine cultures work too (`styles` and `culture`, `dotnet` as elsewhere):
+
+```python
+from netdecimal import NetDecimal, NumberStyles
+
+NetDecimal.parse("(1.5)", NumberStyles.ALLOW_PARENTHESES | NumberStyles.ALLOW_DECIMAL_POINT)   # -1.5
+NetDecimal.parse("1e3", NumberStyles.FLOAT)                                                    # 1000
+NetDecimal.parse("1.234,5 €", NumberStyles.CURRENCY, "de-DE")                                  # 1234.5
+```
+
+- Cultures: the invariant one (`""`, the default), `en-US`, `en-GB`, `fr-FR`, `de-DE`, `es-ES`, `it-IT`, `pt-BR` and `ja-JP`, from a fixed table. The machine's culture is
+  never read. The table is what .NET 5 to 11 writes with ICU 74 (CLDR 44); .NET reads the operating system's culture data, so another ICU or Windows can differ.
+- `NumberStyles.ALLOW_HEX_SPECIFIER` and any bit above `ANY` raise `ValueError`, as .NET throws `ArgumentException` for a decimal.
+- `dotnet=11`: from .NET 11 a space, U+00A0 and U+202F match each other as separators (`"1\u00a0234,5"` in `fr-FR`); before, only a plain space matches them.
+
+TypeScript has `NetDecimal.tryParse(text, { styles, culture, dotnet })` (returns `null`), `NetDecimal.parse` (throws `FormatError` or `OverflowError`; `RangeError` for styles
+or a culture it refuses) and the `NumberStyles` object. Rust has `Decimal::try_parse(text)` (returns `Option`), `Decimal::parse_styles(text, styles, &format, dotnet)`
+and `Decimal::try_parse_styles`. Same answers as real .NET on 150,000 texts per runtime (all nine cultures on .NET 5 to 11; .NET Core 3.1 cannot load this machine's ICU, so
+only the invariant culture is checked there); known difference: .NET keeps the sign of `"-0"`.
 
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).

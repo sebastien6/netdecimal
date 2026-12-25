@@ -67,6 +67,31 @@ while ((line = Console.ReadLine()) != null)
             Console.WriteLine(decimal.TryParse(System.Text.Encoding.UTF8.GetString(raw), NumberStyles.Number, inv, out var parsed) ? string.Join("|", decimal.GetBits(parsed)) : "false");
             continue;
         }
+        if (f[0] == "parsex")
+        {
+            // "parsex|hex|styles|culture": decimal.Parse(text, (NumberStyles)styles, CultureInfo.GetCultureInfo(culture)). The text is the hex of its
+            // UTF-8 bytes, the culture "" is the invariant culture. Prints the four ints of GetBits, or ERR:Format, ERR:Overflow, ERR:Argument
+            // (styles .NET refuses) or ERR:Culture. TryParse is checked to agree with Parse (false exactly when Parse throws).
+            var rawx = new byte[f[1].Length / 2];
+            for (int i = 0; i < rawx.Length; i++) rawx[i] = Convert.ToByte(f[1].Substring(2 * i, 2), 16);
+            var textx = System.Text.Encoding.UTF8.GetString(rawx);
+            var stylesx = (NumberStyles)int.Parse(f[2], inv);
+            CultureInfo ci;
+            try { ci = CultureInfo.GetCultureInfo(f[3]); }
+            catch (CultureNotFoundException) { Console.WriteLine("ERR:Culture"); continue; }
+            string res;
+            try { res = string.Join("|", decimal.GetBits(decimal.Parse(textx, stylesx, ci))); }
+            catch (FormatException) { res = "ERR:Format"; }
+            catch (OverflowException) { res = "ERR:Overflow"; }
+            catch (ArgumentException) { res = "ERR:Argument"; }
+            if (!res.StartsWith("ERR:Argument"))
+            {
+                bool ok = decimal.TryParse(textx, stylesx, ci, out _);
+                if (ok != !res.StartsWith("ERR")) res = "ERR:TryParseDisagrees";
+            }
+            Console.WriteLine(res);
+            continue;
+        }
         if (f[0] == "mem")
         {
             // "mem|name|a|b|c": a static member of System.Decimal (or Math, for the ones every runtime has) found by reflection, so one build runs

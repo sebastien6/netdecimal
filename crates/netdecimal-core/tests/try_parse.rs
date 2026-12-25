@@ -60,3 +60,81 @@ fn a_zero_has_no_sign() {
     assert_eq!(p("-0").as_deref(), Some("0"));
     assert_eq!(p("0.00-").as_deref(), Some("0.00"));
 }
+
+mod styles {
+    use netdecimal_core::{Decimal, Error, NumberFormat, NumberStyles};
+
+    fn q(s: &str, styles: NumberStyles, culture: &str, dotnet: u32) -> Option<String> {
+        let f = NumberFormat::culture(culture).expect("culture");
+        Decimal::try_parse_styles(s, styles, f, dotnet)
+            .unwrap()
+            .map(|d| d.to_string())
+    }
+
+    #[test]
+    fn composite_styles() {
+        let f = &NumberFormat::INVARIANT;
+        assert_eq!(
+            Decimal::parse_styles("1e3", NumberStyles(0xA7), f, 9)
+                .unwrap()
+                .to_string(),
+            "1000"
+        );
+        assert_eq!(
+            Decimal::parse_styles("(1.5)", NumberStyles(0x7F), f, 9)
+                .unwrap()
+                .to_string(),
+            "-1.5"
+        );
+        assert_eq!(q(" 1", NumberStyles(0), "", 9), None);
+    }
+
+    #[test]
+    fn cultures() {
+        assert_eq!(
+            q("$1,234.50", NumberStyles(0x17F), "en-US", 9).as_deref(),
+            Some("1234.50")
+        );
+        assert_eq!(
+            q("1.234,5 €", NumberStyles(0x17F), "de-DE", 9).as_deref(),
+            Some("1234.5")
+        );
+        assert_eq!(
+            q("1\u{202f}234,5", NumberStyles(0x6F), "fr-FR", 9).as_deref(),
+            Some("1234.5")
+        );
+        assert_eq!(q("1,2,3", NumberStyles(0x6F), "de-DE", 9), None);
+    }
+
+    #[test]
+    fn dotnet_11_treats_the_spaces_alike() {
+        assert_eq!(q("1\u{a0}234,5", NumberStyles(0x6F), "fr-FR", 9), None);
+        assert_eq!(
+            q("1\u{a0}234,5", NumberStyles(0x6F), "fr-FR", 11).as_deref(),
+            Some("1234.5")
+        );
+    }
+
+    #[test]
+    fn errors() {
+        let f = &NumberFormat::INVARIANT;
+        assert!(matches!(
+            Decimal::parse_styles("1", NumberStyles(0x200), f, 9),
+            Err(Error::Range)
+        ));
+        assert!(matches!(
+            Decimal::try_parse_styles("1", NumberStyles(0x400), f, 9),
+            Err(Error::Range)
+        ));
+        assert!(matches!(
+            Decimal::parse_styles("x", NumberStyles(0x6F), f, 9),
+            Err(Error::Format)
+        ));
+        assert!(matches!(
+            Decimal::parse_styles("79228162514264337593543950336", NumberStyles(0x6F), f, 9),
+            Err(Error::Overflow)
+        ));
+        assert!(NumberFormat::culture("xx-YY").is_none());
+        assert!(NumberFormat::culture("DE-de").is_some());
+    }
+}

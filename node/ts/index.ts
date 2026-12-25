@@ -18,6 +18,44 @@ export type Operand = NetDecimal | string | bigint | number;
 export const MidpointRounding = Object.freeze({ ToEven: "even", AwayFromZero: "away" } as const);
 export type MidpointRounding = (typeof MidpointRounding)[keyof typeof MidpointRounding];
 
+/** `System.Globalization.NumberStyles` (the values of .NET), combined with `|`. `AllowHexSpecifier` is refused for a decimal. */
+export const NumberStyles = Object.freeze({
+  None: 0,
+  AllowLeadingWhite: 0x1,
+  AllowTrailingWhite: 0x2,
+  AllowLeadingSign: 0x4,
+  AllowTrailingSign: 0x8,
+  AllowParentheses: 0x10,
+  AllowDecimalPoint: 0x20,
+  AllowThousands: 0x40,
+  AllowExponent: 0x80,
+  AllowCurrencySymbol: 0x100,
+  AllowHexSpecifier: 0x200,
+  Integer: 0x7,
+  Number: 0x6f,
+  Float: 0xa7,
+  Currency: 0x17f,
+  Any: 0x1ff,
+} as const);
+
+/** How `parse` and `tryParse` read a text. */
+export interface ParseOptions {
+  /** `NumberStyles` flags (default `NumberStyles.Number`: white space and one sign around the digits, a point and group separators). */
+  styles?: number;
+  /** A culture of the table: `""` (invariant, the default), `en-US`, `en-GB`, `fr-FR`, `de-DE`, `es-ES`, `it-IT`, `pt-BR` or `ja-JP`, as ICU 74 writes them. */
+  culture?: string;
+  /** The major .NET version to imitate (default 9, which covers .NET Core 3.1 to 10; from 11 a space, U+00A0 and U+202F match each other as separators). */
+  dotnet?: number;
+}
+
+function parseSettings(options: ParseOptions): [number, string, number] {
+  const { styles = NumberStyles.Number, culture = "", dotnet = 9 } = options;
+  if (!Number.isInteger(styles) || styles < 0 || styles > 0x7fffffff) throw new RangeError("styles must be NumberStyles flags a decimal can use");
+  if (typeof culture !== "string") throw new TypeError("culture must be a string");
+  if (!Number.isInteger(dotnet) || dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
+  return [styles, culture, dotnet];
+}
+
 const LIMIT = 1n << 96n;
 const MAGNITUDE = LIMIT - 1n;
 const SIGN = 1n << 104n;
@@ -155,14 +193,26 @@ export class NetDecimal {
   }
 
   /**
-   * `decimal.TryParse(text, out d)` in the invariant culture, that is `NumberStyles.Number`: white space and one sign (before or after) around
-   * the digits, a point and commas between the digits (`" 1,234.50-"` is `-1234.50`); no exponent, currency or parentheses. `null` where .NET
-   * returns false, a value that does not fit included. The constructor is more lenient (it reads an exponent). `TypeError` when `text` is not a string.
+   * `decimal.TryParse(text, styles, provider, out d)`: `null` where .NET returns false (not a number in those styles, or a value that does not fit).
+   * By default `NumberStyles.Number` in the invariant culture: white space and one sign (before or after) around the digits, a point and group
+   * separators (`" 1,234.50-"` is `-1234.50`); no exponent, currency or parentheses. The constructor is more lenient (it reads an exponent).
+   * `TypeError` when `text` is not a string, `RangeError` for styles a decimal cannot use (.NET throws `ArgumentException`) or a culture that is not in the table.
    */
-  static tryParse(text: string): NetDecimal | null {
+  static tryParse(text: string, options: ParseOptions = {}): NetDecimal | null {
     if (typeof text !== "string") throw new TypeError(`tryParse needs a string, not ${typeof text}`);
-    const bits = native.tryParse(text);
+    const [styles, culture, dotnet] = parseSettings(options);
+    const bits = run(() => native.tryParseStyles(text, styles, culture, dotnet));
     return bits == null ? null : wrap(bits);
+  }
+
+  /**
+   * `decimal.Parse(text, styles, provider)`: like `tryParse`, but `FormatError` for a text that is not a number in those styles and `OverflowError`
+   * for a value that does not fit in 96 bits.
+   */
+  static parse(text: string, options: ParseOptions = {}): NetDecimal {
+    if (typeof text !== "string") throw new TypeError(`parse needs a string, not ${typeof text}`);
+    const [styles, culture, dotnet] = parseSettings(options);
+    return wrap(run(() => native.parseStyles(text, styles, culture, dotnet), text));
   }
 
   /**

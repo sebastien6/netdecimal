@@ -11,6 +11,7 @@ with the generator and oracle named below, and review the diff as a change of th
 | `bits_vectors.txt.gz` | `tools/live_oracle` (`gen_bits.py`) | `test_bits.py`, `bits.test.ts` |
 | `convert_vectors.txt.gz` | `tools/live_oracle` (`gen_convert.py`, `compare_convert.py --record`) | `test_convert.py`, `convert.test.ts` |
 | `parse_vectors.txt.gz` | `tools/live_oracle` (`gen_parse.py`, `compare_parse.py --record`) | `test_parse.py`, `parse.test.ts` |
+| `parse_styles_vectors.txt.gz` | `tools/live_oracle` (`gen_styles.py`, `compare_styles.py --record`; ICU 74) | `test_number_styles.py`, `number_styles.test.ts` |
 | `from_double_vectors.txt.gz`, `from_double_exact_vectors.txt.gz` | `tools/live_oracle` (`gen_double.py`) | `test_from_double.py` |
 | `from_single_vectors.txt.gz`, `from_single_exact_vectors.txt.gz` | `tools/live_oracle` (`gen_single.py`) | `test_from_single.py`, `vectors.test.ts` |
 | `wire_double_core3_vectors.txt.gz` | `tools/wire_oracle` (`gen_core3.py`, run on .NET Core 3.1.32 and on 5.0.17) | `test_wire_dotnet.py`, `vectors.test.ts` |

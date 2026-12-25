@@ -59,8 +59,11 @@ class NetDecimal:
     def from_bits(bits: list[int] | tuple[int, ...]) -> NetDecimal:
         """``new decimal(int[])``: the inverse of ``get_bits`` (``ValueError`` for flags that are not valid)."""
     @staticmethod
-    def try_parse(text: str) -> NetDecimal | None:
-        """``decimal.TryParse`` in the invariant culture (``NumberStyles.Number``): ``None`` where .NET returns false."""
+    def try_parse(text: str, styles: int = 111, culture: str = "", *, dotnet: int = 9) -> NetDecimal | None:
+        """``decimal.TryParse(text, styles, provider)`` (default ``Number``, invariant): ``None`` where .NET says false."""
+    @staticmethod
+    def parse(text: str, styles: int = 111, culture: str = "", *, dotnet: int = 9) -> NetDecimal:
+        """``decimal.Parse(text, styles, provider)``: ``ValueError`` for no number, ``OverflowError`` if too large."""
     @staticmethod
     def from_parts(lo: int, mid: int, hi: int, is_negative: bool, scale: int) -> NetDecimal:
         """``new decimal(lo, mid, hi, isNegative, scale)`` (``ValueError`` when ``scale`` is not from 0 to 28)."""

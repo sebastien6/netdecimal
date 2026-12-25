@@ -6,7 +6,7 @@
 #![cfg_attr(test, allow(dead_code))]
 use napi::bindgen_prelude::{BigInt, Error, Result};
 use napi_derive::napi;
-use netdecimal_core::{Decimal, MidpointRounding};
+use netdecimal_core::{Decimal, MidpointRounding, NumberFormat, NumberStyles};
 use std::cmp::Ordering;
 
 mod wire;
@@ -55,6 +55,36 @@ pub fn parse(text: String) -> Result<BigInt> {
 #[napi]
 pub fn try_parse(text: String) -> Option<BigInt> {
     Decimal::try_parse(&text).map(pack)
+}
+
+fn settings(styles: u32, culture: &str) -> Result<(NumberStyles, &'static NumberFormat)> {
+    let styles = NumberStyles(styles);
+    if !styles.is_valid() {
+        return Err(Error::from_reason("ND_STYLES"));
+    }
+    let format = NumberFormat::culture(culture).ok_or_else(|| Error::from_reason("ND_CULTURE"))?;
+    Ok((styles, format))
+}
+
+/// `decimal.Parse(text, styles, provider)` for a culture of the table: errors are `ND_STYLES`, `ND_CULTURE`, `ND_FORMAT` and `ND_OVERFLOW`.
+#[napi]
+pub fn parse_styles(text: String, styles: u32, culture: String, dotnet: u32) -> Result<BigInt> {
+    let (styles, format) = settings(styles, &culture)?;
+    out(Decimal::parse_styles(&text, styles, format, dotnet))
+}
+
+/// `decimal.TryParse(text, styles, provider, out d)`: the value, or `null` where .NET returns false; styles or a culture that are refused are errors.
+#[napi]
+pub fn try_parse_styles(
+    text: String,
+    styles: u32,
+    culture: String,
+    dotnet: u32,
+) -> Result<Option<BigInt>> {
+    let (styles, format) = settings(styles, &culture)?;
+    Decimal::try_parse_styles(&text, styles, format, dotnet)
+        .map(|d| d.map(pack))
+        .map_err(err)
 }
 
 /// The text of a value, all decimals kept.
