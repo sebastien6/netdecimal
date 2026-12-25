@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- **One benchmark protocol for Python, TypeScript and C#** (`benchmarks/METHOD.md`). Before, each harness had its own operands (seeds 7 and 42, a third generator in the Node
+  benchmark), TypeScript got one warm-up pass where .NET got 1.5 s, Python timed a `zip` comprehension, and the .NET reference figures were typed in. Now every language
+  reads `benchmarks/operands.txt`, runs the same indexed loop into an array made beforehand, warms up for 1.5 s, takes the median of 5 trials and subtracts the cost of
+  the loop itself (`benchmarks/workload.py`, `node/bench/perf.mjs`, `PerfOracle` in netdecimal-bench). `DOTNET_NS` was remeasured on .NET 11 (add 5, mul 4, div 22,
+  round2 14 ns; it was 9, 14, 81, 14). The same machine gives Python `NetDecimal` 34 ns for `add` and TypeScript 125 ns.
 - The charts (`make plot`, `make parity`, the accuracy chart) are drawn with plotly instead of matplotlib, through one module (`tools/charts.py`: the helix theme and a writer that saves an interactive HTML page and the PNG together). Pillow, which matplotlib needs, leaves the lock file with it. The PNG export needs a Chrome or Chromium.
 - `to_single(dotnet=11)` / `toSingle({ dotnet: 11 })` / `Decimal::to_f32_exact` now rounds once, as .NET 11 does: the float32 nearest to the decimal. It narrowed the
   nearest double before, which rounds twice and missed 39 of 3,300,000 conversions on .NET 11 (`-16777217.0000000009`, `16777217.0000000001`). Checked against

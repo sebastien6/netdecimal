@@ -1,62 +1,61 @@
 """Python-level benchmark: python Decimal vs the pure-Python NetDecimal vs the Rust NetDecimal (same operands, ns per operation).
 
-Run with ``make bench-python``. Reference .NET 11 on the same laptop: add 9 ns, mul 14 ns, div 81 ns, round 14 ns.
+Run with ``make bench-python``. The operands, the loop and the measuring protocol are the ones every language uses (benchmarks/METHOD.md):
+``benchmarks/operands.txt``, 1.5 s warm-up, median of 5 trials, the cost of the loop subtracted. The .NET figures are .NET 11 on the same laptop,
+measured by netdecimal-bench (``python bench/perf_matrix.py --only 11``).
 """
 
-import random
-import time
+import sys
+from collections.abc import Callable
 from decimal import Decimal, getcontext
+from pathlib import Path
+from typing import Any
 
 import netdecimal
 from netdecimal import NetDecimal, NetDecimalPy
 
-N, REPS = 1000, 100
-DOTNET_NS = {"add": 9, "mul": 14, "div": 81, "round2": 14}
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "benchmarks"))
+import operands
+import workload
+
+DOTNET_NS = {"add": 5, "mul": 4, "div": 22, "round2": 14}
 
 
-def operand() -> str:
-    """Return a business-like number: up to 8 integer digits, scale 0 to 6."""
-    ip, sc = random.randint(1, 8), random.randint(0, 6)
-    s = str(random.randint(1, 9)) + "".join(random.choice("0123456789") for _ in range(ip - 1))
-    return s + ("." + "".join(random.choice("0123456789") for _ in range(sc)) if sc else "")
+def time_one_more(xs: list[Any], ys: list[Any], f: Callable[[Any, Any], Any]) -> float:
+    """ns for one more operation, a function of two operands, net of a call to a function that returns its first argument."""
+    n = len(xs)
+    out: list[Any] = [None] * n
+
+    def call() -> None:
+        for i in range(n):
+            out[i] = f(xs[i], ys[i])
+
+    def empty() -> None:
+        for i in range(n):
+            out[i] = xs[i]
+
+    return max(workload.median_ns(call, n) - workload.median_ns(empty, n), 0.0)
 
 
-def bench(label: str, xs: list, ys: list, rnd, more=None) -> None:  # type: ignore[no-untyped-def,type-arg]
-    """Time add, mul, div and round(2) over the operand lists and print ns per operation.
-
-    ``more`` adds operations that exist in every class under another spelling: name -> function of two operands.
-    """
-    ops = {
-        "add": lambda: [x + y for x, y in zip(xs, ys, strict=True)],
-        "mul": lambda: [x * y for x, y in zip(xs, ys, strict=True)],
-        "div": lambda: [x / y for x, y in zip(xs, ys, strict=True)],
-        "round2": lambda: [rnd(x * y) for x, y in zip(xs, ys, strict=True)],
-    }
-    for name, g in (more or {}).items():
-        ops[name] = lambda g=g: [g(x, y) for x, y in zip(xs, ys, strict=True)]  # type: ignore[misc]
-    cells = []
-    for name, f in ops.items():
-        f()
-        t = time.perf_counter()
-        for _ in range(REPS):
-            f()
-        ns = (time.perf_counter() - t) / (N * REPS) * 1e9
-        cells.append(f"{name} {ns:6.0f} ns ({ns / DOTNET_NS[name]:4.0f}x .NET)" if name in DOTNET_NS else f"{name} {ns:6.0f} ns")
-    print(f"{label:24}" + "  ".join(cells))
+def bench(label: str, xs: list, ys: list, method_round: bool, more: dict | None = None) -> None:  # type: ignore[type-arg]
+    """Print ns per operation for add, mul, div and round(2), then the operations that exist in every class under another spelling."""
+    res = workload.measure(xs, ys, method_round=method_round)
+    cells = [f"{op} {res[op]:6.0f} ns ({res[op] / DOTNET_NS[op]:4.0f}x .NET)" for op in workload.OPS]
+    cells += [f"{name} {time_one_more(xs, ys, g):6.0f} ns" for name, g in (more or {}).items()]
+    print(f"{label:24}" + "  ".join(cells) + f"   [loop {res['loop']:.0f} ns]")
 
 
 if __name__ == "__main__":
-    random.seed(7)
-    a, b = [operand() for _ in range(N)], [operand() for _ in range(N)]
+    a, b = operands.load()
     print("backend:", netdecimal.BACKEND)
     getcontext().prec = 28
     # the same extra operations in each class: min of two, "is it an integer", the truncating cast to a 32-bit integer, the bits (the digits for Decimal), and a text read in the syntax of decimal.TryParse (Decimal reads a plain text, the closest it has)
     bench(
-        "python Decimal (C)", [Decimal(x) for x in a], [Decimal(x) for x in b], lambda d: round(d, 2),
+        "python Decimal (C)", [Decimal(x) for x in a], [Decimal(x) for x in b], False,
         {"min": lambda x, y: min(x, y), "is_integer": lambda x, _: x == x.to_integral_value(), "to_int": lambda x, _: int(x), "get_bits": lambda x, _: x.as_tuple(), "try_parse": lambda x, _: Decimal(" 1234567.89 ")},
     )  # fmt: skip
     for label, cls in (("NetDecimal pure python", NetDecimalPy), ("NetDecimal compiled", NetDecimal)):
         bench(
-            label, [cls(x) for x in a], [cls(x) for x in b], lambda d: d.round(2),
+            label, [cls(x) for x in a], [cls(x) for x in b], True,
             {"min": lambda x, y: cls.min(x, y), "is_integer": lambda x, _: x.is_integer(), "to_int": lambda x, _: x.to_int64(), "get_bits": lambda x, _: x.get_bits(), "try_parse": lambda x, _: cls.try_parse(" 1,234,567.89- ")},
         )  # fmt: skip

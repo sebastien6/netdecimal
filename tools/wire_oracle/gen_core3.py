@@ -25,7 +25,7 @@ def neighbour(x: float, step: int) -> float:
 
 
 def main(count: int, seed: int) -> None:
-    r = random.Random(seed)
+    r = random.Random(seed)  # nosec B311 - seeded test data, not security
     for _ in range(count // 2):
         pick = r.random()
         if pick < 0.4:
