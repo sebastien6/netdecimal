@@ -494,3 +494,31 @@ function unpackMany(words: BigUint64Array): NetDecimal[] {
 
   return result;
 }
+
+export function addMany(
+  xs: Iterable<Operand>,
+  ys: Iterable<Operand>,
+): NetDecimal[] {
+  const a = packMany(xs);
+  const b = packMany(ys);
+
+  if (a.length !== b.length) {
+    throw new RangeError("sequences have different lengths");
+  }
+
+  return unpackMany(run(() => native.addMany(a, b)));
+}
+
+export function mulMany(
+  xs: Iterable<Operand>,
+  ys: Iterable<Operand>,
+): NetDecimal[] {
+  const a = packMany(xs);
+  const b = packMany(ys);
+
+  if (a.length !== b.length) {
+    throw new RangeError("sequences have different lengths");
+  }
+
+  return unpackMany(run(() => native.mulMany(a, b)));
+}
