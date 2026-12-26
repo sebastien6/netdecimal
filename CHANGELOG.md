@@ -101,6 +101,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- Pure-Python backend only (the compiled backend and TypeScript were right): the scale of a zero product (`0 * 1.5` gave `0.0`, .NET gives `0`;
+  the rule of the runtime is now ported), the scale of a quotient that rounds to zero or to a short value, and `1 % 1.0000000000000000000000000001`
+  (`abs` rounded the divisor, so the result came back with 28 zeros). Checked against 2,000,000 operations on .NET 8 and 400,000 on each of .NET
+  Core 3.1, 5, 6, 7, 9, 10, 11: Rust, both Python backends and TypeScript differ only on the `%` of extreme operands (decision D20, where .NET is
+  inexact). The recorded-vector tests (`test_vectors.py`, `vectors.test.ts`) now fail on any difference of text, not just any difference of value.
 - Pure-Python backend only (platforms without a wheel; the compiled backend was right): `-x` and `abs(x)` rounded a 29-digit value to
   28 digits (`abs(MIN_VALUE)` gave `79228162514264337593543950340`). They no longer go through the 28-digit context.
 
