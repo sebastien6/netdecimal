@@ -1,6 +1,6 @@
 {
   "name": "netdecimal",
-  "version": "1.4.0-preview.2",
+  "version": "1.4.0-preview.3",
   "homepage": "https://sebastien6.github.io/netdecimal/typescript/index.html",
   "description": "The arithmetic of .NET System.Decimal and Newtonsoft-compatible JSON for Node (Rust core).",
   "license": "Apache-2.0",

@@ -570,11 +570,9 @@ def main() -> int:
     dotnet_exe = resolve_program(args.dotnet_exe)
     node_exe = resolve_program(args.node_exe)
 
-    # The culture tables (format, styles) need ICU: the invariant mode makes .NET refuse every culture. .NET Core 3.1 cannot load the ICU of a recent system.
-    needs_invariant = args.fx_version is not None and args.fx_version.startswith(("3.", "2."))
     dotnet_env = {
         **os.environ,
-        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1" if needs_invariant else "0",
+        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1",
         "DOTNET_NOLOGO": "1",
     }
 

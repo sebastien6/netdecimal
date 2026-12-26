@@ -726,7 +726,7 @@ wheels = [
 
 [[package]]
 name = "netdecimal"
-version = "1.4.0rc2"
+version = "1.4.0rc3"
 source = { editable = "." }
 
 [package.dev-dependencies]
