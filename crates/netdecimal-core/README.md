@@ -26,7 +26,11 @@ assert_eq!(r.to_string(), "2");                 // Math.Round default: half to e
 # Ok::<(), netdecimal_core::Error>(())
 ```
 
-`Decimal` implements `Eq` and `Hash` but not `Ord`: `1.5` and `1.50` are the same number but different values (the scale is part of the value). Compare numerically with `Decimal::compare`.
+`Decimal` implements `Eq`, `Hash` and `PartialOrd`, but not `Ord`: `1.5` and `1.50` are the same number but different values (the scale is part of the value), so `<` puts `1.5` before `1.50`. Compare numerically, as .NET `CompareTo` does, with `Decimal::compare`. (`Ord` would also hide the `min`, `max` and `clamp` methods of `Decimal`, which take references and keep the .NET tie rules.)
+
+The operators `+ - * / %` (and `+=` and the others), `Sum` and `Product` work like the integer ones: a result that does not fit, or a division by zero, panics. `try_add`, `try_sum` and the other `try_` methods return the error. `Default`, `num_traits::Zero` and `One` are there too.
+
+The feature `serde` (`netdecimal-core = { version = "1", features = ["serde"] }`) writes a `Decimal` as a string with its scale (`"1.50"`) and reads a string or an integer, never a float.
 
 See the [crate documentation](https://docs.rs/netdecimal-core) for the representation, the division rules and the known differences from .NET.
 

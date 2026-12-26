@@ -49,7 +49,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: node/pnpm-lock.yaml
       - name: Rust coverage
-        run: cargo llvm-cov -p netdecimal-core --lcov --output-path rust-lcov.info
+        run: cargo llvm-cov -p netdecimal-core --all-features --lcov --output-path rust-lcov.info
       - name: Python tests with coverage
         run: |
           uv sync --project python --locked --group dev --no-install-project --no-build

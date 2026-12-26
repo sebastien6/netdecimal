@@ -9,13 +9,13 @@ build: ## develop build of the extension (release)
 	cd python && $(MATURIN) develop --release
 test: test-rust test-python ## all tests
 test-rust: ## Rust unit/property/thread tests, debug build (overflow checks on)
-	cargo test -p netdecimal-core
+	cargo test -p netdecimal-core --all-features
 test-python: build ## Python tests (vectors recorded from .NET, both backends)
 	cd python && $(PY) -m pytest -q
 coverage: coverage-rust coverage-python coverage-node ## print the test coverage of the Rust core, the Python package and the TypeScript package
 coverage-rust: ## line coverage of netdecimal-core (needs cargo-llvm-cov: cargo install cargo-llvm-cov)
 	@echo "== Rust: netdecimal-core"
-	cargo llvm-cov -p netdecimal-core --summary-only
+	cargo llvm-cov -p netdecimal-core --all-features --summary-only
 coverage-python: build ## line coverage of the Python package (pure Python backend and the wrapper; the Rust code is in coverage-rust)
 	@echo "== Python: netdecimal"
 	cd python && $(PY) -m pytest -q --cov=netdecimal --cov-report=term-missing:skip-covered
@@ -32,6 +32,7 @@ test-miri: ## undefined behaviour and data races (nightly)
 	MIRIFLAGS="-Zmiri-disable-isolation" PROPTEST_CASES=30 cargo +nightly miri test -p netdecimal-core
 lint: ## clippy -D warnings, rustfmt, ruff, mypy --strict
 	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy -p netdecimal-core --all-targets --all-features -- -D warnings
 	cargo fmt --all -- --check
 	cd python && $(PY) -m ruff check src && $(PY) -m mypy
 	$(MAKE) lint-node

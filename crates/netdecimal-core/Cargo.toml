@@ -15,10 +15,16 @@ include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE", "Cargo.to
 num-bigint = "0.5"
 num-traits = "0.2"
 num-integer = "0.1"
+serde = { version = "1", optional = true, default-features = false }
+
+[features]
+# `Serialize` and `Deserialize` for Decimal: a string with the scale kept (`"1.50"`); read back from a string or an integer.
+serde = ["dep:serde"]
 
 [dev-dependencies]
 criterion = "0.8"
 proptest = "1"
+serde_json = "1"
 
 [[bench]]
 name = "ops"
