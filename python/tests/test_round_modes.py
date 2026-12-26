@@ -12,7 +12,11 @@ CLASSES = [NetDecimal, NetDecimalPy]
 
 @pytest.mark.parametrize("cls", CLASSES)
 def test_recorded_vectors(cls: type) -> None:
-    lines = [ln for ln in gzip.decompress((TESTDATA / "round_vectors.txt.gz").read_bytes()).decode().splitlines() if not ln.startswith("#")]
+    lines = [
+        ln
+        for ln in gzip.decompress((TESTDATA / "round_vectors.txt.gz").read_bytes()).decode().splitlines()
+        if not ln.startswith("#")
+    ]
     assert len(lines) == 40_000
     wrong = []
     for line in lines:
