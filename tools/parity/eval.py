@@ -32,7 +32,7 @@ def arithmetic(line: str) -> str:
         if op == "rem":
             return str(x % y)
         if op == "round":
-            return str(x.round(int(dp), MidpointRounding.AWAY_FROM_ZERO if mode == "away" else MidpointRounding.TO_EVEN))
+            return str(x.round(int(dp), MidpointRounding(mode)))
         return str({"trunc": x.truncate, "floor": x.floor, "ceil": x.ceiling}[op]())
     except OverflowError:
         return "ERR:overflow"

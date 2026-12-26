@@ -38,7 +38,7 @@ def _run(cls: type, op: str, a: str, b: str, dp: str, mode: str) -> str:
         elif op == "rem":
             r = x % y
         elif op == "round":
-            r = x.round(int(dp), MidpointRounding.AWAY_FROM_ZERO if mode == "away" else MidpointRounding.TO_EVEN)
+            r = x.round(int(dp), MidpointRounding(mode))
         elif op == "trunc":
             r = x.truncate()
         elif op == "floor":

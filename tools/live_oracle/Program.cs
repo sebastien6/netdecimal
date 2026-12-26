@@ -110,7 +110,14 @@ while ((line = Console.ReadLine()) != null)
         decimal a = f[1].Length > 0 ? decimal.Parse(f[1], NumberStyles.Float, inv) : 0m;
         decimal b = f[2].Length > 0 ? decimal.Parse(f[2], NumberStyles.Float, inv) : 0m;
         int dp = f[3].Length > 0 ? int.Parse(f[3]) : 0;
-        var mode = f[4] == "away" ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven;
+        var mode = f[4] switch
+        {
+            "away" => MidpointRounding.AwayFromZero,
+            "zero" => MidpointRounding.ToZero,
+            "down" => MidpointRounding.ToNegativeInfinity,
+            "up" => MidpointRounding.ToPositiveInfinity,
+            _ => MidpointRounding.ToEven,
+        };
         decimal v = f[0] switch
         {
             "parse" => a,

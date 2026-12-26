@@ -144,13 +144,15 @@ pub fn negate(a: BigInt) -> Result<BigInt> {
     Ok(pack(-unpack(&a)?))
 }
 
-/// `Math.Round`; `decimals` is checked by the caller to be 0 to 28.
+/// `Math.Round`; `decimals` is checked by the caller to be 0 to 28. `mode`: 0 ToEven, 1 AwayFromZero, 2 ToZero, 3 ToNegativeInfinity, 4 ToPositiveInfinity.
 #[napi]
-pub fn round(a: BigInt, decimals: u32, away_from_zero: bool) -> Result<BigInt> {
-    let mode = if away_from_zero {
-        MidpointRounding::AwayFromZero
-    } else {
-        MidpointRounding::ToEven
+pub fn round(a: BigInt, decimals: u32, mode: u32) -> Result<BigInt> {
+    let mode = match mode {
+        1 => MidpointRounding::AwayFromZero,
+        2 => MidpointRounding::ToZero,
+        3 => MidpointRounding::ToNegativeInfinity,
+        4 => MidpointRounding::ToPositiveInfinity,
+        _ => MidpointRounding::ToEven,
     };
     Ok(pack(unpack(&a)?.round(decimals, mode)))
 }

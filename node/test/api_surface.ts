@@ -235,6 +235,23 @@ export function collect(dist = new URL("../dist/", import.meta.url)): Surface {
   return surface;
 }
 
+/** The same type, or a frozen object (an enum of strings) that only gained entries: `Readonly<{ readonly A: "a"; }>` to `... readonly B: "b"; }>`. */
+export function sameType(was: string, now: string): boolean {
+  if (was === now) return true;
+  const entries = (type: string): string[] | null => {
+    const m = /^Readonly<\{(.*)\}>$/s.exec(type);
+    return m
+      ? (m[1] ?? "")
+          .split(";")
+          .map((e) => e.trim())
+          .filter(Boolean)
+      : null;
+  };
+  const before = entries(was);
+  const after = entries(now);
+  return before !== null && after !== null && before.every((e) => after.includes(e));
+}
+
 function sameParams(where: string, was: Param[], now: Param[], out: string[]): void {
   for (const [i, [name, optional, type]] of was.entries()) {
     const cur = now[i];
@@ -280,7 +297,7 @@ export function problems(recorded: Surface, current: Surface): string[] {
       }
       if (was.extends !== undefined && was.extends !== now.extends) out.push(`${where} no longer extends ${was.extends}`);
       if (was.params && now.params) sameParams(where, was.params, now.params, out);
-      if (was.type !== undefined && was.type !== now.type) out.push(`${where}: type changed from \`${was.type}\` to \`${now.type}\``);
+      if (was.type !== undefined && !sameType(was.type, now.type ?? "")) out.push(`${where}: type changed from \`${was.type}\` to \`${now.type}\``);
       for (const [m, wasMember] of Object.entries(was.members ?? {})) {
         const nowMember = now.members?.[m];
         if (!nowMember) out.push(`${where}.${m} was removed`);

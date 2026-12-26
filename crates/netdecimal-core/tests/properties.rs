@@ -163,3 +163,16 @@ fn fit_big_of_a_huge_scale_is_zero_without_allocating_it() {
         assert_eq!((d.mantissa(), d.scale(), d.is_negative()), (0, 28, false));
     }
 }
+
+#[test]
+fn directed_rounding_modes() {
+    let d = |s: &str| s.parse::<Decimal>().unwrap();
+    let r = |s: &str, m| d(s).round(0, m).to_string();
+    assert_eq!(r("2.5", MidpointRounding::ToZero), "2");
+    assert_eq!(r("-2.5", MidpointRounding::ToZero), "-2");
+    assert_eq!(r("-2.5", MidpointRounding::ToNegativeInfinity), "-3");
+    assert_eq!(r("2.1", MidpointRounding::ToPositiveInfinity), "3");
+    assert_eq!(r("-0.4", MidpointRounding::ToPositiveInfinity), "0");
+    assert_eq!(r("2.5", MidpointRounding::AwayFromZero), "3");
+    assert_eq!(r("2.5", MidpointRounding::ToEven), "2");
+}

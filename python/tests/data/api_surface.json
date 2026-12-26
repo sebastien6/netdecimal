@@ -1669,7 +1669,10 @@
     "enums": {
       "MidpointRounding": {
         "AWAY_FROM_ZERO": "away",
-        "TO_EVEN": "even"
+        "TO_EVEN": "even",
+        "TO_NEGATIVE_INFINITY": "down",
+        "TO_POSITIVE_INFINITY": "up",
+        "TO_ZERO": "zero"
       }
     },
     "functions": {

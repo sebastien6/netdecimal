@@ -38,8 +38,16 @@ fuzz_target!(|i: In| {
     assert_eq!(a.try_add(&b), b.try_add(&a));
     assert_eq!(a.try_mul(&b), b.try_mul(&a));
     assert_eq!(a.compare(&b), b.compare(&a).reverse());
-    let mode = if i.away { MidpointRounding::AwayFromZero } else { MidpointRounding::ToEven };
-    assert!(valid(&a.round((i.dp % 29) as u32, mode)));
+    let dp = (i.dp % 29) as u32;
+    for mode in [MidpointRounding::ToEven, MidpointRounding::AwayFromZero, MidpointRounding::ToZero] {
+        assert!(valid(&a.round(dp, mode)));
+    }
+    // the directed modes bracket the value, and the nearest modes stay between them
+    let (low, high) = (a.round(dp, MidpointRounding::ToNegativeInfinity), a.round(dp, MidpointRounding::ToPositiveInfinity));
+    assert!(valid(&low) && valid(&high));
+    assert!(low.compare(&a).is_le() && a.compare(&high).is_le());
+    let near = a.round(dp, if i.away { MidpointRounding::AwayFromZero } else { MidpointRounding::ToEven });
+    assert!(low.compare(&near).is_le() && near.compare(&high).is_le());
     for r in [a.trunc(), a.floor(), a.ceil()] {
         assert!(valid(&r));
     }

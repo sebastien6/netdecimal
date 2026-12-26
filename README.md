@@ -23,6 +23,8 @@ Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; 
 
 **API documentation:** [Python](https://sebastien6.github.io/netdecimal/python/netdecimal.html) · [TypeScript / Node](https://sebastien6.github.io/netdecimal/typescript/index.html) · [Rust](https://docs.rs/netdecimal-core)
 
+[Github page]( https://sebastien6.github.io/netdecimal/)
+
 This repository holds: `crates/`, the Rust workspace (the crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core) and the PyO3 and napi-rs bindings); `python/`, the Python package; `node/`, the TypeScript package; `testdata/`, the answers recorded from real .NET that all of them replay; `tools/`, the .NET oracles, the parity run and the release scripts.
 
 A .NET decimal is a 96-bit integer with a scale from 0 to 28. Python's `decimal.Decimal` has neither limit and rounds to significant digits, so migrated code gets different last digits, scales and overflow behaviour. `NetDecimal` computes exactly with `decimal` and fits every result to the .NET rules: scale capped at 28, 96-bit range (`OverflowError`), half-to-even rounding of a result that does not fit, scale of the operands kept (`1.50 * 2 == 3.00`), trailing zeros of a quotient stripped.
@@ -32,7 +34,7 @@ from netdecimal import NetDecimal, MidpointRounding
 NetDecimal("1.50") * 2                    # 3.00
 NetDecimal(1) / 3                         # 0.3333333333333333333333333333
 NetDecimal("2.5").round(0)                # 2   (Math.Round, ToEven)
-NetDecimal("2.5").round(0, MidpointRounding.AWAY_FROM_ZERO)   # 3
+NetDecimal("2.5").round(0, MidpointRounding.AWAY_FROM_ZERO)   # 3 (also TO_ZERO, TO_NEGATIVE_INFINITY, TO_POSITIVE_INFINITY)
 ```
 Floats are refused on purpose: build values from text or integers. The one sanctioned way in is the explicit `NetDecimal.from_double(x, dotnet=9)`, the `(decimal)double` cast of .NET. Its result depends on the .NET version, so you say which one to imitate (`dotnet` is the major version of the runtime; default 9):
 

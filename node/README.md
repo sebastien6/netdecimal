@@ -15,7 +15,7 @@ import { dumps, loads } from "netdecimal/wire";
 
 new NetDecimal("1.50").mul(2).toString();                              // "3.00"
 new NetDecimal(1).div(3).toString();                                   // "0.3333333333333333333333333333"
-new NetDecimal("2.5").round(0, MidpointRounding.AwayFromZero);         // 3
+new NetDecimal("2.5").round(0, MidpointRounding.AwayFromZero);         // 3 (also ToZero, ToNegativeInfinity, ToPositiveInfinity)
 NetDecimal.fromDouble(0.1, { dotnet: 11 });                            // the (decimal)double cast of a given .NET version
 total(["0.1", "0.2", "0.3"]);                                          // 0.6, in one native call
 

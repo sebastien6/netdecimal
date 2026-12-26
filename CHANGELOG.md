@@ -19,6 +19,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **All five rounding modes of `Math.Round`** (`MidpointRounding.ToZero`, `ToNegativeInfinity`, `ToPositiveInfinity` next to `ToEven` and `AwayFromZero`): Rust `MidpointRounding` (a `#[non_exhaustive]` enum, so this adds variants), Python `MidpointRounding.TO_ZERO`, `TO_NEGATIVE_INFINITY`, `TO_POSITIVE_INFINITY`, TypeScript `MidpointRounding.ToZero`, `ToNegativeInfinity`, `ToPositiveInfinity`. 200,000 roundings per runtime: .NET Core 3.1 and 5 to 11 answer identically, and Rust, both Python backends and TypeScript match them; 40,000 recorded (`testdata/dotnet/round_vectors.txt.gz`).
 - **Benchmark charts on the documentation site**: the `docs` workflow checks out `netdecimal-bench`, copies its interactive plotly pages (and PNGs) to `benchmarks/` on GitHub Pages and links them from the front page (`tools/docs/benchmarks.py`). Nothing is shown until the pages are committed there (`make results` in that repository).
 - **`styles` suite in the parity run**: parse with `NumberStyles` and nine cultures, Python and TypeScript against real .NET.
 - **`NumberStyles` and cultures for `parse` / `try_parse`** (Rust `Decimal::parse_styles`, Python `NetDecimal.parse` and `try_parse(text, styles, culture, dotnet=)`, TypeScript

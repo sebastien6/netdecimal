@@ -34,10 +34,22 @@ Operand = Union["NetDecimal", Decimal, int, str]
 
 
 class MidpointRounding(enum.Enum):
-    """The two modes of ``Math.Round`` that matter: ToEven (default in .NET) and AwayFromZero."""
+    """The modes of ``Math.Round`` (.NET Core 3.0 and later): ToEven (the .NET default), AwayFromZero and the directed ones."""
 
     TO_EVEN = "even"
     AWAY_FROM_ZERO = "away"
+    TO_ZERO = "zero"
+    TO_NEGATIVE_INFINITY = "down"
+    TO_POSITIVE_INFINITY = "up"
+
+
+_ROUNDINGS = {
+    MidpointRounding.TO_EVEN: ROUND_HALF_EVEN,
+    MidpointRounding.AWAY_FROM_ZERO: ROUND_HALF_UP,
+    MidpointRounding.TO_ZERO: ROUND_DOWN,
+    MidpointRounding.TO_NEGATIVE_INFINITY: ROUND_FLOOR,
+    MidpointRounding.TO_POSITIVE_INFINITY: ROUND_CEILING,
+}
 
 
 class NumberStyles(enum.IntFlag):
@@ -860,7 +872,7 @@ class NetDecimal:
             raise ValueError("decimals must be between 0 and 28")
         if decimals >= self.scale:
             return self
-        rounding = ROUND_HALF_EVEN if mode is MidpointRounding.TO_EVEN else ROUND_HALF_UP
+        rounding = _ROUNDINGS[mode]
         with localcontext() as ctx:
             ctx.prec = _PREC
             return self._of(self._d.quantize(_ONE.scaleb(-decimals), rounding=rounding))

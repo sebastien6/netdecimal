@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { DivideByZeroError, FormatError, MidpointRounding, NetDecimal, OverflowError } from "../ts/index.ts";
+import { DivideByZeroError, FormatError, type MidpointRounding, NetDecimal, OverflowError } from "../ts/index.ts";
 import { Double, NetDate, NetDateTime } from "../ts/wire.ts";
 
 export function lines(name: string): string[] {
@@ -28,7 +28,7 @@ export function evaluate(line: string): string {
       case "rem":
         return x.rem(y).toString();
       case "round":
-        return x.round(Number(dp), mode === "away" ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven).toString();
+        return x.round(Number(dp), mode as MidpointRounding).toString();
       case "trunc":
         return x.truncate().toString();
       case "floor":
