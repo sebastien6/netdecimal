@@ -17,7 +17,6 @@ tools/live_oracle/obj/
 tools/live_oracle/out*/
 tools/live_oracle/oracle*/
 benchmarks/results/*.json
-benchmarks/results/*.html
 .venv-al/
 tools/wire_oracle/obj/
 tools/wire_oracle/bin/
