@@ -17,7 +17,8 @@ HEAD = (
 def main(inputs: str, net8: str, net6: str, net5: str, out: str) -> None:
     lines = open(inputs).read().splitlines()
     answers = [open(p).read().split("\n")[:-1] for p in (net8, net6, net5)]
-    assert all(len(a) == len(lines) for a in answers)
+    if any(len(a) != len(lines) for a in answers):
+        sys.exit("every answers file needs one line per input")
     rows = []
     for k, line in enumerate(lines):
         _, text, hexed, culture = line.split("|")
