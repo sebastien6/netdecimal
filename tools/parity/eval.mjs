@@ -16,7 +16,7 @@ function arithmetic(line) {
       case "mul": return x.mul(y).toString();
       case "div": return x.div(y).toString();
       case "rem": return x.rem(y).toString();
-      case "round": return x.round(Number(dp), mode === "away" ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven).toString();
+      case "round": return x.round(Number(dp), mode).toString();
       case "trunc": return x.truncate().toString();
       case "floor": return x.floor().toString();
       case "ceil": return x.ceiling().toString();

@@ -14,9 +14,16 @@ export { DivideByZeroError, FormatError, OverflowError };
 /** What a decimal can be built from. A `number` must be a safe integer: a fraction would already have lost digits. */
 export type Operand = NetDecimal | string | bigint | number;
 
-/** The two modes of `Math.Round` that matter: `ToEven` (the .NET default) and `AwayFromZero`. */
-export const MidpointRounding = Object.freeze({ ToEven: "even", AwayFromZero: "away" } as const);
+/** The modes of `Math.Round` (.NET Core 3.0 and later): `ToEven` (the .NET default), `AwayFromZero`, and the directed `ToZero`, `ToNegativeInfinity`, `ToPositiveInfinity`. */
+export const MidpointRounding = Object.freeze({
+  ToEven: "even",
+  AwayFromZero: "away",
+  ToZero: "zero",
+  ToNegativeInfinity: "down",
+  ToPositiveInfinity: "up",
+} as const);
 export type MidpointRounding = (typeof MidpointRounding)[keyof typeof MidpointRounding];
+const ROUNDING_CODES: Record<string, number> = { even: 0, away: 1, zero: 2, down: 3, up: 4 };
 
 /** `System.Globalization.NumberStyles` (the values of .NET), combined with `|`. `AllowHexSpecifier` is refused for a decimal. */
 export const NumberStyles = Object.freeze({
@@ -376,7 +383,7 @@ export class NetDecimal {
   /** `Math.Round(value, decimals, mode)`; no digit is added when `decimals` is at least the scale. */
   round(decimals = 0, mode: MidpointRounding = MidpointRounding.ToEven): NetDecimal {
     if (!Number.isInteger(decimals) || decimals < 0 || decimals > 28) throw new RangeError("decimals must be between 0 and 28");
-    return wrap(run(() => native.round(this.#bits, decimals, mode === MidpointRounding.AwayFromZero)));
+    return wrap(run(() => native.round(this.#bits, decimals, ROUNDING_CODES[mode] ?? 0)));
   }
 
   /** `Math.Truncate`. */

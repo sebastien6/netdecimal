@@ -2,7 +2,7 @@
 // (update it with `node --experimental-strip-types test/api_surface.ts --update`, which refuses to record a loss).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { collect, merge, parse, problems, RECORD, type Surface } from "./api_surface.ts";
+import { collect, merge, parse, problems, RECORD, type Surface, sameType } from "./api_surface.ts";
 
 const recorded = (): Surface => JSON.parse(readFileSync(RECORD, "utf8")) as Surface;
 const clone = (s: Surface): Surface => structuredClone(s);
@@ -22,6 +22,14 @@ describe("public API of the TypeScript package", () => {
 });
 
 describe("the checker itself", () => {
+  it("lets a frozen object gain entries but not lose or change one", () => {
+    const one = 'Readonly<{ readonly A: "a"; }>';
+    expect(sameType(one, 'Readonly<{ readonly A: "a"; readonly B: "b"; }>')).toBe(true);
+    expect(sameType('Readonly<{ readonly A: "a"; readonly B: "b"; }>', one)).toBe(false);
+    expect(sameType(one, 'Readonly<{ readonly A: "x"; }>')).toBe(false);
+    expect(sameType("string", "number")).toBe(false);
+  });
+
   const base = parse(`
     export interface Options { a?: number; }
     export declare class C {

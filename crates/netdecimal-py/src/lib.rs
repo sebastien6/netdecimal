@@ -413,10 +413,12 @@ impl NetDecimal {
             None => MidpointRounding::ToEven,
             Some(m) => {
                 let v: String = m.getattr("value")?.extract()?;
-                if v == "away" {
-                    MidpointRounding::AwayFromZero
-                } else {
-                    MidpointRounding::ToEven
+                match v.as_str() {
+                    "away" => MidpointRounding::AwayFromZero,
+                    "zero" => MidpointRounding::ToZero,
+                    "down" => MidpointRounding::ToNegativeInfinity,
+                    "up" => MidpointRounding::ToPositiveInfinity,
+                    _ => MidpointRounding::ToEven,
                 }
             }
         };

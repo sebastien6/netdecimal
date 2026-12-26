@@ -751,10 +751,10 @@ fn rem(a: &Decimal, b: &Decimal) -> Result {
     }
 }
 
-/// `Math.Round(a, dp, mode)`: rounds to `dp` decimals (half to even, or half away from zero when `away` is true).
+/// `Math.Round(a, dp, mode)`: rounds to `dp` decimals by `mode`.
 ///
 /// Nothing is added when `dp >= a.s`. The result scale is `min(dp, a.s)`.
-fn round(a: &Decimal, dp: u32, away: bool) -> Decimal {
+fn round(a: &Decimal, dp: u32, mode: MidpointRounding) -> Decimal {
     if dp >= a.s {
         return *a;
     }
@@ -762,11 +762,14 @@ fn round(a: &Decimal, dp: u32, away: bool) -> Decimal {
     let q = a.m / p;
     let r = a.m % p;
     let twice = r * 2;
-    let q = if twice > p || (twice == p && (away || q & 1 == 1)) {
-        q + 1
-    } else {
-        q
+    let up = match mode {
+        MidpointRounding::ToEven => twice > p || (twice == p && q & 1 == 1),
+        MidpointRounding::AwayFromZero => twice >= p,
+        MidpointRounding::ToZero => false,
+        MidpointRounding::ToNegativeInfinity => a.neg && r != 0,
+        MidpointRounding::ToPositiveInfinity => !a.neg && r != 0,
     };
+    let q = if up { q + 1 } else { q };
     Decimal {
         neg: a.neg && q != 0,
         m: q,
@@ -959,15 +962,21 @@ fn from_i128(v: i128) -> Result {
     fit_u128(v < 0, v.unsigned_abs(), 0, false)
 }
 
-/// How [`Decimal::round`] resolves a value exactly halfway between two candidates (.NET `MidpointRounding`).
+/// How [`Decimal::round`] rounds (.NET `MidpointRounding`): the two midpoint rules, and the three directed modes that ignore the midpoint.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum MidpointRounding {
     /// Round to the nearest even digit (banker's rounding, the .NET default).
     #[default]
     ToEven,
-    /// Round away from zero.
+    /// Round to the nearest value, a value exactly halfway away from zero.
     AwayFromZero,
+    /// Round towards zero (the directed mode `MidpointRounding.ToZero`, .NET Core 3.0 and later).
+    ToZero,
+    /// Round towards negative infinity (`MidpointRounding.ToNegativeInfinity`).
+    ToNegativeInfinity,
+    /// Round towards positive infinity (`MidpointRounding.ToPositiveInfinity`).
+    ToPositiveInfinity,
 }
 
 impl Decimal {
@@ -1360,11 +1369,7 @@ impl Decimal {
     /// `min(decimals, scale)`.
     #[must_use]
     pub fn round(&self, decimals: u32, mode: MidpointRounding) -> Decimal {
-        round(
-            self,
-            decimals,
-            matches!(mode, MidpointRounding::AwayFromZero),
-        )
+        round(self, decimals, mode)
     }
 
     /// `Math.Truncate`: the integral part, towards zero, with scale 0.

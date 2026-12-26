@@ -15,7 +15,7 @@
   },
   "MidpointRounding": {
    "kind": "const",
-   "type": "Readonly<{ readonly ToEven: \"even\"; readonly AwayFromZero: \"away\"; }>"
+   "type": "Readonly<{ readonly ToEven: \"even\"; readonly AwayFromZero: \"away\"; readonly ToZero: \"zero\"; readonly ToNegativeInfinity: \"down\"; readonly ToPositiveInfinity: \"up\"; }>"
   },
   "type MidpointRounding": {
    "kind": "type",

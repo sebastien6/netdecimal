@@ -19,6 +19,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **All five rounding modes of `Math.Round`** (`MidpointRounding.ToZero`, `ToNegativeInfinity`, `ToPositiveInfinity` next to `ToEven` and `AwayFromZero`): Rust `MidpointRounding` (a `#[non_exhaustive]` enum, so this adds variants), Python `MidpointRounding.TO_ZERO`, `TO_NEGATIVE_INFINITY`, `TO_POSITIVE_INFINITY`, TypeScript `MidpointRounding.ToZero`, `ToNegativeInfinity`, `ToPositiveInfinity`. 200,000 roundings per runtime: .NET Core 3.1 and 5 to 11 answer identically, and Rust, both Python backends and TypeScript match them; 40,000 recorded (`testdata/dotnet/round_vectors.txt.gz`).
 - **`NumberStyles` and cultures for `parse` / `try_parse`** (Rust `Decimal::parse_styles`, Python `NetDecimal.parse` and `try_parse(text, styles, culture, dotnet=)`, TypeScript
   `NetDecimal.parse` and `tryParse(text, { styles, culture, dotnet })`): every style a decimal accepts (parentheses, exponent, currency symbol, trailing sign, thousands...)
   in the invariant culture and in en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR and ja-JP, from a fixed table (ICU 74 / CLDR 44; the machine's culture is never read).
