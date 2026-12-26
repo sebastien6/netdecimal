@@ -1,12 +1,12 @@
 # netdecimal monorepo: crates/ (Rust core and the PyO3 and napi-rs bindings), python/ (Python package), node/ (TypeScript package), tools/ (oracles, parity, release).
-PY ?= $(CURDIR)/python/.venv/bin/python
-MATURIN ?= $(CURDIR)/python/.venv/bin/maturin
+PY ?= uv run --python $(CURDIR)/python/.venv/bin/python
+MATURIN ?= uv run $(CURDIR)/python/.venv/bin/maturin
 FUZZ_DURATION ?= 30
 .PHONY: node-build lint-node coverage coverage-rust coverage-python coverage-node bench-wire bench-node bench-all test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
-	cd python && VIRTUAL_ENV=$(CURDIR)/python/.venv $(MATURIN) develop --release --uv
+	cd python && $(MATURIN) develop --release
 test: test-rust test-python ## all tests
 test-rust: ## Rust unit/property/thread tests, debug build (overflow checks on)
 	cargo test -p netdecimal-core

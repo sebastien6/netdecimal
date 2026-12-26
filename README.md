@@ -183,9 +183,9 @@ documents (no difference).
 ## How it was checked
 `from_double`: 10,000,000 doubles (ties at the 15th digit, exponent limits, powers of ten and two, subnormals, NaN, infinities) compared with .NET 6, 8 and 9 (legacy mode, identical answers, text and scale) and with .NET 11 (exact mode): 0 differences in Rust and in pure Python. A further 300,000 doubles were compared with .NET Core 3.1, 5, 6, 7, 8, 9, 10 (legacy mode) and 11 (exact mode): 0 differences. 200,000 recorded answers per mode are replayed by `python/tests/test_from_double.py` (no .NET needed).
 
-114,543 operations (parse, add, sub, mul, div, rem, round, truncate, floor, ceiling; limits, 1E-28, rounding ties, random values up to 28 digits) were recorded from the real .NET System.Decimal; `python/tests/test_vectors.py` replays them (data files only, no .NET needed). Result: 99.1 % identical text, no different value except 3 remainders of extreme operands where .NET itself is inexact.
+114,543 operations (parse, add, sub, mul, div, rem, round, truncate, floor, ceiling; limits, 1E-28, rounding ties, random values up to 28 digits) were recorded from the real .NET System.Decimal; `python/tests/test_vectors.py` replays them (data files only, no .NET needed). Result: identical text (value and scale, zeros and quotients included) except 3 remainders of extreme operands where .NET itself is inexact.
 
-Known differences (same value, other scale): the scale .NET gives to a zero result (`0` or `0.0` depending on the size of the operands) and the scale of a few quotients.
+Scale rules checked on 2,000,000 more operations against .NET 8 (and 400,000 on each of .NET Core 3.1, 5, 6, 7, 9, 10, 11), in Python and TypeScript: the only differences are the `%` of extreme operands above, so the scale of a zero result and of a quotient is .NET's.
 
 Apache License 2.0 (see `LICENSE` and `NOTICE`). Contributions: see `CONTRIBUTING.md`; releases: see `CHANGELOG.md`.
 

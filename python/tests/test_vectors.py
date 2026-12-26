@@ -70,10 +70,16 @@ def test_dotnet_vectors(cls: type) -> None:
             stats["scale only"] += 1
         else:
             stats["value"] += 1
-            assert op == "rem" and b == "1.0000000000000000000000000001" and a.lstrip("-") in KNOWN_VALUE_DIFFS, (op, a, b, e, r)
+            assert (
+                op == "rem"
+                and b == "1.0000000000000000000000000001"
+                and a.lstrip("-") in KNOWN_VALUE_DIFFS
+            ), (op, a, b, e, r)
     assert stats["error class"] == 0
+    # the scale of every result is .NET's too: only the known remainders differ
+    assert stats["scale only"] == 0, stats
     assert stats["value"] <= 3
-    assert stats["identical"] / len(inputs) >= 0.99, stats
+    assert stats["identical"] >= len(inputs) - 3, stats
 
 
 def test_rust_is_at_least_as_close_to_dotnet_as_python() -> None:
