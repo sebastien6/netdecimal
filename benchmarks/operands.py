@@ -23,7 +23,7 @@ def operand(rng: random.Random) -> str:
 
 def generate() -> list[tuple[str, str]]:
     """The pairs of the file, from the seed."""
-    rng = random.Random(SEED)
+    rng = random.Random(SEED)  # nosec B311 - seeded benchmark data, not security
     xs = [operand(rng) for _ in range(COUNT)]
     ys = [operand(rng) for _ in range(COUNT)]
     return list(zip(xs, ys, strict=True))
