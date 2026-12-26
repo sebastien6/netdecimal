@@ -268,11 +268,15 @@ export class NetDecimal {
     }
     if (value instanceof NetDecimal) {
       if (value.#small() >= 0) {
+        // a small value: copy the fields, the bigint may still be absent (built on first use)
         this.#m = value.#m;
         this.#s = value.#s;
         this.#n = value.#n;
+        this.#bits = value.#bits;
+      } else {
+        // a large value or a product: this copy is read again from its bits
+        this.#bits = value.bits;
       }
-      this.#bits = value.#m >= 0 ? value.#bits : value.bits; // a large value or a product is read again from its bits
       return;
     }
     this.#bits = bitsOf(value);
