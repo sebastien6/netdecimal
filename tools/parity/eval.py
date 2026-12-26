@@ -1,4 +1,4 @@
-"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|single|convert|members|bits|parse|styles|json < inputs``."""
+"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|single|convert|members|bits|parse|styles|format|json < inputs``."""
 
 import base64
 import importlib.util
@@ -140,6 +140,16 @@ def styles(line: str) -> str:
     return "|".join(map(str, d.get_bits()))
 
 
+def fmt(line: str) -> str:
+    """Answer one "fmt|decimal text|hex of the UTF-8 format|culture" line as the oracle writes it (the hex of the result, or ERR:Format)."""
+    _, text, hexed, culture = line.split("|")
+    try:
+        result = NetDecimal(text).to_string(bytes.fromhex(hexed).decode("utf-8"), culture, dotnet=int(os.environ.get("PARITY_DOTNET", "9")))
+    except ValueError as error:
+        return "ERR:Range" if "1,000,000" in str(error) else "ERR:Format"
+    return result.encode("utf-8").hex()
+
+
 def main() -> None:
     """Answer every line of standard input."""
     spec = importlib.util.spec_from_file_location("trees", TOOLS / "wire_oracle" / "compare_python.py")
@@ -156,6 +166,7 @@ def main() -> None:
         "bits": bits,
         "parse": parse,
         "styles": styles,
+        "format": fmt,
         "json": lambda line: base64.b64encode(dumps(trees.build(json.loads(line)))).decode(),
     }[sys.argv[1]]
     for line in sys.stdin:

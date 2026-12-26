@@ -464,9 +464,23 @@ export class NetDecimal {
     return run(() => native.toSingle(this.#bits, dotnetExact(options)));
   }
 
-  /** Text in the invariant culture with all its decimals. */
-  toString(): string {
-    return run(() => native.format(this.#bits));
+  /**
+   * Text in the invariant culture with all its decimals; or, with a `format`, `decimal.ToString(format, provider)`: a standard format (`"N2"`,
+   * `"C"`, `"P1"`, `"E3"`, `"F0"`, `"G"`, `"R"`) or a custom one (`"#,##0.00"`, `"0.0%"`, `"0.###E+00"`), written with the symbols of
+   * `options.culture` (a culture of the table, the invariant culture by default).
+   *
+   * `options.dotnet` is the major .NET version to imitate: before 7 `"R"` is refused for a decimal, before 6 a precision has at most two digits
+   * (`"F100"` is then a custom format); 7 and later, 9 by default, agree.
+   *
+   * `FormatError` for a format .NET refuses (`"D"`, `"X"`), `RangeError` for a precision above 1,000,000 digits or a culture that is not in the table.
+   */
+  toString(format?: string, options: { culture?: string; dotnet?: number } = {}): string {
+    if (format === undefined) return run(() => native.format(this.#bits));
+    if (typeof format !== "string") throw new TypeError("format must be a string");
+    const { culture = "", dotnet = 9 } = options;
+    if (typeof culture !== "string") throw new TypeError("culture must be a string");
+    if (!Number.isInteger(dotnet) || dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
+    return run(() => native.formatWith(this.#bits, format, culture, dotnet));
   }
 
   /** A string: `JSON.stringify` cannot keep a decimal. Use `netdecimal/wire` to write it as a number. */

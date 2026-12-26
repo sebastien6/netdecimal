@@ -53,6 +53,7 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+mod format;
 mod number;
 mod u256;
 use num_bigint::BigUint;

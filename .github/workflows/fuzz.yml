@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [fuzz_parse, fuzz_ops, fuzz_fit, fuzz_from_f64, fuzz_from_f64_exact, fuzz_from_f32, fuzz_members, fuzz_convert, fuzz_bits, fuzz_try_parse, fuzz_parse_styles]
+        target: [fuzz_parse, fuzz_ops, fuzz_fit, fuzz_from_f64, fuzz_from_f64_exact, fuzz_from_f32, fuzz_members, fuzz_convert, fuzz_bits, fuzz_try_parse, fuzz_parse_styles, fuzz_format]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

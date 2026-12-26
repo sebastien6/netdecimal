@@ -87,6 +87,20 @@ pub fn try_parse_styles(
         .map_err(err)
 }
 
+/// `decimal.ToString(format, provider)`: errors `ND_BAD_FORMAT`, `ND_PRECISION` (above 1,000,000 digits) and `ND_CULTURE`.
+#[napi]
+pub fn format_with(a: BigInt, format: String, culture: String, dotnet: u32) -> Result<String> {
+    let Some(f) = NumberFormat::culture(&culture) else {
+        return Err(Error::from_reason("ND_CULTURE"));
+    };
+    unpack(&a)?.format(&format, f, dotnet).map_err(|e| {
+        Error::from_reason(match e {
+            netdecimal_core::Error::Range => "ND_PRECISION",
+            _ => "ND_BAD_FORMAT",
+        })
+    })
+}
+
 /// The text of a value, all decimals kept.
 #[napi]
 pub fn format(a: BigInt) -> Result<String> {

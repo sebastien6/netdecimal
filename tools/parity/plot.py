@@ -25,6 +25,7 @@ SUITES = [  # a suite that the report does not hold (an older report) is left ou
     ("bits", "GetBits / new Decimal(int[4])"),
     ("parse", "TryParse<br>NumberStyles.Number"),
     ("styles", "Parse with NumberStyles<br>and 9 cultures"),
+    ("format", "ToString(format, culture)<br>C E F G N P R and custom"),
     ("json", "JSON text<br>vs Newtonsoft.Json"),
 ]
 

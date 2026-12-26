@@ -58,6 +58,8 @@ class NetDecimal:
     @staticmethod
     def from_bits(bits: list[int] | tuple[int, ...]) -> NetDecimal:
         """``new decimal(int[])``: the inverse of ``get_bits`` (``ValueError`` for flags that are not valid)."""
+    def to_string(self, format: str = "G", culture: str = "", *, dotnet: int = 9) -> str:
+        """``decimal.ToString(format, provider)``: ``ValueError`` for a format .NET refuses or a culture not in the table."""
     @staticmethod
     def try_parse(text: str, styles: int = 111, culture: str = "", *, dotnet: int = 9) -> NetDecimal | None:
         """``decimal.TryParse(text, styles, provider)`` (default ``Number``, invariant): ``None`` where .NET says false."""
