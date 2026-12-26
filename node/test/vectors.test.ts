@@ -30,7 +30,8 @@ test("114,543 operations recorded from System.Decimal", () => {
     }
   });
   expect(values).toBeLessThanOrEqual(3);
-  expect(identical / inputs.length).toBeGreaterThanOrEqual(0.99);
+  // the scale of every result is .NET's too: only the known remainders differ
+  expect(identical).toBeGreaterThanOrEqual(inputs.length - 3);
 });
 
 describe.each([
