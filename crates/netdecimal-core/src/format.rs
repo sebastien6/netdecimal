@@ -573,16 +573,8 @@ fn custom(num: &mut Num, format: &[char], f: &NumberFormat) -> String {
         break;
     }
 
-    first_digit = if first_digit < decimal_pos {
-        decimal_pos - first_digit
-    } else {
-        0
-    };
-    last_digit = if last_digit > decimal_pos {
-        decimal_pos - last_digit
-    } else {
-        0
-    };
+    first_digit = (decimal_pos - first_digit).max(0);
+    last_digit = (decimal_pos - last_digit).min(0);
     let mut dig_pos: i64;
     let mut adjust: i64;
     if sci {
