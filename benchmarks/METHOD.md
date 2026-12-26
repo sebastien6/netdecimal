@@ -19,9 +19,13 @@ One protocol, three harnesses: `benchmarks/workload.py` (Python), `node/bench/pe
 
 - **A result is an object in Python and TypeScript and a value in C#.** Making that object is part of what using a decimal costs there, so it stays
   in the figure. The subtracted loop does not include it.
-- **A TypeScript value crosses to Rust as a `bigint`** (`node/README.md`), a Python one is a Rust object held directly. This is the main
-  reason the TypeScript package is 3 to 4 times slower than the compiled Python one on the same operands; it is a design choice (immutable values,
-  no finalizers), not a different workload.
+- **A TypeScript value crosses to Rust as a `bigint`** (`node/README.md`), a Python one is a Rust object held directly. A call through the Node
+  API costs about 100 ns whatever the operation (two `bigint` in, one out; measured with an empty function it is 50 ns for the two in and 50 ns for
+  the one out). So the TypeScript package does not make that call when it does not have to: a value with a magnitude below 2**53 (nearly every
+  price, quantity and rate) is held as a number, a scale and a sign, and `add`, `sub`, `mul` (a product of up to 106 bits is kept as its two factors
+  and worked out when `round`, `toString` or anything else asks), `compareTo`, `round`, `truncate`, `floor`, `ceiling`, `neg`, `abs` and `toString` run
+  in TypeScript. Every one of those paths is checked against the Rust answer (`node/test/fast_path.test.ts`: 25 checks on 60,000 operand pairs, and
+  1,000,000 pairs with `node node/bench/fuzz_fast_path.mjs`). `div`, `rem` and the values of 2**53 or more still cross, which is why `div` is slower than Python's.
 - **`Decimal` (the C module of Python)** rounds with `round(x * y, 2)`, a function; `NetDecimal` with `(x * y).round(2)`, a method. Both are half to even.
 - **Sum, batches and text** (`total`, `dumps`, `loads`) have their own benchmarks (`python/benchmarks/bench_wire.py`, `node/bench/netdecimal.bench.ts`) that read
   the same operands file for the numbers; their figures are compared inside one language, not across.

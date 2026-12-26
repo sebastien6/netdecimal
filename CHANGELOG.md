@@ -6,6 +6,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- **TypeScript is 3 to 5 times faster on the usual values** (`node/ts/index.ts`; no change of result, no change of API). A call into the Rust module costs about 100 ns
+  (a decimal crosses as a `bigint`), more than the arithmetic. A value with a magnitude below 2**53 is now held as a number, a scale and a sign, and `add`,
+  `sub`, `mul`, `compareTo`, `equals`, `round`, `truncate`, `floor`, `ceiling`, `neg`, `abs`, `sign`, `scale` and `toString` run in TypeScript without a native call; a
+  product of up to 106 bits is kept as its two factors and worked out exactly (two-product arithmetic on doubles) when it is rounded or read. Text of up to 15 digits is
+  read in TypeScript too. Protocol of `benchmarks/METHOD.md` on the same laptop: add 125 to 23 ns, mul 117 to 27, round2 245 to 92; `div` is unchanged (178; the quotient
+  has 28 digits and needs the Rust module). Python on that machine: 33, 31, 68, 85. Checked against the Rust answer on 1,000,000 random operand pairs (25 operations each,
+  magnitudes around 2**26, 2**32, 2**53 and 2**96, every scale, zeros, negatives), against 2,000,000 operations on .NET 8 (only the known `%` cases differ) and by
+  `node/test/fast_path.test.ts`; 0 differences.
 - **One benchmark protocol for Python, TypeScript and C#** (`benchmarks/METHOD.md`). Before, each harness had its own operands (seeds 7 and 42, a third generator in the Node
   benchmark), TypeScript got one warm-up pass where .NET got 1.5 s, Python timed a `zip` comprehension, and the .NET reference figures were typed in. Now every language
   reads `benchmarks/operands.txt`, runs the same indexed loop into an array made beforehand, warms up for 1.5 s, takes the median of 5 trials and subtracts the cost of
