@@ -38,8 +38,9 @@ jobs:
           uv sync --project python --locked --group dev --no-install-project --no-build
       - name: Rust tests, clippy, format
         run: |
-          cargo test -p netdecimal-core
+          cargo test -p netdecimal-core --all-features
           cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p netdecimal-core --all-targets --all-features -- -D warnings
           cargo fmt --all -- --check
       - name: Build and Python tests
         run: |
@@ -104,7 +105,7 @@ jobs:
           tool: cargo-llvm-cov
       - name: Coverage
         run: |
-          cargo llvm-cov -p netdecimal-core --summary-only | tee cov.txt
+          cargo llvm-cov -p netdecimal-core --all-features --summary-only | tee cov.txt
           { echo '### Rust coverage (netdecimal-core)'; echo '```'; cat cov.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   deny:

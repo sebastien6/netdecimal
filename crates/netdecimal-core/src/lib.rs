@@ -55,6 +55,7 @@ struct ReadmeDoctests;
 
 mod format;
 mod number;
+mod traits;
 mod u256;
 use num_bigint::BigUint;
 use num_integer::Integer;
