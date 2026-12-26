@@ -111,6 +111,12 @@ def classify(
     if got == want:
         return "identical"
 
+    if suite == "styles":
+        # .NET keeps the sign of a zero ("-0", "(0)"); this library has no negative zero (the one known difference)
+        w = want.split("|")
+        if len(w) == 4 and w[:3] == ["0", "0", "0"] and int(w[3]) < 0 and got == f"0|0|0|{int(w[3]) & 0x7FFFFFFF}":
+            return "known difference"
+
     if suite in ("convert", "members", "bits"):
         return (
             "known difference"
@@ -355,6 +361,18 @@ def build_suites(
             args.arithmetic_oracle,
             total // 5,  # one answer per generated text
             lambda n, seed: [str(ROOT / "tools/live_oracle/gen_parse.py"), n, seed, "--no-negative-zero"],
+        ),
+        "styles": (
+            args.arithmetic_oracle,
+            total // 5,  # one answer per generated text
+            lambda n, seed: [
+                live / "gen_styles.py",
+                n,
+                seed,
+                "--no-negative-zero",
+                # .NET Core 3.1 cannot load the ICU of the machine: the invariant culture only
+                *(["--invariant-only"] if args.dotnet_major < 5 else []),
+            ],
         ),
         "json": (
             args.json_oracle,

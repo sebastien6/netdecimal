@@ -1,4 +1,4 @@
-"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|single|convert|members|bits|parse|json < inputs``."""
+"""The Python package's answers for the inputs of the .NET oracles. ``python eval.py arithmetic|double|single|convert|members|bits|parse|styles|json < inputs``."""
 
 import base64
 import importlib.util
@@ -128,6 +128,18 @@ def parse(line: str) -> str:
     return "false" if d is None else "|".join(map(str, d.get_bits()))
 
 
+def styles(line: str) -> str:
+    """Answer one "parsex|hex of the UTF-8 text|styles|culture" line as the oracle writes it (bits, or ERR:Format, ERR:Overflow, ERR:Argument)."""
+    _, hexed, flags, culture = line.split("|")
+    try:
+        d = NetDecimal.parse(bytes.fromhex(hexed).decode("utf-8"), int(flags), culture, dotnet=int(os.environ.get("PARITY_DOTNET", "9")))
+    except OverflowError:
+        return "ERR:Overflow"
+    except ValueError as error:
+        return "ERR:Argument" if "styles" in str(error) or "culture" in str(error) else "ERR:Format"
+    return "|".join(map(str, d.get_bits()))
+
+
 def main() -> None:
     """Answer every line of standard input."""
     spec = importlib.util.spec_from_file_location("trees", TOOLS / "wire_oracle" / "compare_python.py")
@@ -143,6 +155,7 @@ def main() -> None:
         "members": members,
         "bits": bits,
         "parse": parse,
+        "styles": styles,
         "json": lambda line: base64.b64encode(dumps(trees.build(json.loads(line)))).decode(),
     }[sys.argv[1]]
     for line in sys.stdin:
