@@ -583,7 +583,7 @@ dependencies = [
 
 [[package]]
 name = "netdecimal-core"
-version = "1.4.0-preview.2"
+version = "1.4.0-preview.3"
 dependencies = [
  "criterion",
  "num-bigint",
@@ -596,7 +596,7 @@ dependencies = [
 
 [[package]]
 name = "netdecimal-node"
-version = "1.4.0-preview.2"
+version = "1.4.0-preview.3"
 dependencies = [
  "itoa",
  "napi",
@@ -608,7 +608,7 @@ dependencies = [
 
 [[package]]
 name = "netdecimal-rs"
-version = "1.4.0-preview.2"
+version = "1.4.0-preview.3"
 dependencies = [
  "itoa",
  "netdecimal-core",

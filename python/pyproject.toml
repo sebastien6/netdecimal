@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "netdecimal"
-version = "1.4.0rc2"
+version = "1.4.0rc3"
 description = "System.Decimal arithmetic for Python: 96-bit range, scale 0 to 28, the rounding and scale rules of .NET."
 readme = "../README.md"
 requires-python = ">=3.11"
