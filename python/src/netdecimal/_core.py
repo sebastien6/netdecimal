@@ -885,7 +885,11 @@ class NetDecimal:
     def __mul__(self, other: Operand) -> NetDecimal:
         with localcontext() as ctx:
             ctx.prec = _PREC
-            return self._of(_fit(self._d * _to_decimal(other)))
+            b = _to_decimal(other)
+            r = _fit(self._d * b)
+            if r == 0:
+                r = _make(False, 0, _mul_zero_scale(_unscaled(self._d), _scale(self._d), _unscaled(b), _scale(b)))
+            return self._of(r)
 
     def __rmul__(self, other: Operand) -> NetDecimal:
         return NetDecimal(other) * self
@@ -895,18 +899,21 @@ class NetDecimal:
         if b == 0:
             raise ZeroDivisionError("Attempted to divide by zero.")
         a = self._d
-        with localcontext() as ctx:
-            ctx.prec = _PREC
-            exact = a / b
-            preferred = max(_scale(a) - _scale(b), 0) if exact * b == a else 0
-            q = _fit(exact)
-            # .NET strips the trailing zeros of a quotient, down to the preferred scale
-            while _scale(q) > preferred:
-                shorter = q.quantize(_ONE.scaleb(-(_scale(q) - 1)))
-                if shorter != q:
-                    break
-                q = shorter
-            return self._of(q)
+        ma, sa, mb, sb = _unscaled(a), _scale(a), _unscaled(b), _scale(b)
+        pref_exact = max(sa - sb, 0)
+        if ma == 0:
+            return self._of(_make(False, 0, pref_exact))
+        e = max(30 + sb - sa, 0)  # quotient scale sa - sb + e >= 30
+        sq = sa + e - sb
+        q, r = divmod(ma * 10**e, mb)
+        d = _fit_int(a.is_signed() != b.is_signed(), q, sq, r != 0)
+        m, ds = _unscaled(d), _scale(d)
+        # .NET strips the trailing zeros of a quotient, down to the preferred scale (only when nothing was dropped)
+        pref = pref_exact if r == 0 and (sq == ds or q % 10 ** (sq - ds) == 0) else 0
+        while ds > pref and m % 10 == 0:
+            m //= 10
+            ds -= 1
+        return self._of(_make(d.is_signed(), m, ds))
 
     def __rtruediv__(self, other: Operand) -> NetDecimal:
         return NetDecimal(other) / self
@@ -915,7 +922,7 @@ class NetDecimal:
         b = _to_decimal(other)
         if b == 0:
             raise ZeroDivisionError("Attempted to divide by zero.")
-        if abs(self._d) < abs(b):
+        if self._d.copy_abs() < b.copy_abs():  # copy_abs: abs() would round to the context precision
             return self
         with localcontext() as ctx:
             ctx.prec = _PREC
