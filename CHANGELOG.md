@@ -19,6 +19,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **Benchmark charts on the documentation site**: the `docs` workflow checks out `netdecimal-bench`, copies its interactive plotly pages (and PNGs) to `benchmarks/` on GitHub Pages and links them from the front page (`tools/docs/benchmarks.py`). Nothing is shown until the pages are committed there (`make results` in that repository).
+- **`styles` suite in the parity run**: parse with `NumberStyles` and nine cultures, Python and TypeScript against real .NET.
 - **`NumberStyles` and cultures for `parse` / `try_parse`** (Rust `Decimal::parse_styles`, Python `NetDecimal.parse` and `try_parse(text, styles, culture, dotnet=)`, TypeScript
   `NetDecimal.parse` and `tryParse(text, { styles, culture, dotnet })`): every style a decimal accepts (parentheses, exponent, currency symbol, trailing sign, thousands...)
   in the invariant culture and in en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR and ja-JP, from a fixed table (ICU 74 / CLDR 44; the machine's culture is never read).
