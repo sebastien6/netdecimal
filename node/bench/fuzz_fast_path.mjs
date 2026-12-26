@@ -110,6 +110,92 @@ for (let i = 0; i < N; i++) {
   checks.push(["mulfloor", () => x.mul(y).floor().toString(), () => show(native.integral(pm(), 1))]);
   checks.push(["mulcopy", () => new NetDecimal(x.mul(y)).toString(), () => show(pm())]);
   checks.push(["mulround", () => x.mul(y).round(2).toString(), () => show(native.round(native.mul(nat(a), nat(b)), 2, 0))]);
+  // the members that read a value through its bits, and the text the constructor reads
+  const c = operand();
+  const nc = nat(c);
+  const z = new NetDecimal(c);
+  const picks = [
+    ["min", 0],
+    ["max", 1],
+    ["minMagnitude", 2],
+    ["maxMagnitude", 3],
+    ["copySign", 4],
+  ];
+  for (const [name, k] of picks) {
+    const call = [
+      () => NetDecimal.min(x, y),
+      () => NetDecimal.max(x, y),
+      () => NetDecimal.minMagnitude(x, y),
+      () => NetDecimal.maxMagnitude(x, y),
+      () => x.copySign(y),
+    ][k];
+    checks.push([name, () => call().toString(), () => show(native.pick(k, nat(a), nat(b)))]);
+  }
+  checks.push(["clamp", () => x.clamp(y, z).toString(), () => show(native.clamp(nat(a), nat(b), nc))]);
+  checks.push(["clamp(mul)", () => x.mul(y).clamp(y, z).toString(), () => show(native.clamp(pm(), nat(b), nc))]);
+  for (let kind = 0; kind < 6; kind++) {
+    checks.push([
+      `test${kind}`,
+      () => [x.isInteger, x.isNegative, x.isPositive, x.isEvenInteger, x.isOddInteger, x.isCanonical][kind].call(x),
+      () => native.test(nat(a), kind),
+    ]);
+    checks.push([
+      `mul.test${kind}`,
+      () => [x.isInteger, x.isNegative, x.isPositive, x.isEvenInteger, x.isOddInteger, x.isCanonical][kind].call(x.mul(y)),
+      () => native.test(pm(), kind),
+    ]);
+  }
+  checks.push([
+    "getBits",
+    () => x.getBits().join(),
+    () => {
+      const b = nat(a);
+      const w = (sh) => Number(BigInt.asIntN(32, b >> sh));
+      return [w(0n), w(32n), w(64n), Number(BigInt.asIntN(32, (((b >> 96n) & 0xffn) << 16n) | (((b >> 104n) & 1n) << 31n)))].join();
+    },
+  ]);
+  checks.push(["toInt64", () => x.toInt64(), () => native.toInteger(nat(a), 64, true)]);
+  checks.push(["toInt32", () => x.toInt32(), () => Number(native.toInteger(nat(a), 32, true))]);
+  checks.push(["hashKey", () => x.hashKey() === new NetDecimal(x.toString()).hashKey(), () => true]);
+  checks.push([
+    "fromBigint",
+    () => new NetDecimal(BigInt(Math.trunc(Number(a.split(".")[0])))).toString(),
+    () => show(nat(String(BigInt(Math.trunc(Number(a.split(".")[0])))))),
+  ]);
+  const text = [
+    a,
+    ` ${a}`,
+    `${a} `,
+    `+${a}`,
+    `${a}e3`,
+    `${a}E-2`,
+    `${a}e0`,
+    `000${a}`,
+    `${a}.`,
+    `.${a.replace(/^-/, "").replace(".", "")}`,
+    `${a},5`,
+    "-",
+    "",
+    "+",
+    "1e",
+    "0x1",
+    "1_0",
+    "١٢٣",
+    "−5",
+    "1.2.3",
+    `${a}0000000000`,
+    `${a}\n`,
+    `\t${a}`,
+    "1 2",
+    "--1",
+    "1e+",
+    "e5",
+    ".",
+    "-.5",
+    "5.",
+  ][ri(30)];
+  checks.push(["parse", () => new NetDecimal(text).bits, () => native.parse(text)]);
+  checks.push(["parse.str", () => new NetDecimal(text).toString(), () => show(native.parse(text))]);
   for (const [name, f, g] of checks) {
     const r = errName(f),
       e = errName(g);

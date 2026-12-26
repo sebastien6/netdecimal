@@ -239,3 +239,101 @@ test("the 15-digit limit of the text fast path", () => {
   expect(new NetDecimal("+1.5").toString()).toBe("1.5");
   expect(new NetDecimal(" 1.5 ").toString()).toBe("1.5");
 });
+
+test("min, max, clamp, the predicates and the text the constructor reads give the native answers (30,000 random cases)", () => {
+  const wrong: string[] = [];
+  const picks = [NetDecimal.min, NetDecimal.max, NetDecimal.minMagnitude, NetDecimal.maxMagnitude];
+  const texts = (a: string): string[] => [
+    a,
+    ` ${a}`,
+    `${a} `,
+    `+${a}`,
+    `${a}e3`,
+    `${a}E-2`,
+    `000${a}`,
+    `${a}.`,
+    `${a},5`,
+    "-",
+    "",
+    "+",
+    "1e",
+    "0x1",
+    "1_0",
+    "١٢٣",
+    "−5",
+    "1.2.3",
+    `${a}\n`,
+    "--1",
+    "e5",
+    ".",
+    "-.5",
+    "5.",
+  ];
+  for (let i = 0; i < 30_000; i++) {
+    const a = operand();
+    const b = operand();
+    const c = operand();
+    const x = new NetDecimal(a);
+    const y = new NetDecimal(b);
+    const z = new NetDecimal(c);
+    const [na, nb, nc] = [native.parse(a), native.parse(b), native.parse(c)];
+    const context = `${a} | ${b} | ${c}`;
+    const checks = [
+      ...picks.map((f, k) =>
+        same(
+          `pick${k}`,
+          () => f(x, y),
+          () => show(native.pick(k, na, nb)),
+          context,
+        ),
+      ),
+      same(
+        "copySign",
+        () => x.copySign(y),
+        () => show(native.pick(4, na, nb)),
+        context,
+      ),
+      same(
+        "clamp",
+        () => x.clamp(y, z),
+        () => show(native.clamp(na, nb, nc)),
+        context,
+      ),
+      same(
+        "clamp(mul)",
+        () => x.mul(y).clamp(y, z),
+        () => show(native.clamp(native.mul(na, nb), nb, nc)),
+        context,
+      ),
+      ...[0, 1, 2, 3, 4, 5].map((kind) => {
+        const test = [x.isInteger, x.isNegative, x.isPositive, x.isEvenInteger, x.isOddInteger, x.isCanonical][kind]!;
+        return same(
+          `predicate${kind}`,
+          () => test.call(x.mul(y)),
+          () => native.test(native.mul(na, nb), kind),
+          context,
+        );
+      }),
+      same(
+        "getBits",
+        () => x.getBits().join(),
+        () => {
+          const word = (shift: bigint): number => Number(BigInt.asIntN(32, na >> shift));
+          const flags = (((na >> 96n) & 0xffn) << 16n) | (((na >> 104n) & 1n) << 31n);
+          return [word(0n), word(32n), word(64n), Number(BigInt.asIntN(32, flags))].join();
+        },
+        context,
+      ),
+      ...texts(a).map((t) =>
+        same(
+          `text ${JSON.stringify(t)}`,
+          () => new NetDecimal(t).bits,
+          () => native.parse(t),
+          context,
+        ),
+      ),
+    ];
+    for (const r of checks) if (r !== null && wrong.length < 10) wrong.push(r);
+  }
+  expect(wrong).toEqual([]);
+});
