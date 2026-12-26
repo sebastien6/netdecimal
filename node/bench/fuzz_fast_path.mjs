@@ -78,6 +78,21 @@ for (let i = 0; i < N; i++) {
     ["sub", () => x.sub(y).toString(), () => show(native.sub(nat(a), nat(b)))],
     ["mul", () => x.mul(y).toString(), () => show(native.mul(nat(a), nat(b)))],
     ["div", () => x.div(y).toString(), () => show(native.div(nat(a), nat(b)))],
+    ["div.bits", () => String(x.div(y).bits), () => String(native.div(nat(a), nat(b)))],
+    [
+      "div.scale/sign",
+      () => `${x.div(y).scale}${x.div(y).sign()}${x.div(y).isNegative()}${x.div(y).isZero()}`,
+      () => {
+        const q = native.div(nat(a), nat(b));
+        return `${Number((q >> 96n) & 0xffn)}${native.sign(q)}${native.test(q, 1)}${(q & (2n ** 96n - 1n)) === 0n}`;
+      },
+    ],
+    ["div.add", () => x.div(y).add(y).toString(), () => show(native.add(native.div(nat(a), nat(b)), nat(b)))],
+    ["div.mul", () => x.div(y).mul(y).toString(), () => show(native.mul(native.div(nat(a), nat(b)), nat(b)))],
+    ["div.round2", () => x.div(y).round(2).toString(), () => show(native.round(native.div(nat(a), nat(b)), 2, 0))],
+    ["div.div", () => x.div(y).div(y).toString(), () => show(native.div(native.div(nat(a), nat(b)), nat(b)))],
+    ["div.neg", () => x.div(y).neg().toString(), () => show(native.negate(native.div(nat(a), nat(b))))],
+    ["new(div)", () => new NetDecimal(x.div(y)).toString(), () => show(native.div(nat(a), nat(b)))],
     ["rem", () => x.rem(y).toString(), () => show(native.rem(nat(a), nat(b)))],
     ["cmp", () => x.compareTo(y), () => native.compare(nat(a), nat(b))],
     ["eq", () => x.equals(y), () => native.compare(nat(a), nat(b)) === 0],
@@ -97,6 +112,16 @@ for (let i = 0; i < N; i++) {
   checks.push(["round", () => x.round(dp, modes[mi]).toString(), () => show(native.round(nat(a), dp, mi))]);
   const pm = () => native.mul(nat(a), nat(b));
   checks.push(["mulrnd", () => x.mul(y).round(dp, modes[mi]).toString(), () => show(native.round(pm(), dp, mi))]);
+  checks.push(["mulrnd.bits", () => String(x.mul(y).round(dp, modes[mi]).bits), () => String(native.round(pm(), dp, mi))]);
+  checks.push(["mulrnd.add", () => x.mul(y).round(dp, modes[mi]).add(y).toString(), () => show(native.add(native.round(pm(), dp, mi), nat(b)))]);
+  checks.push([
+    "mulrnd.sign",
+    () => `${x.mul(y).round(dp, modes[mi]).sign()}${x.mul(y).round(dp, modes[mi]).scale}${x.mul(y).round(dp, modes[mi]).isNegative()}`,
+    () => {
+      const q = native.round(pm(), dp, mi);
+      return `${native.sign(q)}${Number((q >> 96n) & 0xffn)}${native.test(q, 1)}`;
+    },
+  ]);
   checks.push(["mulstr", () => x.mul(y).toString(), () => show(pm())]);
   checks.push(["mulscale", () => x.mul(y).scale, () => Number((pm() >> 96n) & 0xffn)]);
   checks.push([

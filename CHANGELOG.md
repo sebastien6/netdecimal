@@ -10,9 +10,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
   (a decimal crosses as a `bigint`), more than the arithmetic. A value with a magnitude below 2**53 is now held as a number, a scale and a sign, and `add`,
   `sub`, `mul`, `compareTo`, `equals`, `round`, `truncate`, `floor`, `ceiling`, `neg`, `abs`, `sign`, `scale` and `toString` run in TypeScript without a native call; a
   product of up to 106 bits is kept as its two factors and worked out exactly (two-product arithmetic on doubles) when it is rounded or read. Text of up to 15 digits is
-  read in TypeScript too. Protocol of `benchmarks/METHOD.md` on the same laptop: add 125 to 23 ns, mul 117 to 27, round2 245 to 92; `div` is unchanged (178; the quotient
-  has 28 digits and needs the Rust module). Python on that machine: 33, 31, 68, 85. Checked against the Rust answer on 1,000,000 random operand pairs (25 operations each,
-  magnitudes around 2**26, 2**32, 2**53 and 2**96, every scale, zeros, negatives), against 2,000,000 operations on .NET 8 (only the known `%` cases differ) and by
+  read in TypeScript too. `div` of two values below 2**53 runs in TypeScript as well (the quotient is built as two 15-digit halves with exact double arithmetic, rounded half
+  to even and stripped of trailing zeros as the Rust division does; it is only turned into a `bigint` if something asks for it), and so does `round` of a product whose result is
+  wider than 53 bits. Protocol of `benchmarks/METHOD.md` on the same laptop: add 125 to 22 ns, mul 117 to 29, div 178 to 87, round2 245 to 84. Python on that machine: 35, 33, 81, 68.
+  Checked against the Rust answer on 4,600,000 random operand pairs (up to 40 checks each, magnitudes around 2**26, 2**32, 2**53 and 2**96, every scale, zeros, negatives), against
+  2,000,000 operations on .NET 8 (1,000,000 stress and 1,000,000 prices and rates; only the known `%` cases differ), 400,000 on .NET 3.1, 6 and 11 and by
   `node/test/fast_path.test.ts`; 0 differences.
 - **One benchmark protocol for Python, TypeScript and C#** (`benchmarks/METHOD.md`). Before, each harness had its own operands (seeds 7 and 42, a third generator in the Node
   benchmark), TypeScript got one warm-up pass where .NET got 1.5 s, Python timed a `zip` comprehension, and the .NET reference figures were typed in. Now every language

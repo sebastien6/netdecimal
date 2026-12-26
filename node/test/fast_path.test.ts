@@ -51,7 +51,7 @@ function same(name: string, ts: () => unknown, rust: () => unknown, context: str
   return got === want ? null : `${name} ${context}: ts ${got}, native ${want}`;
 }
 
-test("the TypeScript fast paths give the native answers (60,000 random operand pairs, 25 checks each)", () => {
+test("the TypeScript fast paths give the native answers (60,000 random operand pairs, 30 and more checks each)", () => {
   const wrong: string[] = [];
   for (let i = 0; i < 60_000; i++) {
     const a = operand();
@@ -81,6 +81,51 @@ test("the TypeScript fast paths give the native answers (60,000 random operand p
         "mul",
         () => x.mul(y),
         () => show(product()),
+        context,
+      ),
+      same(
+        "div",
+        () => x.div(y),
+        () => show(native.div(na, nb)),
+        context,
+      ),
+      same(
+        "div.bits",
+        () => x.div(y).bits,
+        () => native.div(na, nb),
+        context,
+      ),
+      same(
+        "div.sign.scale",
+        () => `${x.div(y).sign()} ${x.div(y).scale} ${x.div(y).isNegative()} ${x.div(y).isZero()}`,
+        () => {
+          const q = native.div(na, nb);
+          return `${native.sign(q)} ${Number((q >> 96n) & 0xffn)} ${native.test(q, 1)} ${(q & ((1n << 96n) - 1n)) === 0n}`;
+        },
+        context,
+      ),
+      same(
+        "div.add",
+        () => x.div(y).add(y),
+        () => show(native.add(native.div(na, nb), nb)),
+        context,
+      ),
+      same(
+        "div.round",
+        () => x.div(y).round(dp, modes[mode]),
+        () => show(native.round(native.div(na, nb), dp, mode)),
+        context,
+      ),
+      same(
+        "mul.round.bits",
+        () => x.mul(y).round(dp, modes[mode]).bits,
+        () => native.round(product(), dp, mode),
+        context,
+      ),
+      same(
+        "mul.round.add",
+        () => x.mul(y).round(dp, modes[mode]).add(y),
+        () => show(native.add(native.round(product(), dp, mode), nb)),
         context,
       ),
       same(
@@ -334,6 +379,108 @@ test("min, max, clamp, the predicates and the text the constructor reads give th
       ),
     ];
     for (const r of checks) if (r !== null && wrong.length < 10) wrong.push(r);
+  }
+  expect(wrong).toEqual([]);
+});
+
+test("division of small values: the cases a quotient shortcut could get wrong", () => {
+  const cases: [string, string][] = [
+    ["1", "3"],
+    ["2", "3"],
+    ["1", "7"],
+    ["10", "4"],
+    ["100", "8"],
+    ["1", "8"],
+    ["0.1", "3"],
+    ["-1", "3"],
+    ["1", "-3"],
+    ["-1", "-3"],
+    ["0", "5"],
+    ["0.000", "5.0"],
+    ["0", "0.001"],
+    ["5", "0"],
+    ["1", "0.0000000000000000000000000001"],
+    ["0.0000000000000000000000000001", "9007199254740991"],
+    ["9007199254740991", "1"],
+    ["9007199254740991", "3"],
+    ["9007199254740991", "0.0000000001"],
+    ["1", "9007199254740991"],
+    ["1", "4503599627370496"],
+    ["1", "4503599627370497"],
+    ["79228162514264337593543950335", "1"],
+    ["7922816251426433759354395.0335", "0.0000001"],
+    ["0.1", "0.3"],
+    ["1.00", "3.0"],
+    ["4.0166", "2330.51168"],
+    ["701815.9", "3224609.711162"],
+    ["1000000", "3"],
+    ["10", "0.0000001"],
+    ["1234567890123456", "0.00000000001"],
+    ["1.5", "0.5"],
+    ["1.50", "0.50"],
+    ["12.0", "4"],
+    ["0.0000000000000000000000000005", "10"],
+    ["0.5", "1000000000000000"],
+    ["999999999999999", "0.000000000000001"],
+    ["3", "0.0000000000000000000000000001"],
+    ["7", "0.00000000000000001"],
+  ];
+  const wrong: string[] = [];
+  for (const [a, b] of cases) {
+    const x = new NetDecimal(a);
+    const y = new NetDecimal(b);
+    const na = native.parse(a);
+    const nb = native.parse(b);
+    for (const [p, q, np, nq] of [
+      [x, y, na, nb],
+      [y, x, nb, na],
+    ] as const) {
+      const bad = same(
+        "div",
+        () => p.div(q).bits,
+        () => native.div(np, nq),
+        `${a} | ${b}`,
+      );
+      if (bad) wrong.push(bad);
+      const text = same(
+        "div.text",
+        () => p.div(q),
+        () => show(native.div(np, nq)),
+        `${a} | ${b}`,
+      );
+      if (text) wrong.push(text);
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+test("rounding a product whose result needs more than 53 bits", () => {
+  const wrong: string[] = [];
+  const factors = ["9007199254740991", "9007199254740990", "4503599627370497", "8999999999999999", "123456789012345.6", "9007199254.740991"];
+  for (const a of factors) {
+    for (const b of factors) {
+      for (const dp of [0, 1, 2, 5, 10, 13, 20]) {
+        for (let mode = 0; mode < 5; mode++) {
+          for (const sign of ["", "-"]) {
+            const x = new NetDecimal(a);
+            const y = new NetDecimal(sign + b);
+            let product: bigint;
+            try {
+              product = native.mul(native.parse(a), native.parse(sign + b));
+            } catch {
+              continue; // the product does not fit in 96 bits: not a rounding case
+            }
+            const bad = same(
+              "round",
+              () => x.mul(y).round(dp, modes[mode]).bits,
+              () => native.round(product, dp, mode),
+              `${a} * ${sign}${b} ${dp} ${modes[mode]}`,
+            );
+            if (bad) wrong.push(bad);
+          }
+        }
+      }
+    }
   }
   expect(wrong).toEqual([]);
 });

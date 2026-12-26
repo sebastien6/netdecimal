@@ -74,6 +74,11 @@ const P10: number[] = Array.from({ length: 29 }, (_, i) => Number(`1e${i}`));
 const SCALED: bigint[] = Array.from({ length: 29 }, (_, i) => BigInt(i) << 96n);
 const SPLITTER = 134217729; // 2**27 + 1, Veltkamp's constant for splitting a double in two halves of 26 bits
 const BELOW_2_96 = 7.9e28; // a product under this (as a double) is under 2**96 (7.9228...e28) whatever the rounding of the double
+// 2**96 = 79228162514264 * 10**15 + 337593543950336, the limit of a quotient held as two decimal halves
+const LIMIT_HIGH = 79228162514264;
+const LIMIT_LOW = 337593543950336;
+const LIMIT_DOUBLE = 7.922816251426434e28;
+const TEN: number[] = Array.from({ length: 61 }, (_, i) => Number(`1e${i}`)); // 10**0 to 10**60, only estimates above 10**22
 const SIMPLE = /^(-?)(\d{1,15})(?:\.(\d{1,15}))?$/;
 
 function run<T>(f: () => T, text?: string): T {
@@ -110,6 +115,7 @@ let wrap: (bits: bigint) => NetDecimal;
 // Builds a value from a magnitude below 2**53, a scale and a sign (a zero is never negative), with no native call.
 let make: (m: number, s: number, n: boolean) => NetDecimal;
 let makeProduct: (a: number, b: number, s: number, n: boolean) => NetDecimal;
+let makeQuotient: (high: number, low: number, s: number, n: boolean) => NetDecimal;
 let making = false;
 
 // The rounding error of `high = a * b` for two integers below 2**53, so that `high + lowOf(a, b, high)` is the exact product (Dekker's two-product).
@@ -163,6 +169,145 @@ function roundProduct(a: number, b: number, p: number, negative: boolean, code: 
   return up ? q + 1 : q;
 }
 
+let stepRest = 0;
+/** `floor(r * p / d)` for integers `r < d <= 2**52` and `p <= 10**15`, the remainder left in `stepRest` (the product is worked out exactly as two doubles). */
+function step(r: number, p: number, d: number): number {
+  const high = r * p;
+  let q = Math.floor(high / d);
+  const qh = q * d;
+  let rest = high - qh + (lowOf(r, p, high) - lowOf(q, d, qh));
+  while (rest < 0) {
+    q -= 1;
+    rest += d;
+  }
+  while (rest >= d) {
+    q += 1;
+    rest -= d;
+  }
+  stepRest = rest;
+  return q;
+}
+
+/**
+ * `a / b` of .NET for two magnitudes below 2**53 (`b` below 2**52) and their scales, or null when this shortcut does not apply (the caller then asks the
+ * native core, which gives the same answer, an overflow or a rounding too close to call included). The quotient is worked out digit chunks by digit chunks
+ * as `high * 10**15 + low`, rounded to the nearest even digit as the Rust division does, and stripped of the trailing zeros it did not get from the operands.
+ */
+function divide(am: number, sa: number, bm: number, sb: number, negative: boolean): NetDecimal | null {
+  if (bm > 4503599627370496) return null;
+  // the scale t of the result: the largest up to 28 that keeps the mantissa under 2**96, estimated with a margin and left to the native core when too close
+  const ratio = am / bm;
+  const shift = sb - sa;
+  let t = 28;
+  let j = t + shift;
+  for (;;) {
+    if (j < 15) return null;
+    const estimate = ratio * TEN[j]!;
+    if (estimate < LIMIT_DOUBLE * 0.9999999999) break;
+    if (estimate <= LIMIT_DOUBLE * 1.0000000001 || t === 0) return null;
+    t -= 1;
+    j -= 1;
+  }
+  // mantissa = am * 10**j / bm: the part above the last 15 digits first, then those 15 digits, the remainder tells how to round
+  let r = am % bm;
+  let high = (am - r) / bm;
+  let d = j - 15;
+  while (d > 0 && r !== 0) {
+    const k = Math.min(d, 15);
+    const p = TEN[k]!;
+    high = high * p + step(r, p, bm);
+    r = stepRest;
+    if (high > LIMIT_HIGH) return null;
+    d -= k;
+  }
+  if (d > 0) {
+    high *= TEN[d]!;
+    if (high > LIMIT_HIGH) return null;
+  }
+  let low = step(r, 1e15, bm);
+  r = stepRest;
+  const twice = r * 2;
+  if (twice > bm || (twice === bm && low % 2 === 1)) {
+    low += 1;
+    if (low === 1e15) {
+      low = 0;
+      high += 1;
+    }
+  }
+  if (high > LIMIT_HIGH || (high === LIMIT_HIGH && low >= LIMIT_LOW)) return null;
+  // trailing zeros go, down to the scale the operands give when the quotient is exact, otherwise down to 0
+  const floor = r === 0 && sa > sb ? sa - sb : 0;
+  if (t > floor && low % 10 === 0) {
+    while (t - floor >= 15 && low === 0) {
+      low = high;
+      high = 0;
+      t -= 15;
+    }
+    for (let k = 8; k >= 1; k >>= 1) {
+      const p = TEN[k]!;
+      while (t - floor >= k && low % p === 0) {
+        const h = high % p;
+        high = (high - h) / p;
+        low = h * TEN[15 - k]! + low / p;
+        t -= k;
+      }
+    }
+  }
+  const nonzero = high !== 0 || low !== 0;
+  if (high === 0) return make(low, t, negative && nonzero);
+  if (high <= 9 && high * 1e15 + low <= SAFE) return make(high * 1e15 + low, t, negative);
+  return makeQuotient(high, low, t, negative);
+}
+
+/**
+ * `a * b` divided by `d` (a power of ten from 10 to 10**15) and rounded by `code`, for the quotients that `roundProduct` leaves (2**53 and more): the
+ * result is the pair `high * 10**15 + low` that `divide` builds. `a` is split as `a1 * d + a0`, so `a * b / d` is `a1 * b` (taken apart by 10**15)
+ * plus `a0 * b / d`, whose remainder alone decides the rounding.
+ */
+function roundWide(a: number, b: number, d: number, negative: boolean, code: number, scale: number): NetDecimal {
+  const a0 = a % d;
+  let high = step((a - a0) / d, b, 1e15);
+  let low = stepRest;
+  const q = step(a0, b, d);
+  const rest = stepRest;
+  // q is below 2**53 and `low` below 10**15: add them in two parts so that no sum goes past 2**53
+  const part = q % 1e15;
+  high += (q - part) / 1e15;
+  low += part;
+  if (low >= 1e15) {
+    low -= 1e15;
+    high += 1;
+  }
+  const twice = rest * 2;
+  let up: boolean;
+  switch (code) {
+    case 1:
+      up = twice >= d;
+      break;
+    case 2:
+      up = false;
+      break;
+    case 3:
+      up = negative && rest > 0;
+      break;
+    case 4:
+      up = !negative && rest > 0;
+      break;
+    default:
+      up = twice > d || (twice === d && low % 2 === 1);
+  }
+  if (up) {
+    low += 1;
+    if (low === 1e15) {
+      low = 0;
+      high += 1;
+    }
+  }
+  if (high === 0) return make(low, scale, negative && low !== 0);
+  if (high <= 9 && high * 1e15 + low <= SAFE) return make(high * 1e15 + low, scale, negative);
+  return makeQuotient(high, low, scale, negative);
+}
+
 /** The `dotnet` option as "from .NET 11 on" (exact), checked as `fromDouble` checks it. */
 function dotnetExact(options: { dotnet?: number }): boolean {
   const { dotnet = 9 } = options;
@@ -194,7 +339,7 @@ export class NetDecimal {
   // the magnitude is small, which is nearly always, so that add, sub, mul, compare, round and toString run here without a native call; and
   // `#bits` (the 105-bit representation the native module takes). Each is built from the other when first needed.
   #bits: bigint | null = null;
-  #m = -2; // -2: not read from #bits yet; -1: too large for a double; -3: the product `#a * #b` (see `mul`); otherwise the magnitude
+  #m = -2; // -2: not read from #bits yet; -1: too large for a double; -3: the product `#a * #b` (see `mul`); -4: the quotient `#a * 10**15 + #b` (see `divide`); otherwise the magnitude
   #s = 0;
   #n = false;
   #a = 0;
@@ -213,6 +358,16 @@ export class NetDecimal {
       value.#m = -3;
       value.#a = a;
       value.#b = b;
+      value.#s = s;
+      value.#n = n;
+      return value;
+    };
+    makeQuotient = (high, low, s, n) => {
+      making = true;
+      const value = new NetDecimal();
+      value.#m = -4;
+      value.#a = high;
+      value.#b = low;
       value.#s = s;
       value.#n = n;
       return value;
@@ -309,7 +464,8 @@ export class NetDecimal {
   get bits(): bigint {
     let b = this.#bits;
     if (b === null) {
-      const magnitude = this.#m === -3 ? BigInt(this.#a) * BigInt(this.#b) : BigInt(this.#m);
+      const m = this.#m;
+      const magnitude = m === -3 ? BigInt(this.#a) * BigInt(this.#b) : m === -4 ? BigInt(this.#a) * 1000000000000000n + BigInt(this.#b) : BigInt(m);
       b = magnitude | SCALED[this.#s]! | (this.#n ? SIGN : 0n);
       this.#bits = b;
     }
@@ -383,12 +539,12 @@ export class NetDecimal {
   /** Number of digits after the decimal point (0 to 28). */
   get scale(): number {
     const m = this.#small();
-    return m >= 0 || m === -3 ? this.#s : Number((this.bits >> 96n) & 0xffn);
+    return m !== -1 ? this.#s : Number((this.bits >> 96n) & 0xffn);
   }
 
   isZero(): boolean {
     const m = this.#small();
-    if (m === -3) return false;
+    if (m <= -3) return false;
     return m >= 0 ? m === 0 : (this.bits & MAGNITUDE) === 0n;
   }
 
@@ -396,7 +552,7 @@ export class NetDecimal {
   sign(): -1 | 0 | 1 {
     const m = this.#small();
     if (m >= 0) return m === 0 ? 0 : this.#n ? -1 : 1;
-    if (m === -3) return this.#n ? -1 : 1;
+    if (m <= -3) return this.#n ? -1 : 1;
     return native.sign(this.bits) as -1 | 0 | 1;
   }
 
@@ -408,13 +564,13 @@ export class NetDecimal {
   /** `decimal.IsNegative`: below zero. A zero has no sign here, where .NET says `true` for its `-0m`. */
   isNegative(): boolean {
     const m = this.#small();
-    return m >= 0 || m === -3 ? this.#n : native.test(this.bits, 1);
+    return m !== -1 ? this.#n : native.test(this.bits, 1);
   }
 
   /** `decimal.IsPositive`: zero or above (`true` for zero, as .NET). */
   isPositive(): boolean {
     const m = this.#small();
-    return m >= 0 || m === -3 ? !this.#n : native.test(this.bits, 2);
+    return m !== -1 ? !this.#n : native.test(this.bits, 2);
   }
 
   /** `decimal.IsEvenInteger`: an integer divisible by 2; zero is even. */
@@ -515,6 +671,15 @@ export class NetDecimal {
   /** `this / other` to 28 digits, trailing zeros removed as .NET does. */
   div(other: Operand): NetDecimal {
     const b = other instanceof NetDecimal ? other : new NetDecimal(other);
+    const am = this.#small();
+    const bm = b.#small();
+    if (am >= 0 && bm > 0) {
+      const sa = this.#s;
+      const sb = b.#s;
+      if (am === 0) return make(0, sa > sb ? sa - sb : 0, false);
+      const quotient = divide(am, sa, bm, sb, this.#n !== b.#n);
+      if (quotient !== null) return quotient;
+    }
     return wrap(run(() => native.div(this.bits, b.bits)));
   }
 
@@ -594,8 +759,8 @@ export class NetDecimal {
 
   /** `Math.Round(value, decimals, mode)`; no digit is added when `decimals` is at least the scale. */
   round(decimals = 0, mode: MidpointRounding = MidpointRounding.ToEven): NetDecimal {
-    if (!(decimals >= 0 && decimals <= 28 && Number.isInteger(decimals))) throw new RangeError("decimals must be between 0 and 28");
-    const code = mode === MidpointRounding.ToEven ? 0 : (ROUNDING_CODES[mode] ?? 0);
+    if (!(decimals >= 0 && decimals <= 28 && decimals === Math.floor(decimals))) throw new RangeError("decimals must be between 0 and 28");
+    const code = mode === "even" ? 0 : (ROUNDING_CODES[mode] ?? 0);
     const m = this.#small();
     if (m === -3) {
       const k = this.#s - decimals;
@@ -603,6 +768,7 @@ export class NetDecimal {
       if (k <= 15) {
         const r = roundProduct(this.#a, this.#b, P10[k]!, this.#n, code);
         if (r >= 0) return make(r, decimals, this.#n && r !== 0);
+        return roundWide(this.#a, this.#b, P10[k]!, this.#n, code, decimals);
       }
     } else if (m >= 0) {
       const k = this.#s - decimals;
