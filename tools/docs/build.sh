@@ -18,3 +18,9 @@ uv run --project python --no-sync pdoc --docformat google --output-directory sit
 tools/docs/node_modules/.bin/typedoc --tsconfig node/tsconfig.json --readme node/README.md \
   --name netdecimal --out site/typescript --treatWarningsAsErrors false \
   node/ts/index.ts node/ts/wire.ts
+
+# The interactive charts of netdecimal-bench (the workflow checks that repository out into bench-results/; locally it is the sibling folder).
+python3 tools/docs/benchmarks.py "${BENCH_RESULTS:-../netdecimal-bench/results}" site
+if [ -d site/benchmarks ]; then
+  sed -i 's|  <li><a href="https://github.com/sebastien6/netdecimal">Source and guides</a></li>|  <li><a href="benchmarks/index.html">Benchmarks</a> (interactive charts)</li>\n&|' site/index.html
+fi
