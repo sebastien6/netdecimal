@@ -28,6 +28,10 @@ export function translate(error: unknown, text?: string): unknown {
       return new RangeError("styles must be NumberStyles flags a decimal can use (not AllowHexSpecifier, no other bit)");
     case "ND_CULTURE":
       return new RangeError('unknown culture: "" (invariant), en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR or ja-JP');
+    case "ND_BAD_FORMAT":
+      return new FormatError("the format string is not one .NET accepts");
+    case "ND_PRECISION":
+      return new RangeError("the precision of a format is at most 1,000,000 digits");
     case "ND_DEPTH":
       return new RangeError("structure too deep, or circular reference");
     case "ND_JSON":

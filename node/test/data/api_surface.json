@@ -610,7 +610,18 @@
      "kind": "method",
      "static": false,
      "optional": false,
-     "params": [],
+     "params": [
+      [
+       "format",
+       true,
+       "string"
+      ],
+      [
+       "options",
+       true,
+       "{ culture?: string; dotnet?: number; }"
+      ]
+     ],
      "type": "string"
     },
     "toJSON": {

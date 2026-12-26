@@ -24,6 +24,9 @@ from decimal import (
 )
 from typing import Union
 
+from ._format import CULTURES as _FORMAT_CULTURES
+from ._format import FormatError, format_decimal
+
 _LIMIT = 2**96
 _TWO_POW_64 = 1.8446744073709552e19  # 2**64 as the .NET runtime holds it
 _POWERS_OF_TEN = [float(f"1e{n}") for n in range(29)]
@@ -680,6 +683,33 @@ class NetDecimal:
     def to_decimal(self) -> Decimal:
         """The value as a Python ``Decimal`` (the scale is kept)."""
         return self._d
+
+    def to_string(self, format: str = "G", culture: str = "", *, dotnet: int = 9) -> str:
+        """``decimal.ToString(format, provider)``.
+
+        ``format`` is a standard format (``"N2"``, ``"C"``, ``"P1"``, ``"E3"``, ``"F0"``, ``"G"``, ``"R"``) or a custom one
+        (``"#,##0.00"``, ``"0.0%"``, ``"0.###E+00"``), written with the symbols of ``culture`` (a culture of the table, the
+        invariant culture by default). ``dotnet`` is the major .NET version to imitate: before 7 ``"R"`` is refused for a decimal,
+        before 6 a precision has at most two digits (``"F100"`` is then a custom format); 7 and later (9 by default) agree.
+
+        Raises:
+            ValueError: For a format .NET refuses (``"D"``, ``"X"``), a precision above 1,000,000 digits, or an unknown culture.
+        """
+        if not isinstance(format, str):
+            raise TypeError(f"format must be a str, not {type(format).__name__}")
+        _, _ = _parse_settings(0, culture, dotnet)
+        found = _FORMAT_CULTURES[culture.lower()]
+        sign, digits, exponent = self._d.as_tuple()
+        mantissa = int("".join(map(str, digits)) or "0")
+        scale = -exponent if isinstance(exponent, int) and exponent < 0 else 0
+        if isinstance(exponent, int) and exponent > 0:
+            mantissa *= 10**exponent
+        try:
+            return format_decimal(bool(sign) and mantissa != 0, mantissa, scale, format, found, dotnet)
+        except OverflowError:
+            raise ValueError("the precision of a format is at most 1,000,000 digits") from None
+        except FormatError:
+            raise ValueError(f"bad format string {format!r}") from None
 
     def __str__(self) -> str:
         s = format(self._d, "f")

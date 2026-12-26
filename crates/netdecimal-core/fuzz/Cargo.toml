@@ -80,3 +80,9 @@ name = "fuzz_parse_styles"
 path = "fuzz_targets/fuzz_parse_styles.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "fuzz_format"
+path = "fuzz_targets/fuzz_format.rs"
+test = false
+doc = false

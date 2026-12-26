@@ -123,6 +123,32 @@ or a culture it refuses) and the `NumberStyles` object. Rust has `Decimal::try_p
 and `Decimal::try_parse_styles`. Same answers as real .NET on 150,000 texts per runtime (all nine cultures on .NET 5 to 11; .NET Core 3.1 cannot load this machine's ICU, so
 only the invariant culture is checked there); known difference: .NET keeps the sign of `"-0"`.
 
+## Writing text the .NET way
+
+`to_string(format, culture)` is `decimal.ToString(format, provider)`: every standard format (`C`, `E`, `F`, `G`, `N`, `P`, `R`, each with or
+without a precision) and custom formats (`#,##0.00`, `0.0%`, `0.###E+00`, sections with `;`, quotes and escapes), with the symbols of one of the
+nine cultures above:
+
+```python
+from netdecimal import NetDecimal
+
+d = NetDecimal("1234.5678")
+d.to_string("N2", "en-US")        # '1,234.57'
+d.to_string("N2", "de-DE")        # '1.234,57'
+d.to_string("C", "ja-JP")         # '¥1,235'
+NetDecimal("0.256").to_string("P1")   # '25.6 %' (the invariant culture puts a space before the sign)
+d.to_string("#,##0.00;(#,##0.00)")    # '1,234.57'
+```
+
+- The text is the runtime's: 200,000 formats per runtime gave 0 differences on .NET 5 to 11 (every culture) and on .NET Core 3.1 (invariant culture),
+  in Rust, both Python backends and TypeScript; 30,000 are recorded in `testdata/dotnet/format_vectors.txt.gz`.
+- `dotnet=`: 7 and later (9 by default) agree. Before 7 `"R"` is refused for a decimal (`ValueError`), and before 6 a precision has at most two digits
+  (`"F100"` is then a custom format).
+- Known difference: a precision above 1,000,000 digits is refused (`ValueError`); .NET builds a string up to 999,999,999 digits.
+- `D`, `X` and other letters are refused, as .NET refuses them for a decimal. The `ICU 74` note above applies: the culture symbols come from the table.
+
+TypeScript: `new NetDecimal("1234.5678").toString("N2", { culture: "de-DE" })`; Rust: `Decimal::format("N2", &format, dotnet)`.
+
 ## TypeScript / Node
 The same arithmetic and `wire` JSON for Node 22.12 or later: see [`node/`](https://github.com/sebastien6/netdecimal/blob/main/node/README.md).
 

@@ -124,7 +124,7 @@ def classify(
             else "different"
         )
 
-    if suite == "json":
+    if suite in ("json", "format"):
         return "different"
 
     if want.startswith("ERR") or got.startswith("ERR"):
@@ -370,6 +370,17 @@ def build_suites(
                 n,
                 seed,
                 "--no-negative-zero",
+                # .NET Core 3.1 cannot load the ICU of the machine: the invariant culture only
+                *(["--invariant-only"] if args.dotnet_major < 5 else []),
+            ],
+        ),
+        "format": (
+            args.arithmetic_oracle,
+            total // 5,
+            lambda n, seed: [
+                live / "gen_format.py",
+                n,
+                seed,
                 # .NET Core 3.1 cannot load the ICU of the machine: the invariant culture only
                 *(["--invariant-only"] if args.dotnet_major < 5 else []),
             ],

@@ -1,5 +1,5 @@
 // The TypeScript package's answers for the inputs of the .NET oracles, one line per input (build node/ first).
-//   node eval.mjs arithmetic|double|single|convert|members|bits|parse|styles|json < inputs > answers
+//   node eval.mjs arithmetic|double|single|convert|members|bits|parse|styles|format|json < inputs > answers
 import { createInterface } from "node:readline";
 import { DivideByZeroError, FormatError, MidpointRounding, NetDecimal, OverflowError } from "../../node/dist/index.js";
 import { Double, dumps, NetDate, NetDateTime } from "../../node/dist/wire.js";
@@ -118,6 +118,17 @@ function styles(line) {
   }
 }
 
+function format(line) {
+  const [, text, hex, culture] = line.split("|");
+  try {
+    return Buffer.from(new NetDecimal(text).toString(Buffer.from(hex, "hex").toString("utf8"), { culture, dotnet: Number(process.env.PARITY_DOTNET ?? 9) }), "utf8").toString("hex");
+  } catch (error) {
+    if (error instanceof FormatError) return "ERR:Format";
+    if (error instanceof RangeError) return "ERR:Range";
+    throw error;
+  }
+}
+
 const yes = (b) => (b ? "true" : "false");
 
 function members(line) {
@@ -169,7 +180,7 @@ function build(t) {
 
 const json = (line) => dumps(build(JSON.parse(line))).toString("base64");
 
-const answer = { arithmetic, double, single, convert, members, bits, parse, styles, json }[process.argv[2]];
+const answer = { arithmetic, double, single, convert, members, bits, parse, styles, format, json }[process.argv[2]];
 let out = [];
 for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
   out.push(answer(line));

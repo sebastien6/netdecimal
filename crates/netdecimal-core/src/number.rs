@@ -61,8 +61,9 @@ impl NumberStyles {
     }
 }
 
-/// The symbols of a culture that matter to parsing a decimal (`NumberFormatInfo`).
+/// The symbols of a culture that matter to parsing and formatting a decimal (`NumberFormatInfo`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NumberFormat {
     /// The name of the culture (`""` for the invariant culture).
     pub name: &'static str,
@@ -82,6 +83,36 @@ pub struct NumberFormat {
     pub negative_sign: &'static str,
     /// `NumberNegativePattern`: only 2 (`- n`) lets white space follow a leading sign.
     pub number_negative_pattern: u8,
+    /// `CurrencyDecimalDigits`.
+    pub currency_decimal_digits: u8,
+    /// `CurrencyPositivePattern` (0 `$n`, 1 `n$`, 2 `$ n`, 3 `n $`).
+    pub currency_positive_pattern: u8,
+    /// `CurrencyNegativePattern` (0 to 15, as .NET numbers them).
+    pub currency_negative_pattern: u8,
+    /// `NumberDecimalDigits`.
+    pub number_decimal_digits: u8,
+    /// `PercentDecimalDigits`.
+    pub percent_decimal_digits: u8,
+    /// `PercentPositivePattern` (0 `n %`, 1 `n%`, 2 `%n`, 3 `% n`).
+    pub percent_positive_pattern: u8,
+    /// `PercentNegativePattern` (0 to 11).
+    pub percent_negative_pattern: u8,
+    /// `PercentSymbol`.
+    pub percent_symbol: &'static str,
+    /// `PerMilleSymbol`.
+    pub per_mille_symbol: &'static str,
+}
+
+/// What differs between the cultures of the table besides the separators (all of them group by 3 and write the percent and number
+/// separators alike, which the probe of ICU 74 showed): the digits and the patterns.
+struct Patterns {
+    currency_digits: u8,
+    currency_positive: u8,
+    currency_negative: u8,
+    number_digits: u8,
+    percent_digits: u8,
+    percent_positive: u8,
+    percent_negative: u8,
 }
 
 const fn culture(
@@ -89,6 +120,7 @@ const fn culture(
     currency_symbol: &'static str,
     decimal: &'static str,
     group: &'static str,
+    p: Patterns,
 ) -> NumberFormat {
     NumberFormat {
         name,
@@ -100,20 +132,41 @@ const fn culture(
         positive_sign: "+",
         negative_sign: "-",
         number_negative_pattern: 1,
+        currency_decimal_digits: p.currency_digits,
+        currency_positive_pattern: p.currency_positive,
+        currency_negative_pattern: p.currency_negative,
+        number_decimal_digits: p.number_digits,
+        percent_decimal_digits: p.percent_digits,
+        percent_positive_pattern: p.percent_positive,
+        percent_negative_pattern: p.percent_negative,
+        percent_symbol: "%",
+        per_mille_symbol: "\u{2030}",
+    }
+}
+
+const fn p(cd: u8, cpp: u8, cnp: u8, nd: u8, pd: u8, ppp: u8, pnp: u8) -> Patterns {
+    Patterns {
+        currency_digits: cd,
+        currency_positive: cpp,
+        currency_negative: cnp,
+        number_digits: nd,
+        percent_digits: pd,
+        percent_positive: ppp,
+        percent_negative: pnp,
     }
 }
 
 /// The invariant culture, and 8 common ones as ICU 74 (CLDR 44) writes them, as .NET 5 to 11 report them on Linux.
 pub const CULTURES: [NumberFormat; 9] = [
-    culture("", "\u{A4}", ".", ","),
-    culture("en-US", "$", ".", ","),
-    culture("en-GB", "\u{A3}", ".", ","),
-    culture("fr-FR", "\u{20AC}", ",", "\u{202F}"),
-    culture("de-DE", "\u{20AC}", ",", "."),
-    culture("es-ES", "\u{20AC}", ",", "."),
-    culture("it-IT", "\u{20AC}", ",", "."),
-    culture("pt-BR", "R$", ",", "."),
-    culture("ja-JP", "\u{FFE5}", ".", ","),
+    culture("", "\u{A4}", ".", ",", p(2, 0, 0, 2, 2, 0, 0)),
+    culture("en-US", "$", ".", ",", p(2, 0, 1, 3, 3, 1, 1)),
+    culture("en-GB", "\u{A3}", ".", ",", p(2, 0, 1, 3, 3, 1, 1)),
+    culture("fr-FR", "\u{20AC}", ",", "\u{202F}", p(2, 3, 8, 3, 3, 0, 0)),
+    culture("de-DE", "\u{20AC}", ",", ".", p(2, 3, 8, 3, 3, 0, 0)),
+    culture("es-ES", "\u{20AC}", ",", ".", p(2, 3, 8, 3, 3, 0, 0)),
+    culture("it-IT", "\u{20AC}", ",", ".", p(2, 3, 8, 3, 3, 1, 1)),
+    culture("pt-BR", "R$", ",", ".", p(2, 2, 9, 3, 3, 1, 1)),
+    culture("ja-JP", "\u{FFE5}", ".", ",", p(0, 0, 1, 3, 3, 1, 1)),
 ];
 
 impl NumberFormat {

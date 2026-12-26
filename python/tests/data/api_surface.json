@@ -775,6 +775,31 @@
             ]
           ]
         },
+        "to_string": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_ONLY",
+              false
+            ],
+            [
+              "format",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "culture",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
         "to_uint16": {
           "kind": "method",
           "params": [
@@ -1587,6 +1612,31 @@
               "self",
               "POSITIONAL_OR_KEYWORD",
               false
+            ],
+            [
+              "dotnet",
+              "KEYWORD_ONLY",
+              true
+            ]
+          ]
+        },
+        "to_string": {
+          "kind": "method",
+          "params": [
+            [
+              "self",
+              "POSITIONAL_OR_KEYWORD",
+              false
+            ],
+            [
+              "format",
+              "POSITIONAL_OR_KEYWORD",
+              true
+            ],
+            [
+              "culture",
+              "POSITIONAL_OR_KEYWORD",
+              true
             ],
             [
               "dotnet",

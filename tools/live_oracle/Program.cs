@@ -1,3 +1,4 @@
+using System.Linq;
 ﻿using System.Globalization;
 // Lab only. Reads lines "op|a|b|dp|mode" from stdin, prints one result per line computed with System.Decimal.
 var inv = CultureInfo.InvariantCulture;
@@ -90,6 +91,36 @@ while ((line = Console.ReadLine()) != null)
                 if (ok != !res.StartsWith("ERR")) res = "ERR:TryParseDisagrees";
             }
             Console.WriteLine(res);
+            continue;
+        }
+        if (f[0] == "fmt")
+        {
+            // "fmt|decimal text|hex of the UTF-8 format|culture": decimal.ToString(format, culture). Prints the hex of the UTF-8 result, or
+            // ERR:Format (FormatException), ERR:Culture.
+            var rawf = new byte[f[2].Length / 2];
+            for (int i = 0; i < rawf.Length; i++) rawf[i] = Convert.ToByte(f[2].Substring(2 * i, 2), 16);
+            CultureInfo cf;
+            try { cf = CultureInfo.GetCultureInfo(f[3]); }
+            catch (CultureNotFoundException) { Console.WriteLine("ERR:Culture"); continue; }
+            try { Console.WriteLine(BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(decimal.Parse(f[1], NumberStyles.Float, inv).ToString(System.Text.Encoding.UTF8.GetString(rawf), cf))).Replace("-", "").ToLowerInvariant()); }
+            catch (FormatException) { Console.WriteLine("ERR:Format"); }
+            continue;
+        }
+        if (f[0] == "nfi")
+        {
+            // "nfi|culture": every field of NumberFormatInfo that the formatting of a decimal reads, as name=value pairs (strings as \u hex escapes).
+            var n = CultureInfo.GetCultureInfo(f[1]).NumberFormat;
+            string Esc(string t) => string.Concat(t.Select(ch => ch < 127 && ch > 32 && ch != '\\' ? ch.ToString() : $"\\u{(int)ch:X4}"));
+            string Sz(int[] a) => string.Join(",", a);
+            Console.WriteLine(string.Join("|", new[]
+            {
+                $"cs={Esc(n.CurrencySymbol)}", $"cd={n.CurrencyDecimalDigits}", $"cds={Esc(n.CurrencyDecimalSeparator)}", $"cgs={Esc(n.CurrencyGroupSeparator)}",
+                $"cgz={Sz(n.CurrencyGroupSizes)}", $"cpp={n.CurrencyPositivePattern}", $"cnp={n.CurrencyNegativePattern}",
+                $"nd={n.NumberDecimalDigits}", $"nds={Esc(n.NumberDecimalSeparator)}", $"ngs={Esc(n.NumberGroupSeparator)}", $"ngz={Sz(n.NumberGroupSizes)}", $"nnp={n.NumberNegativePattern}",
+                $"pd={n.PercentDecimalDigits}", $"pds={Esc(n.PercentDecimalSeparator)}", $"pgs={Esc(n.PercentGroupSeparator)}", $"pgz={Sz(n.PercentGroupSizes)}",
+                $"ppp={n.PercentPositivePattern}", $"pnp={n.PercentNegativePattern}", $"ps={Esc(n.PercentSymbol)}", $"pm={Esc(n.PerMilleSymbol)}",
+                $"neg={Esc(n.NegativeSign)}", $"pos={Esc(n.PositiveSign)}",
+            }));
             continue;
         }
         if (f[0] == "mem")

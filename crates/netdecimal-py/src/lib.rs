@@ -301,6 +301,28 @@ impl NetDecimal {
             .call1((self.0.to_string(),))
     }
     /// Text in invariant culture with all its decimals; a zero has no sign.
+    /// `decimal.ToString(format, provider)`: a standard format (`"N2"`, `"C"`, `"P1"`, `"E3"`, `"F0"`, `"G"`, `"R"`) or a custom one
+    /// (`"#,##0.00"`, `"0.0%"`), with the symbols of `culture` (a name of the table; the invariant culture by default).
+    ///
+    /// Raises `ValueError` for a format .NET refuses (`"D"`, `"X"`), for a precision above 1,000,000 digits and for a culture that
+    /// is not in the table.
+    #[pyo3(signature = (format = "G", culture = "", *, dotnet = 9))]
+    fn to_string(&self, format: &str, culture: &str, dotnet: i64) -> PyResult<String> {
+        check_dotnet(dotnet)?;
+        let Some(f) = NumberFormat::culture(culture) else {
+            return Err(PyValueError::new_err(format!(
+                "unknown culture {culture:?}: \"\" (invariant), en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, pt-BR or ja-JP"
+            )));
+        };
+        self.0
+            .format(format, f, dotnet as u32)
+            .map_err(|e| match e {
+                Error::Range => {
+                    PyValueError::new_err("the precision of a format is at most 1,000,000 digits")
+                }
+                _ => PyValueError::new_err(format!("bad format string {format:?}")),
+            })
+    }
     fn __str__(&self) -> String {
         self.0.to_string()
     }
