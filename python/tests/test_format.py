@@ -23,7 +23,11 @@ def _answer(cls: type, text: str, fmt: str, culture: str, dotnet: int) -> str:
 
 @pytest.mark.parametrize("cls", CLASSES)
 def test_recorded_vectors(cls: type) -> None:
-    lines = [ln for ln in gzip.decompress((TESTDATA / "format_vectors.txt.gz").read_bytes()).decode().splitlines() if not ln.startswith("#")]
+    lines = [
+        ln
+        for ln in gzip.decompress((TESTDATA / "format_vectors.txt.gz").read_bytes()).decode().splitlines()
+        if not ln.startswith("#")
+    ]
     assert len(lines) == 30_000
     wrong = []
     for line in lines:
@@ -87,7 +91,9 @@ def test_old_runtimes(cls: type) -> None:
     assert cls("1.5").to_string("R") == "1.5"
     with pytest.raises(ValueError, match="bad format"):
         cls("1.5").to_string("R", dotnet=6)
-    assert cls("1.5").to_string("F100", dotnet=5) == "F102"  # a custom format before .NET 6: the literals F and 1, then two digit places
+    assert (
+        cls("1.5").to_string("F100", dotnet=5) == "F102"
+    )  # a custom format before .NET 6: the literals F and 1, then two digit places
     assert cls("1.5").to_string("F3", dotnet=5) == "1.500"
 
 

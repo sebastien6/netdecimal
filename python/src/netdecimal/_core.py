@@ -287,6 +287,7 @@ def _fit(d: Decimal) -> Decimal:
                 raise OverflowError("Value was either too large or too small for a Decimal.")
             target -= 1
 
+
 def _make(neg: bool, m: int, scale: int) -> Decimal:
     """The Decimal ``m * 10**-scale`` (exact, whatever the context)."""
     return Decimal((1 if neg and m else 0, tuple(map(int, str(m))), -scale))
