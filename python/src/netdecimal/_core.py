@@ -287,6 +287,35 @@ def _fit(d: Decimal) -> Decimal:
                 raise OverflowError("Value was either too large or too small for a Decimal.")
             target -= 1
 
+def _make(neg: bool, m: int, scale: int) -> Decimal:
+    """The Decimal ``m * 10**-scale`` (exact, whatever the context)."""
+    return Decimal((1 if neg and m else 0, tuple(map(int, str(m))), -scale))
+
+
+def _fit_int(neg: bool, u: int, s: int, sticky: bool) -> Decimal:
+    """Fit ``u * 10**-s`` (plus a tiny positive remainder when ``sticky``) to 96 bits and scale 0 to 28, half to even."""
+    target = min(s, 28)
+    while True:
+        m = u
+        if target < s:
+            p = 10 ** (s - target)
+            m, r = divmod(u, p)
+            if 2 * r > p or (2 * r == p and (sticky or m & 1)):
+                m += 1
+        if m < _LIMIT:
+            return _make(neg, m, target)
+        if target == 0:
+            raise OverflowError("Value was either too large or too small for a Decimal.")
+        target -= 1
+
+
+def _mul_zero_scale(ma: int, sa: int, mb: int, sb: int) -> int:
+    """The scale .NET gives a zero product, which depends on which of its two multiplication paths ran."""
+    if ma < 2**32 and mb < 2**32:
+        total = sa + sb
+        return total if total <= 28 else 28 if total <= 47 else 0
+    return 0 if ma == 0 or mb == 0 else 28
+
 
 def _to_decimal(value: Operand) -> Decimal:
     if isinstance(value, NetDecimal):
