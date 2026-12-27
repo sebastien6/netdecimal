@@ -3,7 +3,6 @@
 
 mod dec;
 mod enc;
-mod fmt;
 
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -56,7 +55,7 @@ fn dumps<'py>(
     };
     let mut e = enc::Enc::new(date_only, dotnet == 3);
     e.value(tree, 0)?;
-    Ok(PyBytes::new(py, &e.out))
+    Ok(PyBytes::new(py, e.w.bytes()))
 }
 
 /// `loads(data, *, numbers="decimal")`: bytes or str to a tree. Integers become `int` (any size); numbers with a fraction or an
@@ -87,7 +86,7 @@ fn loads<'py>(
     } else {
         return Err(PyTypeError::new_err("loads() takes bytes or str"));
     };
-    dec::Dec::new(py, text, as_float).document()
+    dec::loads(py, text, as_float)
 }
 
 /// Number of values `dumps` refused because of their type, since the start (or the last reset).

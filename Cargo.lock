@@ -586,10 +586,12 @@ name = "netdecimal-core"
 version = "1.4.0"
 dependencies = [
  "criterion",
+ "itoa",
  "num-bigint",
  "num-integer",
  "num-traits",
  "proptest",
+ "ryu",
  "serde",
  "serde_json",
 ]
@@ -598,22 +600,18 @@ dependencies = [
 name = "netdecimal-node"
 version = "1.4.0"
 dependencies = [
- "itoa",
  "napi",
  "napi-build",
  "napi-derive",
  "netdecimal-core",
- "ryu",
 ]
 
 [[package]]
 name = "netdecimal-rs"
 version = "1.4.0"
 dependencies = [
- "itoa",
  "netdecimal-core",
  "pyo3",
- "ryu",
 ]
 
 [[package]]

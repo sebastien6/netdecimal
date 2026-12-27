@@ -16,10 +16,14 @@ num-bigint = "0.5"
 num-traits = "0.2"
 num-integer = "0.1"
 serde = { version = "1", optional = true, default-features = false }
+itoa = { version = "1", optional = true }
+ryu = { version = "1", optional = true }
 
 [features]
 # `Serialize` and `Deserialize` for Decimal: a string with the scale kept (`"1.50"`); read back from a string or an integer.
 serde = ["dep:serde"]
+# The `json` module: the JSON text of .NET (Newtonsoft.Json) written and read, for the Python and Node bindings.
+json = ["dep:itoa", "dep:ryu"]
 
 [dev-dependencies]
 criterion = "0.8"

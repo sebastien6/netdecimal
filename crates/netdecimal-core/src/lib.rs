@@ -54,6 +54,8 @@
 struct ReadmeDoctests;
 
 mod format;
+#[cfg(feature = "json")]
+pub mod json;
 mod number;
 mod traits;
 mod u256;
