@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- **The JSON wire code now lives in `netdecimal-core`** (feature `json`, module `netdecimal_core::json`): one `Writer` (every byte of `dumps`: commas, escaping, doubles, dates,
+  decimals with their scale) and one `parse` with a `Visitor` (the scanner of `loads`). The Python and Node bindings only walk their own objects and build their own values;
+  before, the formatting file was shared by a `#[path]` include and the reader was written twice. No change of behavior and no change of API. Checked old build against new on
+  700,000 `loads` documents (valid, almost valid and broken, in both packages, every option), 100,000 `dumps` trees (both packages, every option) and about 200 hand-picked cases
+  per package: same bytes, same values, same errors; the 1,000,000-document parity suite against .NET 8 is still identical; Python and TypeScript test suites and the tests of the
+  released v1.4.0 pass; `dumps` and `loads` are not slower (Python `loads` about 10% faster).
+
 ## [1.4.0] - 2026-12-26
 
 ### Changed

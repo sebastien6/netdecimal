@@ -1,16 +1,12 @@
-//! JSON as .NET writes it. The text of numbers, strings and dates comes from `rust/wire/fmt.rs`, the file the Python package
-//! uses. JavaScript classifies the objects (`lower` in `ts/wire.ts`); this file walks the tree, writes and parses.
-#[path = "../../netdecimal-py/src/wire/fmt.rs"]
-mod fmt;
-
-use crate::{pack, unpack};
-use fmt::{write_datetime_ticks, write_decimal, write_f64, write_str, Zone};
+//! JSON as .NET writes it. Every byte comes from the core (`netdecimal_core::json`), the same code the Python package uses.
+//! JavaScript classifies the objects (`lower` in `ts/wire.ts`); this file walks the tree and calls the writer, and builds the
+//! JavaScript values of `loads`.
+use crate::unpack;
 use napi::bindgen_prelude::*;
 use napi::{Env, JsString, ValueType};
 use napi_derive::napi;
-use netdecimal_core::Decimal;
+use netdecimal_core::json::{DateTime, WriteOptions, Writer, Zone, MAX_DEPTH};
 
-const MAX_DEPTH: usize = 512;
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
 // Kinds that `lower` returns as the first item of an array.
@@ -28,9 +24,7 @@ fn item<T: FromNapiValue>(a: &Array, i: u32) -> Result<T> {
 }
 
 struct Enc<'a> {
-    out: Vec<u8>,
-    date_only: bool,
-    core3: bool,
+    w: Writer,
     lower: Lower<'a>,
 }
 
@@ -38,23 +32,28 @@ impl<'a> Enc<'a> {
     fn string(&mut self, s: JsString) -> Result<()> {
         // Node writes a lone surrogate as U+FFFD, as .NET does in UTF-8.
         let utf8 = s.into_utf8()?;
-        write_str(&mut self.out, utf8.as_str()?);
+        self.w.string(utf8.as_str()?);
+        Ok(())
+    }
+
+    fn key(&mut self, s: JsString) -> Result<()> {
+        let utf8 = s.into_utf8()?;
+        self.w.key(utf8.as_str()?);
         Ok(())
     }
 
     fn number(&mut self, x: f64) {
         let negative_zero = x == 0.0 && x.is_sign_negative();
         if x.fract() == 0.0 && x.abs() <= MAX_SAFE_INTEGER && !negative_zero {
-            self.out
-                .extend_from_slice(itoa::Buffer::new().format(x as i64).as_bytes());
+            self.w.int(x as i64);
         } else {
-            write_f64(&mut self.out, x, self.core3);
+            self.w.float(x);
         }
     }
 
     fn decimal(&mut self, bits: BigInt) -> Result<()> {
         let d = unpack(&bits)?;
-        write_decimal(&mut self.out, d.is_negative(), d.mantissa(), d.scale());
+        self.w.decimal(&d);
         Ok(())
     }
 
@@ -69,21 +68,17 @@ impl<'a> Enc<'a> {
                 Ok(())
             }
             ValueType::Boolean => {
-                self.out.extend_from_slice(if bool::from_unknown(v)? {
-                    b"true"
-                } else {
-                    b"false"
-                });
+                self.w.boolean(bool::from_unknown(v)?);
                 Ok(())
             }
             ValueType::Null => {
-                self.out.extend_from_slice(b"null");
+                self.w.null();
                 Ok(())
             }
             ValueType::BigInt => {
                 // Decimal text of an integer of any size: JavaScript does the conversion.
                 let text = v.coerce_to_string()?.into_utf8()?;
-                self.out.extend_from_slice(text.as_str()?.as_bytes());
+                self.w.integer_text(text.as_str()?);
                 Ok(())
             }
             ValueType::Object if v.is_array()? => self.array(Array::from_unknown(v)?, depth),
@@ -92,16 +87,13 @@ impl<'a> Enc<'a> {
     }
 
     fn array(&mut self, a: Array<'a>, depth: usize) -> Result<()> {
-        self.out.push(b'[');
+        self.w.begin_array();
         for i in 0..a.len() {
-            if i > 0 {
-                self.out.push(b',');
-            }
             // A hole reads as `undefined`, which `lower` refuses.
             let v: Unknown = item(&a, i)?;
             self.value(v, depth + 1)?;
         }
-        self.out.push(b']');
+        self.w.end_array();
         Ok(())
     }
 
@@ -119,18 +111,14 @@ impl<'a> Enc<'a> {
 
     fn plain(&mut self, o: Object<'a>, depth: usize) -> Result<()> {
         let keys = Array::from_unknown(o.get_property_names()?.to_unknown())?;
-        self.out.push(b'{');
+        self.w.begin_object();
         for i in 0..keys.len() {
-            if i > 0 {
-                self.out.push(b',');
-            }
             let key: JsString = item(&keys, i)?;
             let v: Unknown = o.get_property(key)?;
-            self.string(key)?;
-            self.out.push(b':');
+            self.key(key)?;
             self.value(v, depth + 1)?;
         }
-        self.out.push(b'}');
+        self.w.end_object();
         Ok(())
     }
 
@@ -138,9 +126,9 @@ impl<'a> Enc<'a> {
         match item::<u32>(&a, 0)? {
             RAW => {
                 let text: String = item(&a, 1)?;
-                self.out.extend_from_slice(text.as_bytes());
+                self.w.raw(&text);
             }
-            DOUBLE => write_f64(&mut self.out, item(&a, 1)?, self.core3),
+            DOUBLE => self.w.float(item(&a, 1)?),
             DATE_TIME => {
                 // [kind, year, month, day, hour, minute, second, ticks, zone, offset minutes]
                 let zone = match item::<u32>(&a, 8)? {
@@ -148,40 +136,27 @@ impl<'a> Enc<'a> {
                     1 => Zone::Utc,
                     _ => Zone::Offset(item(&a, 9)?),
                 };
-                write_datetime_ticks(
-                    &mut self.out,
-                    item(&a, 1)?,
-                    item(&a, 2)?,
-                    item(&a, 3)?,
-                    item(&a, 4)?,
-                    item(&a, 5)?,
-                    item(&a, 6)?,
-                    item(&a, 7)?,
+                self.w.datetime(&DateTime {
+                    year: item(&a, 1)?,
+                    month: item(&a, 2)?,
+                    day: item(&a, 3)?,
+                    hour: item(&a, 4)?,
+                    minute: item(&a, 5)?,
+                    second: item(&a, 6)?,
+                    ticks: item(&a, 7)?,
                     zone,
-                );
+                });
             }
-            DATE => {
-                let (y, mo, d): (i32, u32, u32) = (item(&a, 1)?, item(&a, 2)?, item(&a, 3)?);
-                if self.date_only {
-                    let text = format!("\"{y:04}-{mo:02}-{d:02}\"");
-                    self.out.extend_from_slice(text.as_bytes());
-                } else {
-                    write_datetime_ticks(&mut self.out, y, mo, d, 0, 0, 0, 0, Zone::None);
-                }
-            }
+            DATE => self.w.date(item(&a, 1)?, item(&a, 2)?, item(&a, 3)?),
             MAP => {
                 let entries: Array = item(&a, 1)?;
-                self.out.push(b'{');
+                self.w.begin_object();
                 for i in 0..entries.len() {
-                    if i > 0 {
-                        self.out.push(b',');
-                    }
                     let pair: Array = item(&entries, i)?;
-                    self.string(item(&pair, 0)?)?;
-                    self.out.push(b':');
+                    self.key(item(&pair, 0)?)?;
                     self.value(item(&pair, 1)?, depth + 1)?;
                 }
-                self.out.push(b'}');
+                self.w.end_object();
             }
             _ => return Err(Error::from_reason("ND_FORMAT")),
         }
@@ -198,13 +173,11 @@ pub fn dumps<'a>(
     lower: Function<'a, Unknown<'a>, Unknown<'a>>,
 ) -> Result<Buffer> {
     let mut e = Enc {
-        out: Vec::with_capacity(1 << 12),
-        date_only,
-        core3,
+        w: Writer::new(WriteOptions { date_only, core3 }, 1 << 12),
         lower,
     };
     e.value(tree, 0)?;
-    Ok(e.out.into())
+    Ok(e.w.into_bytes().into())
 }
 
 mod dec;
@@ -226,13 +199,5 @@ pub fn loads<'a>(
             Error::from_reason(format!("ND_JSON invalid UTF-8 at byte {}", e.valid_up_to()))
         })?,
     };
-    dec::Dec::new(env, text, as_float, decimal, big, map).document()
-}
-
-fn decimal_bits(text: &str) -> Result<BigInt> {
-    match text.parse::<Decimal>() {
-        Ok(d) => Ok(pack(d)),
-        Err(netdecimal_core::Error::Overflow) => Err(Error::from_reason("ND_OVERFLOW")),
-        Err(_) => Err(Error::from_reason("ND_FORMAT")),
-    }
+    dec::loads(env, text, as_float, decimal, big, map)
 }

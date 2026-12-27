@@ -1,4 +1,4 @@
-//! Text forms of the .NET / Newtonsoft.Json writer: doubles, strings and dates. Pure functions on Rust types (no Python).
+//! Text forms of the .NET / Newtonsoft.Json writer: doubles, strings, dates and decimals. Pure functions on Rust types, appending to a buffer.
 
 /// The shortest round-trip digits of a finite, non-zero double as `{:e}` writes them (`d.ddde-5`, `de22`), and of two equally
 /// short candidates the one nearest to the exact value, a tie going to the even digit, as .NET does: the double
@@ -110,7 +110,7 @@ fn shortest_core3(x: f64) -> String {
 /// Shortest round-trip digits; scientific form (`E`, sign, at least two exponent digits) when the decimal exponent is 17 or more,
 /// or below -4 (checked against .NET 8; .NET Framework formats doubles differently and is not imitated; `core3` writes the digits of
 /// .NET Core 3.0 and 3.1, see `shortest_core3`); `.0` appended when the text has neither `.` nor `E`; `NaN` and the infinities as quoted strings.
-pub fn write_f64(out: &mut Vec<u8>, x: f64, core3: bool) {
+pub(super) fn write_f64(out: &mut Vec<u8>, x: f64, core3: bool) {
     if x.is_nan() {
         out.extend_from_slice(b"\"NaN\"");
         return;
@@ -225,7 +225,7 @@ fn escape_ascii(out: &mut Vec<u8>, c: u8) {
 /// Appends `s` as a JSON string, escaped as Newtonsoft `StringEscapeHandling.Default`: `"`, `\`, the control characters below
 /// U+0020 (`\b \t \n \f \r`, else `\u00xx` in lower case), and U+0085, U+2028, U+2029 (`\u0085` ...). Everything else, including
 /// `<`, `>`, `&`, `'`, U+007F and non-ASCII text, is written as is (UTF-8).
-pub fn write_str(out: &mut Vec<u8>, s: &str) {
+pub(super) fn write_str(out: &mut Vec<u8>, s: &str) {
     out.push(b'"');
     let b = s.as_bytes();
     let mut start = 0;
@@ -289,40 +289,21 @@ fn two(out: &mut Vec<u8>, v: u32) {
     out.push(b'0' + (v % 10) as u8);
 }
 
-/// Appends `"YYYY-MM-DDTHH:MM:SS[.f]"` plus `Z` or `+HH:MM` when `offset_min` is given: the fraction has up to 7 digits in
-/// .NET (6 here, Python keeps microseconds), trailing zeros removed, and is absent when zero.
-#[allow(clippy::too_many_arguments, dead_code)]
-pub fn write_datetime(
-    out: &mut Vec<u8>,
-    y: i32,
-    mo: u32,
-    d: u32,
-    h: u32,
-    mi: u32,
-    s: u32,
-    micro: u32,
-    offset_min: Option<i32>,
-) {
-    let zone = match offset_min {
-        None => Zone::None,
-        Some(0) => Zone::Utc,
-        Some(m) => Zone::Offset(m),
-    };
-    write_datetime_ticks(out, y, mo, d, h, mi, s, micro * 10, zone);
-}
-
 /// The time zone suffix of a date: none (`DateTimeKind.Unspecified`), `Z` (`DateTimeKind.Utc`) or `+HH:MM` (a `DateTimeOffset`,
 /// which writes `+00:00` for UTC).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Zone {
+    /// No suffix (`DateTimeKind.Unspecified`).
     None,
+    /// `Z`.
     Utc,
+    /// `+HH:MM` or `-HH:MM`, in minutes east of UTC.
     Offset(i32),
 }
 
 /// `write_datetime` with the fraction in .NET ticks (7 digits, 100 ns).
 #[allow(clippy::too_many_arguments)]
-pub fn write_datetime_ticks(
+pub(super) fn write_datetime_ticks(
     out: &mut Vec<u8>,
     y: i32,
     mo: u32,
@@ -370,7 +351,7 @@ pub fn write_datetime_ticks(
 
 /// A decimal as `Newtonsoft.Json` writes it: scale kept (`1.50`, `0.0050`), and `.0` appended to a value of scale 0 (`-3.0`,
 /// `EnsureDecimalPlace`). Straight into the buffer without a `String`.
-pub fn write_decimal(out: &mut Vec<u8>, neg: bool, mantissa: u128, scale: u32) {
+pub(super) fn write_decimal(out: &mut Vec<u8>, neg: bool, mantissa: u128, scale: u32) {
     let mut buf = itoa::Buffer::new();
     let digits = buf.format(mantissa).as_bytes();
     let scale = scale as usize;
