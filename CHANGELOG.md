@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
 ### Changed
 
 - **TypeScript is 3 to 5 times faster on the usual values** (`node/ts/index.ts`; no change of result, no change of API). A call into the Rust module costs about 100 ns

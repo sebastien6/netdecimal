@@ -41,4 +41,4 @@ __all__ = [
     "mean",
     "total",
 ]
-__version__ = "1.4.0rc3"
+__version__ = "1.4.0"
