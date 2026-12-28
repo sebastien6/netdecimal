@@ -18,6 +18,7 @@ with the generator and oracle named below, and review the diff as a change of th
 | `wire_double_core3_vectors.txt.gz` | netdecimal-bench `tools/wire_oracle` (`gen_core3.py`, run on .NET Core 3.1.32 and on 5.0.17) | `test_wire_dotnet.py`, `vectors.test.ts` |
 | `decimal_members_by_version.tsv` | netdecimal-bench `tools/members` (reflection on .NET Core 3.1.32, 5.0.17, 6.0.36, 7.0.20, 8.0.34, 9.0.23, 10.0.16, 11.0.1) | `test_dotnet_members.py` |
 | `wire-dotnet.tsv.gz` | netdecimal-bench `tools/wire_oracle` (Newtonsoft.Json 13) | `test_wire_dotnet.py` |
+| `wire-stj-dotnet.tsv.gz` | netdecimal-bench `tools/stj_oracle` (`record.py`; System.Text.Json on .NET 8, with the answers of .NET 3.1 where they differ) | `crates/netdecimal-core/tests/stj_vectors.rs` |
 
 Package-specific records stay with their package: `python/tests/data/` (API snapshot, performance baseline) and `node/test/data/`
 (API snapshot).

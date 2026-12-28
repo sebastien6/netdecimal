@@ -147,6 +147,12 @@ pub(super) fn write_f64(out: &mut Vec<u8>, x: f64, core3: bool) {
     } else {
         shortest(x)
     };
+    layout(out, &s, 17);
+}
+
+/// The .NET layout of shortest digits given as `{:e}` writes them (`d.ddde-5`): fixed notation for a decimal exponent from -4 up to `fixed_below - 1`, else `E+17`;
+/// `.0` for a whole number. A double goes scientific from 17, a float from 9 (`1.6777216E+09`).
+fn layout(out: &mut Vec<u8>, s: &str, fixed_below: i32) {
     let (mant, exp) = s.split_once('e').expect("LowerExp always has an exponent");
     let exp: i32 = exp.parse().expect("exponent is an integer");
     let (neg, mant) = match mant.strip_prefix('-') {
@@ -157,7 +163,7 @@ pub(super) fn write_f64(out: &mut Vec<u8>, x: f64, core3: bool) {
     if neg {
         out.push(b'-');
     }
-    if !(-4..17).contains(&exp) {
+    if !(-4..fixed_below).contains(&exp) {
         out.push(digits[0]);
         if digits.len() > 1 {
             out.push(b'.');
@@ -186,6 +192,59 @@ pub(super) fn write_f64(out: &mut Vec<u8>, x: f64, core3: bool) {
         out.resize(out.len() + (-exp - 1) as usize, b'0');
         out.extend_from_slice(&digits);
     }
+}
+
+/// A double as `System.Text.Json` writes it: the digits and the layout of Newtonsoft without the `.0` of a whole number (`1`, `-0`, `1E+17`). `false` (and nothing
+/// written) for NaN and the infinities, which `JsonSerializer` refuses.
+pub(super) fn write_f64_stj(out: &mut Vec<u8>, x: f64, core3: bool) -> bool {
+    if !x.is_finite() {
+        return false;
+    }
+    write_f64(out, x, core3);
+    if out.ends_with(b".0") {
+        out.truncate(out.len() - 2);
+    }
+    true
+}
+
+/// NaN and the infinities as `JsonNumberHandling.WriteAsString` writes them, without quotes (the caller adds them).
+pub(super) fn non_finite_name(x: f64) -> &'static [u8] {
+    if x.is_nan() {
+        b"NaN"
+    } else if x > 0.0 {
+        b"Infinity"
+    } else {
+        b"-Infinity"
+    }
+}
+
+/// A float as `System.Text.Json` writes it: the shortest digits of the 32-bit value, in the layout of a double. `false` for NaN and the infinities.
+pub(super) fn write_f32_stj(out: &mut Vec<u8>, x: f32) -> bool {
+    if !x.is_finite() {
+        return false;
+    }
+    if x == 0.0 {
+        out.extend_from_slice(if x.is_sign_negative() { b"-0" } else { b"0" });
+        return true;
+    }
+    // Of two equally short texts .NET writes the one nearest to the exact value, a tie going to the even digit (`3359763.25` is `3359763.2`), as for a double.
+    let mut s = format!("{x:e}");
+    let digits = s
+        .bytes()
+        .take_while(|b| *b != b'e')
+        .filter(u8::is_ascii_digit)
+        .count();
+    if digits >= 2 {
+        let nearest = format!("{x:.*e}", digits - 1);
+        if nearest.parse() == Ok(x) {
+            s = nearest;
+        }
+    }
+    layout(out, &s, 9);
+    if out.ends_with(b".0") {
+        out.truncate(out.len() - 2);
+    }
+    true
 }
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -282,6 +341,56 @@ pub(super) fn write_str(out: &mut Vec<u8>, s: &str) {
     }
     out.extend_from_slice(&b[start..]);
     out.push(b'"');
+}
+
+/// Appends `s` as a JSON string, escaped as the default `JavaScriptEncoder` of `System.Text.Json` does: `"` is `\u0022`, `\` is `\\`, the control characters are `\b \t \n \f \r`
+/// or `\u00XX`, and so are `& ' + < > \`` and U+007F; every character above U+007F is written as `\uXXXX` (upper case hex, a surrogate pair for an astral character).
+pub(super) fn write_str_stj(out: &mut Vec<u8>, s: &str) {
+    out.push(b'"');
+    let mut start = 0;
+    for (i, c) in s.char_indices() {
+        let plain = c.is_ascii()
+            && !matches!(
+                c,
+                '\u{0}'..='\u{1f}' | '"' | '&' | '\'' | '+' | '<' | '>' | '\\' | '`' | '\u{7f}'
+            );
+        if plain {
+            continue;
+        }
+        out.extend_from_slice(&s.as_bytes()[start..i]);
+        start = i + c.len_utf8();
+        match c {
+            '\\' => out.extend_from_slice(b"\\\\"),
+            '\u{8}' => out.extend_from_slice(b"\\b"),
+            '\t' => out.extend_from_slice(b"\\t"),
+            '\n' => out.extend_from_slice(b"\\n"),
+            '\u{c}' => out.extend_from_slice(b"\\f"),
+            '\r' => out.extend_from_slice(b"\\r"),
+            _ => {
+                let mut units = [0u16; 2];
+                for u in c.encode_utf16(&mut units) {
+                    out.extend_from_slice(b"\\u");
+                    for shift in [12, 8, 4, 0] {
+                        out.push(HEX_UPPER[((*u >> shift) & 15) as usize]);
+                    }
+                }
+            }
+        }
+    }
+    out.extend_from_slice(&s.as_bytes()[start..]);
+    out.push(b'"');
+}
+
+const HEX_UPPER: &[u8; 16] = b"0123456789ABCDEF";
+
+/// A decimal as `System.Text.Json` writes it: `decimal.ToString()`, scale kept and no `.0` added to a whole value; the sign of a zero is dropped.
+pub(super) fn write_decimal_stj(out: &mut Vec<u8>, neg: bool, mantissa: u128, scale: u32) {
+    let before = out.len();
+    write_decimal(out, neg && mantissa != 0, mantissa, scale);
+    if scale == 0 {
+        debug_assert!(out[before..].ends_with(b".0"));
+        out.truncate(out.len() - 2);
+    }
 }
 
 fn two(out: &mut Vec<u8>, v: u32) {
