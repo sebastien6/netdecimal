@@ -72,20 +72,16 @@ wheels = [
 
 [[package]]
 name = "cargo-zigbuild"
-version = "0.25.0"
+version = "0.25.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ziglang" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cd/7f/0b9d455e63ba2be3812a02c6bf1db7e74a2cb2ef2fe3109ea7235db1fde8/cargo_zigbuild-0.25.0-py3-none-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:b4d93c7bc527540bf43f5f6f4e0a1d741ebb361690c481b27e5b036cc39725b5", size = 3037456, upload-time = "2026-12-13T06:17:05.664Z" },
-    { url = "https://files.pythonhosted.org/packages/73/85/9f8302933e32435ff0c4448b9e243f0d1aa1a76d5f509191e741b7fb3c3d/cargo_zigbuild-0.25.0-py3-none-manylinux1_i686.manylinux_2_5_i686.whl", hash = "sha256:e902dd67c14a47fcbf50e47370d92ec8d6dc918e1768ba602ed71f61893becff", size = 1706908, upload-time = "2026-12-13T06:17:07.317Z" },
-    { url = "https://files.pythonhosted.org/packages/a8/65/6b269289301598e72378f1859033a315783d53effc1bed40c9388e8e5322/cargo_zigbuild-0.25.0-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:5237d7b8fe9c378762ad2d5bbcbaae02d51208f83fdd97f6373a32d0b69d22c6", size = 1670429, upload-time = "2026-12-13T06:17:08.675Z" },
-    { url = "https://files.pythonhosted.org/packages/ee/e6/495197e9031ce713a0634c127bf5ac18741e99e41ccf0f9dd95cb77becd1/cargo_zigbuild-0.25.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:51859b4fb26d40331e7ce2365a843309327dc48aa33c9e2a8642da619af2f867", size = 1547111, upload-time = "2026-12-13T06:17:09.962Z" },
-    { url = "https://files.pythonhosted.org/packages/d1/90/67cc616e22c3200f08ab052621b10ddcdc3404ec5229d0879511fe3dc98a/cargo_zigbuild-0.25.0-py3-none-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:e6779a336c7fb5ef091862ed951c8bc979baed3fa74f66af801fc9ca260bed27", size = 1494341, upload-time = "2026-12-13T06:17:11.415Z" },
-    { url = "https://files.pythonhosted.org/packages/39/48/ff0233759c7d358b69f09487146c78af6c7941a523998fd24791d37ea048/cargo_zigbuild-0.25.0-py3-none-win32.whl", hash = "sha256:a705deed2da79233af203a7b9ab1a0ea84ffd89c8c56f6d5d874bfc1899e2587", size = 1412590, upload-time = "2026-12-13T06:17:12.876Z" },
-    { url = "https://files.pythonhosted.org/packages/17/6b/147033ca601249c4c1a1041e5a39b8e390140b364c9435360763c6a11099/cargo_zigbuild-0.25.0-py3-none-win_amd64.whl", hash = "sha256:08f308e4bb8dc4a935ec5327cfb427a6ee2431e92e15900731cc761726baad7a", size = 1565052, upload-time = "2026-12-13T06:17:14.574Z" },
-    { url = "https://files.pythonhosted.org/packages/69/1c/0ca075c351896870f879df32542300bb6e3e22a1d7a098b1174b1d8f58be/cargo_zigbuild-0.25.0-py3-none-win_arm64.whl", hash = "sha256:66c86007b77578129c1d6c524ed9c70f76e39ea0d3462f35c9ac6234721bb27a", size = 1477512, upload-time = "2026-12-13T06:17:16.121Z" },
+    { url = "https://files.pythonhosted.org/packages/82/13/58f822196934e2458f5ce957389753a025c52539514198a9e061bfb2c149/cargo_zigbuild-0.25.1-py3-none-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:0a59cf90b305e236976de207eafd9cda689d41056e599a01bc95e80a54f5ab59", size = 3039815, upload-time = "2026-12-19T00:50:22.886Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/e6/80e41f3d0ed7ac8c87c189ae84e4d60d14fe1576beef177b8210b14ca229/cargo_zigbuild-0.25.1-py3-none-manylinux1_i686.manylinux_2_5_i686.whl", hash = "sha256:cb8bd454c0f4a063c0e6c3e22958653f6ee225399cc3c3bbe86e527882791762", size = 1706552, upload-time = "2026-12-19T00:50:24.446Z" },
+    { url = "https://files.pythonhosted.org/packages/42/67/e710130e2dee4b73f6016585025eb41aa6076cd68cd20a5bc6ea3ce97a92/cargo_zigbuild-0.25.1-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:629980ec64a07528b21e0493efe88780fe7faec40a473e25fcbfcff65261b76d", size = 1671448, upload-time = "2026-12-19T00:50:25.722Z" },
+    { url = "https://files.pythonhosted.org/packages/07/4d/00e5bcebc3f36cc6ead6ecfd0e2fc0cbf229ee05e7675f9d5e57cdfff6ae/cargo_zigbuild-0.25.1-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1d6647f41e8557538f15504031eb1029ca61b7e6d892dcadb01bb03a15a3abd2", size = 1546545, upload-time = "2026-12-19T00:50:31.735Z" },
 ]
 
 [[package]]
@@ -723,7 +719,7 @@ test = [
     { name = "pytest-cov", specifier = ">=6" },
 ]
 zig = [
-    { name = "cargo-zigbuild", specifier = "==0.25.0" },
+    { name = "cargo-zigbuild", specifier = "==0.25.1" },
     { name = "ziglang", specifier = "==0.17.1" },
 ]
 
