@@ -25,10 +25,10 @@ make fmt          # formats Rust, Python and TypeScript
 
 ```
 crates/   Rust workspace: netdecimal-core (published), netdecimal-py (PyO3), netdecimal-node (napi-rs)
-python/   the Python package: src/, tests/, benchmarks/, pyproject.toml
-node/     the TypeScript package: ts/, test/, bench/, package.json
+python/   the Python package: src/, tests/, pyproject.toml
+node/     the TypeScript package: ts/, test/, package.json
 testdata/ answers recorded from real .NET, replayed by the Python, TypeScript and Rust tests (see testdata/README.md)
-tools/    .NET oracles, parity run, release and maintenance scripts
+tools/    release, documentation and maintenance scripts (no .NET code: the oracles and the parity runs are in netdecimal-bench)
 ```
 
 ## Releasing
@@ -50,7 +50,7 @@ By hand (if the automation is unavailable): `make version V=X.Y.Z`, merge throug
 
 ## Rules
 
-- The behaviour of .NET `System.Decimal` is the specification. A change of arithmetic needs a recorded vector from a real .NET runtime (`tools/live_oracle`), not a guess.
+- The behaviour of .NET `System.Decimal` is the specification. A change of arithmetic needs a recorded vector from a real .NET runtime (recorded with the oracle of [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench), `tools/live_oracle`), not a guess.
 - The Rust core and the pure-Python reference (`NetDecimalPy`) must give the same answers; the Python tests compare them.
 - Add a test with every fix. Keep `ruff`, `mypy --strict`, `clippy`, `cargo fmt` and `biome` clean (`make lint`).
 - Do not add dependencies without a reason in the pull request. Allowed licences are in `deny.toml`.

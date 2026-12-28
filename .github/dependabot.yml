@@ -20,8 +20,4 @@ updates:
     directory: /node
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
-  - package-ecosystem: nuget
-    directory: /tools/wire_oracle
-    schedule: { interval: monthly }
-    cooldown: { default-days: 7 }
 

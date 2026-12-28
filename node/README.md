@@ -52,14 +52,14 @@ loads('{"price":1.50}');                                               // { pric
 
 ## How close to .NET
 
-Measured against .NET 8 and Newtonsoft.Json 13 with `tools/parity` (see the chart in the repository, `benchmarks/results/parity.png`):
+Measured against .NET 8 and Newtonsoft.Json 13 with [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench) (see the chart in the repository, `benchmarks/results/parity.png`):
 5,000,000 arithmetic operations (56 differ, all `%` of extreme operands, where this library is mathematically exact and .NET 8 is
 not), 5,000,000 `(decimal)double` casts and 1,000,000 JSON documents (no difference). The tests replay 114,543 operations,
 1,000,000 casts (both modes) and 8,300 documents recorded from .NET. The exact cast (.NET 11 and later) was recorded on .NET 11; the 15-digit cast was checked on .NET 3.1 to 10.
 
 ## Speed
 
-`pnpm bench` on a WSL2 laptop, Node 24: an operation is about 0.15 to 0.4 microseconds. For 10,000 rows of 11 fields, `dumps` takes
+Measured with [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench) on a WSL2 laptop, Node 24: an operation is about 0.15 to 0.4 microseconds. For 10,000 rows of 11 fields, `dumps` takes
 about 18 ms and `loads` 26 ms (`JSON.stringify` 3 ms and `JSON.parse` 4 ms, which lose decimals and do not write .NET text): the
 cost is one crossing between JavaScript and Rust per field.
 
@@ -72,5 +72,5 @@ Linux x64 and arm64 (glibc 2.17 or later, and musl), Windows x64 and arm64.
 ```bash
 pnpm install
 pnpm build        # native module (needs Rust), then the minified bundle and the declarations
-pnpm typecheck && pnpm coverage && pnpm bench
+pnpm typecheck && pnpm coverage
 ```

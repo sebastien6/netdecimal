@@ -13,16 +13,7 @@ __pycache__/
 crates/netdecimal-core/fuzz/corpus/
 crates/netdecimal-core/fuzz/artifacts/
 crates/netdecimal-core/fuzz/target/
-tools/live_oracle/obj/
-tools/live_oracle/out*/
-tools/live_oracle/oracle*/
-benchmarks/results/*.json
-benchmarks/results/*.html
 .venv-al/
-tools/wire_oracle/obj/
-tools/wire_oracle/bin/
-tools/members/obj/
-tools/members/bin/
 
 # coverage reports
 coverage.xml

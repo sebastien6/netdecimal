@@ -13,6 +13,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
   per package: same bytes, same values, same errors; the 1,000,000-document parity suite against .NET 8 is still identical; Python and TypeScript test suites and the tests of the
   released v1.4.0 pass; `dumps` and `loads` are not slower (Python `loads` about 10% faster).
 
+- **Everything that runs real .NET moved to [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench):** the C# oracles and generators (`tools/live_oracle`, `tools/wire_oracle`,
+  `tools/members`), the parity runs, the speed benchmarks against .NET and against other libraries, and their charts. This repository holds no C# any more; `testdata/dotnet/` (the
+  recorded answers that the tests replay without .NET) stays, and so do the criterion benchmarks of the Rust core and the fuzz targets. The `bench` workflow runs only the criterion
+  benchmarks. `pnpm bench` and the vitest benchmark file are gone (the bench repository measures the TypeScript package). The parity chart keeps its address until the next release.
+
 ## [1.4.0] - 2026-12-26
 
 ### Changed
