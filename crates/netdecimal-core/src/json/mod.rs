@@ -24,7 +24,9 @@ mod write;
 
 pub use fmt::Zone;
 pub use read::{parse, Error, ParseError, ReadOptions, Visitor};
-pub use write::{key_to_text, DateTime, WriteOptions, Writer};
+pub use write::{
+    key_to_text, key_to_text_stj, DateTime, StjOptions, WriteError, WriteOptions, Writer,
+};
 
 /// How deep arrays and objects may nest, when reading and when writing (a deeper text is refused; on writing it can also be a circular reference).
 pub const MAX_DEPTH: usize = 512;

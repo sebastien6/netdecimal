@@ -9,7 +9,7 @@ repository = "https://github.com/sebastien6/netdecimal"
 readme = "README.md"
 keywords = ["decimal", "dotnet", "fixed-point", "arithmetic", "money"]
 categories = ["mathematics", "algorithms"]
-include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE", "Cargo.toml"]
+include = ["src/**", "tests/**", "benches/**", "examples/**", "README.md", "LICENSE", "Cargo.toml"]
 
 [dependencies]
 num-bigint = "0.5"
@@ -28,7 +28,14 @@ json = ["dep:itoa", "dep:ryu"]
 [dev-dependencies]
 criterion = "0.8"
 proptest = "1"
-serde_json = "1"
+serde_json = { version = "1", features = ["unbounded_depth"] }
+# Reads the recorded vectors (testdata/dotnet/*.gz) in the tests: pure Rust, no unsafe.
+serde = { version = "1", features = ["derive"] }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[[example]]
+name = "stj_replay"
+required-features = ["json"]
 
 [[bench]]
 name = "ops"

@@ -4,6 +4,18 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- **`netdecimal_core::json::Writer::stj`: the JSON that `System.Text.Json` writes**, next to the Newtonsoft style (`StjOptions`: `date_only`, `core3`, `numbers_as_strings` for `JsonNumberHandling.WriteAsString`).
+  The default encoder (every non-ASCII character and `& ' + < > \``, `"` as `\uXXXX`), a whole double without `.0`, a decimal with its scale and no added `.0`, `-0`, floats
+  (`Writer::single`), NaN and the infinities refused (or `"NaN"` with `numbers_as_strings`), integers beyond 64 bits refused, and the 64 level depth limit are reported as a `WriteError`
+  (`Writer::error`, `Writer::finish`). Not imitated yet: the relaxed encoder (its table of safe characters follows the Unicode version of each runtime), indentation, a float on .NET
+  Core 3.x, and the bindings (`style="stj"` in Python and TypeScript comes next).
+  Checked against real .NET: 187,865 recorded answers (`testdata/dotnet/wire-stj-dotnet.tsv.gz`, replayed by `cargo test`), and all 32,095,329 expressible cases of a 59,268,630 case
+  run of [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench) (`cargo run --release --example stj_replay`) on each of .NET Core 3.1, 5, 6, 7, 8, 9, 10 and 11: no difference on
+  8, 7, 10, 11, 5 (and 3.1 with `core3`); two documented exceptions, 112 `DateOnly` cases on .NET 6 (no converter before .NET 7) and 4 doubles on .NET 9 (written with 16 digits where the
+  other runtimes write 17).
+
 ### Changed
 
 - **The JSON wire code now lives in `netdecimal-core`** (feature `json`, module `netdecimal_core::json`): one `Writer` (every byte of `dumps`: commas, escaping, doubles, dates,
