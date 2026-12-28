@@ -70,8 +70,10 @@ export function build(t: any[]): unknown {
     case "s":
       return utf16(t[1]);
     case "day":
+    case "do":
       return new NetDate(t[1], t[2], t[3]);
-    case "t": {
+    case "t":
+    case "to": {
       const [, year, month, day, hour, minute, second, ticks, off] = t;
       return new NetDateTime({ year, month, day, hour, minute, second, ticks, offset: off === 0 ? "Z" : off });
     }

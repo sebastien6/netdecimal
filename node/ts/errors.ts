@@ -34,6 +34,8 @@ export function translate(error: unknown, text?: string): unknown {
       return new RangeError("the precision of a format is at most 1,000,000 digits");
     case "ND_DEPTH":
       return new RangeError("structure too deep, or circular reference");
+    case "ND_REFUSED":
+      return new RangeError(rest.join(" "));
     case "ND_JSON":
       return new SyntaxError(rest.join(" "));
     default:

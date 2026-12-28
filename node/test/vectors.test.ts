@@ -96,6 +96,56 @@ test("8,300 documents recorded from Newtonsoft.Json", () => {
   expect(wrong.slice(0, 3)).toEqual([]);
 });
 
+/** True when a tagged tree has a node for which `pick` is true. */
+function has(tree: any[], pick: (node: any[]) => boolean): boolean {
+  const stack = [tree];
+  while (stack.length > 0) {
+    const t = stack.pop()!;
+    if (pick(t)) return true;
+    if (t[0] === "a") stack.push(...t[1]);
+    else if (t[0] === "o") stack.push(...t[1].map(([, v]: [unknown, any[]]) => v));
+  }
+  return false;
+}
+
+test("documents recorded from System.Text.Json on .NET 8", () => {
+  const rows = lines("wire-stj-dotnet.tsv.gz");
+  expect(rows.length).toBeGreaterThan(150_000);
+  const wrong: string[] = [];
+  let replayed = 0;
+  for (const row of rows) {
+    const [set, text, want] = row.split("\t") as [string, string, string];
+    const tree = JSON.parse(text);
+    // JavaScript has no 32-bit float; an offset of 0 is written Z by a NetDateTime, +00:00 only by a DateTimeOffset.
+    if (has(tree, (n) => n[0] === "g" || (n[0] === "to" && n[8] === 0))) continue;
+    const dates = has(tree, (n) => n[0] === "do") ? "date" : "datetime";
+    let got: Buffer | "ERR";
+    try {
+      got = dumps(build(tree), { style: "stj", dates, numbersAsStrings: set === "string" });
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      got = "ERR";
+    }
+    replayed += 1;
+    const ok = want.startsWith("OK:") ? got !== "ERR" && got.equals(Buffer.from(want.slice(3), "base64")) : got === "ERR";
+    if (!ok && wrong.length < 3) wrong.push(`${set} ${text.slice(0, 80)} want ${want.slice(0, 80)} got ${got.toString().slice(0, 80)}`);
+    else if (!ok) wrong.push("");
+  }
+  expect(replayed).toBeGreaterThan(150_000);
+  expect(wrong.slice(0, 3)).toEqual([]);
+});
+
+test("System.Text.Json style of dumps", () => {
+  expect(dumps({ a: 1.5, b: new Double(100), c: new NetDecimal("1.50"), "é<": "é" }, { style: "stj" }).toString()).toBe(
+    '{"a":1.5,"b":100,"c":1.50,"\\u00E9\\u003C":"\\u00E9"}',
+  );
+  expect(dumps([1, 1.5, new NetDecimal("2.0")], { style: "stj", numbersAsStrings: true }).toString()).toBe('["1","1.5","2.0"]');
+  expect(() => dumps(Number.NaN, { style: "stj" })).toThrow(RangeError);
+  expect(() => dumps(2n ** 64n, { style: "stj" })).toThrow(RangeError);
+  expect(() => dumps(1, { numbersAsStrings: true })).toThrow(RangeError);
+  expect(() => dumps(1, { style: "xml" as never })).toThrow(RangeError);
+});
+
 test("doubles written by Newtonsoft.Json on .NET Core 3.1 and on .NET 5 to 11", () => {
   const rows = lines("wire_double_core3_vectors.txt.gz");
   expect(rows).toHaveLength(7560);

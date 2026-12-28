@@ -1,4 +1,4 @@
-"""Builds a Python value from a tagged tree of the .NET oracle (recorded in testdata/dotnet/wire-dotnet.tsv.gz)."""
+"""Builds a Python value from a tagged tree of the .NET oracle (testdata/dotnet/wire-dotnet.tsv.gz, wire-stj-dotnet.tsv.gz)."""
 
 from __future__ import annotations
 
@@ -27,9 +27,9 @@ def build(t: list[Any]) -> Any:
         return NetDecimal(t[1])
     if tag == "s":
         return utf16(t[1])
-    if tag == "day":
+    if tag in ("day", "do"):
         return dt.date(*t[1:])
-    if tag == "t":
+    if tag in ("t", "to"):
         y, mo, d, h, mi, s, ticks, off = t[1:]
         zone = None if off is None else dt.timezone(dt.timedelta(minutes=off))
         return dt.datetime(y, mo, d, h, mi, s, ticks // 10, tzinfo=zone)
