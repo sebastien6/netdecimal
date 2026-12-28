@@ -13,8 +13,3 @@ paths-ignore:
   - "**/*.spec.js"
   - "**/*.spec.ts"
   - "**/__tests__/**"
-
-  # # C# test projects and files
-  # - '**/*.Tests/**'
-  # - '**/*Tests.cs'
-  # - '**/*Test.cs'
