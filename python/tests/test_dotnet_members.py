@@ -1,4 +1,4 @@
-"""Which .NET version has which member of System.Decimal (recorded with the reflection tool of tools/members, no .NET needed)."""
+"""Which .NET version has which member of System.Decimal (recorded by the reflection tool of netdecimal-bench, no .NET needed here)."""
 
 import pytest
 

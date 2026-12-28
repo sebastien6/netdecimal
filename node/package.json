@@ -45,7 +45,6 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "bench": "vitest bench --run",
     "lint": "biome check .",
     "format": "biome check --write ."
   },

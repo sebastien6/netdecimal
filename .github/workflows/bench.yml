@@ -1,8 +1,9 @@
 name: bench
-# Benchmarks on GitHub runners, because a laptop under WSL2 is a poor place to measure. By hand ("Run workflow") and once a week.
-# The result is the job summary (one section per benchmark and per runner) and the raw output as an artifact. Nothing here fails on a
-# number: a shared runner is noisy, so read the ratios inside one run (ours against stdlib decimal or json, measured back to back),
-# not the absolute nanoseconds between two runs. orjson is measured for information only. Free: standard runners on a public repository.
+# The criterion benchmarks of the Rust core (function level: is the code fast, did a change slow it down) on GitHub runners, because a laptop
+# under WSL2 is a poor place to measure. Speed against .NET and against other libraries is measured by netdecimal-bench. By hand ("Run workflow") and once a week.
+# The result is the job summary (one section per runner) and the raw output as an artifact. Nothing here fails on a
+# number: a shared runner is noisy, so read a change against the previous run on the same kind of runner,
+# not the absolute nanoseconds between two machines. Free: standard runners on a public repository.
 on:
   schedule:
     - cron: "23 4 * * 0"
@@ -28,52 +29,26 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          package_json_file: node/package.json
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: node/pnpm-lock.yaml
-      - name: Set up
-        run: |
-          uv sync --project python --locked --group dev --no-install-project --no-build
-          uv pip install --no-build --python python/.venv/bin/python orjson==3.13.0 # information only: the comparison is printed, never a limit
-          mkdir -p results
       - name: The machine
         run: |
           {
             echo "machine: ${{ matrix.os }}"; uname -m; nproc
             lscpu | grep -E 'Model name|Architecture|^CPU\(s\)|Thread|MHz|L2|L3' || true
-            echo "python $(python/.venv/bin/python -V)  node $(node -v)  $(rustc -V)"
+            echo "$(rustc -V)"
             git rev-parse HEAD
           } | tee results/machine.txt
       - name: Rust (criterion)
         run: make bench-rust 2>&1 | tee results/rust.txt
-      - name: Python
-        run: make bench-python 2>&1 | tee results/python.txt
-      - name: JSON (wire) against json and orjson
-        run: make bench-wire 2>&1 | tee results/wire.txt
-      - name: TypeScript
-        run: make bench-node 2>&1 | tee results/node.txt
       - name: Summary
         run: |
           {
             echo "## Benchmarks on ${{ matrix.os }}"
             echo "Shared runner: read the ratios inside one run, not the absolute times between runs."
-            for part in machine rust python wire node; do
+            for part in machine rust; do
               echo; echo "### $part"; echo '```'
-              # criterion and vitest print a lot of progress; keep the result lines (vitest: from the first result table on)
+              # criterion prints a lot of progress; keep the result lines
               case "$part" in
                 rust) grep -E "time:|^[a-z_/0-9 ]+$" results/rust.txt | head -80 ;;
-                node) sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' results/node.txt | awk '/✓ \|bench\|/{p=1} p' | head -60 ;;
                 *) cat "results/$part.txt" ;;
               esac
               echo '```'

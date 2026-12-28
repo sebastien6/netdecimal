@@ -2,19 +2,14 @@ name: "CodeQL configuration"
 
 paths-ignore:
   # Python tests
-  - '**/tests/**'
-  - '**/test/**'
-  - '**/test_*.py'
-  - '**/*_test.py'
+  - "**/tests/**"
+  - "**/test/**"
+  - "**/test_*.py"
+  - "**/*_test.py"
 
   # JavaScript / TypeScript tests
-  - '**/*.test.js'
-  - '**/*.test.ts'
-  - '**/*.spec.js'
-  - '**/*.spec.ts'
-  - '**/__tests__/**'
-
-  # C# test projects and files
-  - '**/*.Tests/**'
-  - '**/*Tests.cs'
-  - '**/*Test.cs'
+  - "**/*.test.js"
+  - "**/*.test.ts"
+  - "**/*.spec.js"
+  - "**/*.spec.ts"
+  - "**/__tests__/**"

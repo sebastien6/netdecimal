@@ -1,8 +1,9 @@
-# netdecimal monorepo: crates/ (Rust core and the PyO3 and napi-rs bindings), python/ (Python package), node/ (TypeScript package), tools/ (oracles, parity, release).
+# netdecimal monorepo: crates/ (Rust core and the PyO3 and napi-rs bindings), python/ (Python package), node/ (TypeScript package), tools/ (release, docs, maintenance).
+# Everything measured against real .NET (oracles, parity, speed against .NET and other libraries) lives in netdecimal-bench.
 PY ?= uv run --no-project --python $(CURDIR)/python/.venv/bin/python
 MATURIN ?= uv run --no-project $(CURDIR)/python/.venv/bin/maturin
 FUZZ_DURATION ?= 30
-.PHONY: node-build lint-node coverage coverage-rust coverage-python coverage-node bench-wire bench-node bench-all test-compat deps-update docs-site version plot all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare bench-python node parity fuzz deny wheels check-wheels clean help
+.PHONY: node-build lint-node coverage coverage-rust coverage-python coverage-node test-compat deps-update docs-site version all build test test-rust test-python test-miri lint fmt doc bench-rust bench-rust-save bench-rust-compare node fuzz deny wheels check-wheels clean help
 
 all: lint test test-miri ## lint + tests + miri
 build: ## develop build of the extension (release)
@@ -50,15 +51,6 @@ bench-rust-save: ## save a baseline
 	cargo bench -p netdecimal-core --bench ops -- --save-baseline current
 bench-rust-compare: ## compare with the saved baseline
 	cargo bench -p netdecimal-core --bench ops -- --baseline current
-bench-python: build ## Python-level benchmark (pure Python vs Rust vs decimal)
-	$(PY) python/benchmarks/bench_python.py
-bench-wire: build ## netdecimal.wire against plain orjson and json (orjson is information only: uv fetches it for this run, nothing is installed)
-	$(PY) --with orjson python/benchmarks/bench_wire.py
-bench-node: ## the TypeScript package: build, then the benchmark of the built package
-	cd node && pnpm install --frozen-lockfile && pnpm build && pnpm bench --reporter=verbose
-bench-all: bench-rust bench-python bench-wire bench-node ## every benchmark; the "bench" workflow runs this on GitHub runners
-plot: build ## charts of the benchmarks into benchmarks/results/perf.png (run bench-rust first for the criterion data)
-	$(PY) --with plotly --with kaleido benchmarks/plot.py
 fuzz: ## libFuzzer targets, FUZZ_DURATION seconds each (nightly + cargo-fuzz)
 	cd crates/netdecimal-core && for t in fuzz_parse fuzz_ops fuzz_fit fuzz_from_f64 fuzz_from_f64_exact fuzz_from_f32 fuzz_members fuzz_convert fuzz_bits fuzz_try_parse fuzz_parse_styles fuzz_format fuzz_json_read fuzz_json_write; do cargo +nightly fuzz run $$t -- -max_total_time=$(FUZZ_DURATION); done
 deny: ## licenses and advisories
@@ -74,11 +66,6 @@ node-build: ## build the TypeScript package (native addon and bundle)
 	cd node && pnpm install --frozen-lockfile && pnpm build
 node: ## build, type check and test the TypeScript package
 	cd node && pnpm install --frozen-lockfile && pnpm build && pnpm typecheck && pnpm coverage
-parity: build node-build ## compare Python and TypeScript with real .NET 8 and chart it (needs the .NET SDK, Chrome for the PNG, a built node/)
-	dotnet build -c Release tools/live_oracle -p:OracleFramework=net8.0 -o target/oracle
-	dotnet build -c Release tools/wire_oracle -o target/wire-oracle
-	$(PY) --with plotly --with kaleido tools/parity/run.py --arithmetic-oracle target/oracle/Oracle.dll --json-oracle target/wire-oracle/WireOracle.dll
-	$(PY) --with plotly --with kaleido tools/parity/plot.py
 
 version: ## set the version everywhere before a release: make version V=1.2.3
 	$(PY) tools/release/set_version.py $(V)

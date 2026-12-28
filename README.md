@@ -25,7 +25,7 @@ Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; 
 
 [Github page]( https://sebastien6.github.io/netdecimal/)
 
-This repository holds: `crates/`, the Rust workspace (the crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core) and the PyO3 and napi-rs bindings); `python/`, the Python package; `node/`, the TypeScript package; `testdata/`, the answers recorded from real .NET that all of them replay; `tools/`, the .NET oracles, the parity run and the release scripts.
+This repository holds: `crates/`, the Rust workspace (the crate [`netdecimal-core`](https://crates.io/crates/netdecimal-core) and the PyO3 and napi-rs bindings); `python/`, the Python package; `node/`, the TypeScript package; `testdata/`, the answers recorded from real .NET that all of them replay; `tools/`, the release, documentation and maintenance scripts. Everything that runs real .NET (the oracles that recorded `testdata/`, the parity runs, the speed against .NET and other libraries) lives in [netdecimal-bench](https://github.com/sebastien6/netdecimal-bench), so this repository holds no .NET code.
 
 A .NET decimal is a 96-bit integer with a scale from 0 to 28. Python's `decimal.Decimal` has neither limit and rounds to significant digits, so migrated code gets different last digits, scales and overflow behaviour. `NetDecimal` computes exactly with `decimal` and fits every result to the .NET rules: scale capped at 28, 96-bit range (`OverflowError`), half-to-even rounding of a result that does not fit, scale of the operands kept (`1.50 * 2 == 3.00`), trailing zeros of a quotient stripped.
 
@@ -176,7 +176,7 @@ A small invoicing service written three times (C# on `System.Decimal` as the ref
 ## How close to .NET
 ![Share of answers identical to .NET 8](https://raw.githubusercontent.com/sebastien6/netdecimal/main/benchmarks/results/parity.png)
 
-Real .NET 8, the Python package and the Node package on the same random inputs (`tools/parity`): 5,000,000 arithmetic operations
+Real .NET 8, the Python package and the Node package on the same random inputs ([netdecimal-bench](https://github.com/sebastien6/netdecimal-bench)): 5,000,000 arithmetic operations
 (56 differ, all `%` of extreme operands where .NET 8 itself is not exact), 5,000,000 `(decimal)double` casts and 1,000,000 JSON
 documents (no difference).
 
@@ -207,4 +207,4 @@ loads(b'{"price":1.50}')                                         # {'price': Net
 - **Decoding**: integers to `int` (any size), every number with a fraction or an exponent to `NetDecimal` from the exact text (`numbers="float"` for `float`), `NaN`/`Infinity` refused, a repeated key keeps the last value, a number beyond 96 bits raises `OverflowError`.
 - **`dumps(tree, dotnet=3)`** writes doubles as .NET Core 3.0 and 3.1 do: a double whose shortest text is exactly halfway to the next double (between 1e16 and 1e25, about 1 in 300) gets 16 or 17 digits. Every other value of `dotnet` (default 9) writes what .NET 5 and later write.
 - **`shadow(old_bytes, tree)`** encodes with `dumps`, compares with the bytes of the encoder you are replacing, counts and logs a difference (`shadow_mismatch_count()`).
-- Speed: about 5x the time of plain `orjson.dumps` on a 2 MB answer (4.5 ms against 0.9 ms; orjson cannot write exact decimals), `loads` about 2.8x that of `orjson.loads` (9 ms against 3 ms) while keeping decimals exact (`benchmarks/bench_wire.py`).
+- Speed: about 5x the time of plain `orjson.dumps` on a 2 MB answer (4.5 ms against 0.9 ms; orjson cannot write exact decimals), `loads` about 2.8x that of `orjson.loads` (9 ms against 3 ms) while keeping decimals exact ([`bench/python/bench_wire.py`](https://github.com/sebastien6/netdecimal-bench/blob/main/bench/python/bench_wire.py) in netdecimal-bench).

@@ -36,7 +36,7 @@ def main(results: Path, site: Path) -> int:
         "<h1>netdecimal benchmarks</h1>\n"
         "<p>Interactive charts (hover shows the values; plotly.js loads from a CDN, so they need internet). Measured against real .NET runtimes "
         'with <a href="https://github.com/sebastien6/netdecimal-bench">netdecimal-bench</a>; the method is in '
-        '<a href="https://github.com/sebastien6/netdecimal/blob/main/benchmarks/METHOD.md">METHOD.md</a>.</p>\n<ul>\n'
+        '<a href="https://github.com/sebastien6/netdecimal-bench/blob/main/bench/protocol/METHOD.md">METHOD.md</a>.</p>\n<ul>\n'
         + "\n".join(items)
         + "\n</ul>\n</html>\n",
         encoding="utf-8",

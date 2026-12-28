@@ -1,16 +1,12 @@
-"""Compare netdecimal.wire.dumps with the oracle's answers. ``python compare_python.py trees.jsonl expected.b64``."""
+"""Builds a Python value from a tagged tree of the .NET oracle (recorded in testdata/dotnet/wire-dotnet.tsv.gz)."""
 
 from __future__ import annotations
 
-import base64
 import datetime as dt
-import json
 import struct
-import sys
 from typing import Any
 
 from netdecimal import NetDecimal
-from netdecimal.wire import dumps
 
 
 def utf16(units: list[int]) -> str:
@@ -40,22 +36,3 @@ def build(t: list[Any]) -> Any:
     if tag == "a":
         return [build(x) for x in t[1]]
     return {utf16(k): build(v) for k, v in t[1]}
-
-
-def main() -> int:
-    bad = n = 0
-    with open(sys.argv[1]) as trees, open(sys.argv[2]) as expected:
-        for line, want_b64 in zip(trees, expected, strict=True):
-            want = base64.b64decode(want_b64)
-            got = dumps(build(json.loads(line)))
-            n += 1
-            if got != want:
-                bad += 1
-                if bad <= 8:
-                    print(f"line {n}\n  .NET  : {want[:200]!r}\n  Python: {got[:200]!r}")
-    print(f"{n} trees, {bad} differences")
-    return 1 if bad else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

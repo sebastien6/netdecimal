@@ -52,7 +52,7 @@ export function doubleFromHex(hex: string): number {
 
 const utf16 = (units: number[]): string => String.fromCharCode(...units);
 
-/** The JavaScript value of a tagged tree of tools/wire_oracle (objects become Map, which keeps the order of "2" and "10"). */
+/** The JavaScript value of a tagged tree of the .NET oracle of netdecimal-bench (objects become Map, which keeps the order of "2" and "10"). */
 export function build(t: any[]): unknown {
   switch (t[0]) {
     case "n":
