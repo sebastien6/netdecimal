@@ -10,8 +10,13 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 arbitrary = { version = "1", features = ["derive"] }
-netdecimal-core = { path = ".." }
+netdecimal-core = { path = "..", features = ["json"] }
 num-bigint = "0.5"
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+
+[lib]
+name = "netdecimal_core_fuzz"
+path = "src/lib.rs"
 
 [workspace]
 
@@ -84,5 +89,17 @@ doc = false
 [[bin]]
 name = "fuzz_format"
 path = "fuzz_targets/fuzz_format.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_json_read"
+path = "fuzz_targets/fuzz_json_read.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_json_write"
+path = "fuzz_targets/fuzz_json_write.rs"
 test = false
 doc = false
