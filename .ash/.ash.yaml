@@ -6,6 +6,10 @@ global_settings:
       reason: >-
         False positive. .NET System.Decimal oracle data: hex bit patterns and hashes of
         test values. ASH unpacks the archive and detect-secrets flags every hex string.
+    - path: "testdata/dotnet/wire-stj-dotnet.tsv.gz"
+      reason: >-
+        False positive. System.Text.Json oracle data: base64 of the JSON .NET wrote and hex bit patterns of test values.
+        ASH unpacks the archive and detect-secrets flags every high-entropy string.
     - path: "sonar-project.properties"
       reason: >-
         False positive. Holds the public SonarQube organization and project key; the
