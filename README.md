@@ -21,7 +21,7 @@ cargo add netdecimal-core       # the same arithmetic as a Rust crate, no Python
 
 Wheels: Linux x86_64 and aarch64 (glibc, so Amazon Linux, Debian, Ubuntu, RHEL; and musl, so Alpine), Windows x86_64 and arm64. `netdecimal.BACKEND` tells which backend is active (`"rust"` or `"python"`).
 
-**API documentation:** [Python](https://sebastien6.github.io/netdecimal/python/netdecimal.html) · [TypeScript / Node](https://sebastien6.github.io/netdecimal/typescript/index.html) · [Rust](https://docs.rs/netdecimal-core)
+**API documentation:** [Python](https://sebastien6.github.io/netdecimal/python/netdecimal.html) · [TypeScript / Node](https://sebastien6.github.io/netdecimal/typescript/index.html) · [Rust](https://docs.rs/netdecimal-core) · [Benchmarks against real .NET](https://sebastien6.github.io/netdecimal-bench/)
 
 [Github page]( https://sebastien6.github.io/netdecimal/)
 
