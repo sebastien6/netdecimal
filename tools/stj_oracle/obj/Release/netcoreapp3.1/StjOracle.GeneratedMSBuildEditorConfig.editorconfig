@@ -1,0 +1,5 @@
+is_global = true
+build_property.RootNamespace = StjOracle
+build_property.ProjectDir = /home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 

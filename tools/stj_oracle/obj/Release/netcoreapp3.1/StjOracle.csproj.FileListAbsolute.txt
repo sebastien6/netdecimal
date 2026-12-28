@@ -1,0 +1,13 @@
+/home/seb/dev/github-seb6/netdecimal/target/stj-oracle/StjOracle
+/home/seb/dev/github-seb6/netdecimal/target/stj-oracle/StjOracle.deps.json
+/home/seb/dev/github-seb6/netdecimal/target/stj-oracle/StjOracle.runtimeconfig.json
+/home/seb/dev/github-seb6/netdecimal/target/stj-oracle/StjOracle.runtimeconfig.dev.json
+/home/seb/dev/github-seb6/netdecimal/target/stj-oracle/StjOracle.dll
+/home/seb/dev/github-seb6/netdecimal/target/stj-oracle/StjOracle.pdb
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.GeneratedMSBuildEditorConfig.editorconfig
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.AssemblyInfoInputs.cache
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.AssemblyInfo.cs
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.csproj.CoreCompileInputs.cache
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.dll
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.pdb
+/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/obj/Release/netcoreapp3.1/StjOracle.genruntimeconfig.cache

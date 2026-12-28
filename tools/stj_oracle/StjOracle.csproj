@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Compiled once against .NET Core 3.1 and run on every runtime: the System.Text.Json of the shared framework is what is measured.
+       No NuGet package: System.Text.Json is part of the shared framework since 3.0. -->
+  <PropertyGroup>
+    <OracleFramework Condition="'$(OracleFramework)' == ''">netcoreapp3.1</OracleFramework>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(OracleFramework)</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+</Project>

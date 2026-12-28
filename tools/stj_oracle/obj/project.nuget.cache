@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "0+G6jgjfqbho1E7CV6WPn1b3SoBslmEwHYgV65k6uzNDD9ddr8VimxfBk8n2yf5wB9H04EXODkQw7JkRhM0tKQ==",
+  "success": true,
+  "projectFilePath": "/home/seb/dev/github-seb6/netdecimal/tools/stj_oracle/StjOracle.csproj",
+  "expectedPackageFiles": [
+    "/home/seb/.nuget/packages/microsoft.netcore.app.ref/3.1.0/microsoft.netcore.app.ref.3.1.0.nupkg.sha512",
+    "/home/seb/.nuget/packages/microsoft.aspnetcore.app.ref/3.1.10/microsoft.aspnetcore.app.ref.3.1.10.nupkg.sha512",
+    "/home/seb/.nuget/packages/microsoft.netcore.app.host.linux-x64/3.1.32/microsoft.netcore.app.host.linux-x64.3.1.32.nupkg.sha512"
+  ],
+  "logs": []
+}
