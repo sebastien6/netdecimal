@@ -7,10 +7,11 @@ import base64
 import gzip
 import json
 import struct
+from typing import Any
 
 import pytest
 
-from netdecimal import wire
+from netdecimal import NetDecimal, wire
 from paths import TESTDATA
 from tagged_trees import build
 
@@ -113,6 +114,47 @@ def test_recorded_system_text_json_output() -> None:
         threading.stack_size(0)
     assert count and count[0] > 150_000
     assert not failures, (len(failures), failures[:3])
+
+
+def _numbers(tree: Any, out: list[str]) -> None:
+    """The exact text of every number of a loaded tree, in document order."""
+    if isinstance(tree, dict):
+        for v in tree.values():
+            _numbers(v, out)
+    elif isinstance(tree, list):
+        for v in tree:
+            _numbers(v, out)
+    elif isinstance(tree, (int, NetDecimal)) and not isinstance(tree, bool):
+        out.append(str(tree))
+
+
+def test_recorded_system_text_json_reader() -> None:
+    """``loads(style="stj")`` against ``Utf8JsonReader`` of .NET 8 (data only): accepted or refused, and each decimal."""
+    lines = gzip.decompress((TESTDATA / "read-stj-dotnet.tsv.gz").read_bytes()).decode().splitlines()
+    assert len(lines) > 57_000
+    wrong = []
+    for n, line in enumerate(lines):
+        cols = line.split("\t")
+        data, want = base64.b64decode(cols[1]), cols[2]
+        try:
+            tree: Any = wire.loads(data, style="stj")
+            got = "OK"
+        except (ValueError, OverflowError):
+            got = "ERR"
+        events = base64.b64decode(want[3:]).decode().split(";") if want.startswith("OK:") else []
+        if got == "ERR" and want.startswith("OK:"):
+            # .NET read it but could not convert a string, a name or a number (lone surrogate, not UTF-8, beyond a decimal)
+            if not any(e in ("Sx", "Px") or (e.startswith("N") and "|d=x" in e) for e in events):
+                wrong.append((n, "refused", data[:60]))
+        elif got == "OK" and not want.startswith("OK:"):
+            wrong.append((n, "accepted", data[:60]))
+        elif got == "OK":
+            theirs = [e.split("|d=")[1].split("|")[0] for e in events if e.startswith("N")]
+            ours: list[str] = []
+            _numbers(tree, ours)
+            if len(theirs) == len(ours) and any(t != "x" and t != o for t, o in zip(theirs, ours, strict=True)):
+                wrong.append((n, "number", data[:60], theirs[:3], ours[:3]))
+    assert not wrong, (len(wrong), wrong[:3])
 
 
 def test_doubles_of_dotnet_core_3_and_later() -> None:

@@ -23,7 +23,7 @@ mod read;
 mod write;
 
 pub use fmt::Zone;
-pub use read::{parse, Error, ParseError, ReadOptions, Visitor};
+pub use read::{parse, parse_stj, Error, ParseError, ReadOptions, Visitor, STJ_MAX_DEPTH};
 pub use write::{
     key_to_text, key_to_text_stj, DateTime, StjOptions, WriteError, WriteOptions, Writer,
 };

@@ -188,8 +188,12 @@ def dumps(
     ``ValueError``.
     """
 
-def loads(data: bytes | str, *, numbers: str = "decimal") -> object:
-    """Parse JSON; integers to ``int``, numbers with a fraction or exponent to ``NetDecimal`` (``numbers="float"``: ``float``)."""
+def loads(data: bytes | str, *, numbers: str = "decimal", style: str = "newtonsoft") -> object:
+    """Parse JSON; integers to ``int``, numbers with a fraction or exponent to ``NetDecimal`` (``numbers="float"``: ``float``).
+
+    ``style="stj"`` reads as System.Text.Json's ``Utf8JsonReader`` does: a byte order mark, more than 64 levels of nesting and a
+    lone surrogate escape are refused, and a decimal is rounded as ``GetDecimal`` rounds it.
+    """
 
 def unknown_type_count() -> int:
     """Values ``dumps`` refused because of their type."""

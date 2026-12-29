@@ -138,6 +138,37 @@ pub fn parse<'a, V: Visitor<'a>>(
         b,
         i,
         floats: options.floats,
+        max_depth: MAX_DEPTH,
+        stj: false,
+        visitor,
+    };
+    scanner.document()
+}
+
+/// The nesting `System.Text.Json` accepts by default (`JsonReaderOptions.MaxDepth`, `JsonSerializerOptions.MaxDepth`): 64 arrays or objects inside each other.
+pub const STJ_MAX_DEPTH: usize = 64;
+
+/// Reads one JSON document as `Utf8JsonReader` and `JsonDocument` do with their default options (checked against .NET Core 3.1 to 11).
+///
+/// The same syntax as [`parse`] (no comment, no trailing comma, no `NaN`, no single quote), with what `System.Text.Json` does differently: a byte order mark is
+/// refused, nesting is limited to [`STJ_MAX_DEPTH`] levels, and a number with a fraction or an exponent becomes the [`Decimal`] that `Utf8JsonReader.GetDecimal`
+/// returns, which rounds the digits it cannot keep half away from zero (`decimal.Parse`, behind [`parse`], rounds a tie to even). A number that needs more than
+/// 96 bits is a [`ParseError::DecimalOverflow`]. A string with an escaped lone surrogate is refused (`GetString` throws for it).
+///
+/// # Errors
+///
+/// As [`parse`].
+pub fn parse_stj<'a, V: Visitor<'a>>(
+    text: &'a str,
+    options: ReadOptions,
+    visitor: &mut V,
+) -> Parsed<'a, V> {
+    let mut scanner = Scanner {
+        b: text.as_bytes(),
+        i: 0,
+        floats: options.floats,
+        max_depth: STJ_MAX_DEPTH,
+        stj: true,
         visitor,
     };
     scanner.document()
@@ -147,6 +178,8 @@ struct Scanner<'a, 'v, V> {
     b: &'a [u8],
     i: usize,
     floats: bool,
+    max_depth: usize,
+    stj: bool,
     visitor: &'v mut V,
 }
 
@@ -188,11 +221,15 @@ impl<'a, V: Visitor<'a>> Scanner<'a, '_, V> {
     }
 
     fn value(&mut self, depth: usize) -> Parsed<'a, V> {
-        if depth > MAX_DEPTH {
+        if depth > self.max_depth {
             return self.fail("structure too deep");
         }
         match self.b.get(self.i) {
             None => self.fail("unexpected end"),
+            // `Utf8JsonReader` counts the container itself: the 65th one is refused, even empty.
+            Some(b'{' | b'[') if self.stj && depth >= self.max_depth => {
+                self.fail("structure too deep")
+            }
             Some(b'{') => self.object(depth),
             Some(b'[') => self.array(depth),
             Some(b'"') => {
@@ -447,13 +484,113 @@ impl<'a, V: Visitor<'a>> Scanner<'a, '_, V> {
             }
             return self.visitor.float(v).map_err(Error::Visitor);
         }
-        match text.parse::<Decimal>() {
+        match if self.stj {
+            stj_decimal(text)
+        } else {
+            text.parse::<Decimal>()
+        } {
             Ok(d) => self.visitor.decimal(d).map_err(Error::Visitor),
             Err(DecimalError::Overflow) => {
                 Err(Error::Parse(ParseError::DecimalOverflow(text.to_string())))
             }
             Err(_) => Err(Error::Parse(ParseError::BadNumber(text.to_string()))),
         }
+    }
+}
+
+/// The decimal of a number with a fraction or an exponent as `Utf8JsonReader.TryGetDecimal` reads it (measured on .NET Core 3.1 to 11).
+///
+/// All the digits are kept while at most 29 of them fit below 2^96. When some do not, the number is rounded once, from the digits of the text: when 29 digits fit and
+/// more follow, half up on the first digit that is dropped; when the scale is above 28 (it is cut to 28), or the 29th digit does not fit, half to even (a tie goes to the
+/// even digit, as in `decimal.Parse`). A number that needs more than 96 bits is an overflow.
+fn stj_decimal(text: &str) -> Result<Decimal, DecimalError> {
+    let (negative, rest) = match text.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, text),
+    };
+    let (mantissa_text, exponent) = match rest.find(['e', 'E']) {
+        Some(at) => (
+            &rest[..at],
+            rest[at + 1..]
+                .parse::<i64>()
+                .unwrap_or(if rest[at + 1..].starts_with('-') {
+                    i64::MIN / 4
+                } else {
+                    i64::MAX / 4
+                }),
+        ),
+        None => (rest, 0),
+    };
+    let (int_part, frac_part) = mantissa_text.split_once('.').unwrap_or((mantissa_text, ""));
+    let mut digits: Vec<u8> = int_part
+        .bytes()
+        .chain(frac_part.bytes())
+        .map(|c| c - b'0')
+        .collect();
+    let scale = frac_part.len() as i64 - exponent;
+    let lead = digits.iter().take_while(|d| **d == 0).count();
+    digits.drain(..lead);
+    let n = digits.len() as i64;
+    if n == 0 {
+        return Decimal::from_parts(negative, 0, scale.clamp(0, 28) as u32);
+    }
+    let value_of = |count: i64| {
+        digits[..count as usize]
+            .iter()
+            .fold(0u128, |v, d| v * 10 + u128::from(*d))
+    };
+    let mut k = n.min(29);
+    loop {
+        if value_of(k) >= 1 << 96 {
+            k -= 1;
+            continue;
+        }
+        let dropped = n - k;
+        let (keep, up, final_scale) = if scale - dropped > 28 {
+            // Cut to a scale of 28 and round half to even, looking at every digit that goes.
+            let keep = n - (scale - 28);
+            if keep < 0 {
+                return Decimal::from_parts(negative, 0, 28);
+            }
+            let at = keep as usize;
+            let first = digits[at];
+            let more = digits[at + 1..].iter().any(|d| *d != 0);
+            let odd = keep > 0 && digits[at - 1] % 2 == 1;
+            (keep, first > 5 || (first == 5 && (more || odd)), 28)
+        } else if dropped == 0 {
+            (k, false, scale)
+        } else if k == 29 {
+            // 29 digits fit and more follow: the first of the others decides.
+            (k, digits[k as usize] >= 5, scale - dropped)
+        } else {
+            // The 29th digit does not fit (the number is above 2^96 / 10): a tie goes to the even digit.
+            let at = k as usize;
+            let more = digits[at + 1..].iter().any(|d| *d != 0);
+            let odd = k > 0 && digits[at - 1] % 2 == 1;
+            (
+                k,
+                digits[at] > 5 || (digits[at] == 5 && (more || odd)),
+                scale - dropped,
+            )
+        };
+        let mut value = value_of(keep) + u128::from(up);
+        if value >= 1 << 96 {
+            // Rounding up carried out of 96 bits: keep one digit less.
+            k = keep - 1;
+            if k < 0 {
+                return Err(DecimalError::Overflow);
+            }
+            continue;
+        }
+        let mut final_scale = final_scale;
+        while final_scale < 0 {
+            value = value
+                .checked_mul(10)
+                .filter(|v| *v < 1 << 96)
+                .ok_or(DecimalError::Overflow)?;
+            final_scale += 1;
+        }
+        return Decimal::from_parts(negative, value, final_scale as u32);
     }
 }
 
@@ -576,6 +713,64 @@ mod tests {
                 what: "structure too deep",
                 ..
             }
+        ));
+    }
+
+    fn read_stj(text: &str) -> Result<String, ParseError> {
+        match parse_stj(text, ReadOptions::default(), &mut Show) {
+            Ok(v) => Ok(v),
+            Err(Error::Parse(e)) => Err(e),
+            Err(Error::Visitor(never)) => match never {},
+        }
+    }
+
+    #[test]
+    fn the_stj_reader_has_the_limits_of_utf8_json_reader() {
+        let deep = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
+        // 64 nested containers are accepted, the 65th is refused even when it is empty; a number inside the 64th is fine.
+        assert!(read_stj(&deep(64)).is_ok());
+        assert!(read_stj(&deep(65)).is_err());
+        assert!(read_stj(&format!("{}0{}", "[".repeat(64), "]".repeat(64))).is_ok());
+        // A byte order mark is not skipped.
+        assert!(read_stj("\u{feff}[1]").is_err());
+        assert!(read("\u{feff}[1]", false).is_ok());
+    }
+
+    #[test]
+    fn the_stj_reader_rounds_a_decimal_as_get_decimal_does() {
+        let one = |t: &str| read_stj(t).unwrap().strip_prefix("d:").unwrap().to_string();
+        // 30 digits, the 29 first fit: the 30th decides, a tie goes up (decimal.Parse: to even).
+        assert_eq!(
+            one("467710019112.303954951988396445"),
+            "467710019112.30395495198839645"
+        );
+        assert_eq!(
+            read("467710019112.303954951988396445", false).unwrap(),
+            "d:467710019112.30395495198839644"
+        );
+        // The 29th digit does not fit (above 2^96): a tie goes to the even digit, the others by the digit.
+        assert_eq!(
+            one("91616.364992292593790390433765"),
+            "91616.36499229259379039043376"
+        );
+        assert_eq!(
+            one("861958582349635684153559.31234792"),
+            "861958582349635684153559.3123"
+        );
+        // Above a scale of 28 the digits are cut off and rounded to even, with every digit that goes.
+        assert_eq!(
+            one("6.805095294455165e-14"),
+            "0.0000000000000680509529445516"
+        );
+        assert_eq!(one("5e-29"), "0.0000000000000000000000000000");
+        assert_eq!(
+            one("-0.4221545986148287353147726818513698"),
+            "-0.4221545986148287353147726819"
+        );
+        // Beyond 96 bits.
+        assert!(matches!(
+            read_stj("1e29").unwrap_err(),
+            ParseError::DecimalOverflow(_)
         ));
     }
 }

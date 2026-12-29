@@ -8,6 +8,9 @@ fraction or an exponent as a ``NetDecimal`` from the exact text (``numbers="floa
 ``dumps(tree, style="stj")`` writes what System.Text.Json writes (default encoder; ``numbers_as_strings=True`` is
 ``JsonNumberHandling.WriteAsString``) and raises ``ValueError`` for what .NET refuses (NaN, infinities, integers beyond 64 bits).
 
+``loads(data, style="stj")`` reads as ``Utf8JsonReader`` does: no byte order mark, at most 64 levels of nesting, a lone surrogate
+refused, decimals rounded as ``GetDecimal`` rounds them (half up when 29 digits fit, half to even beyond scale 28).
+
 ``shadow(old_bytes, tree)`` compares ``dumps`` with the bytes another encoder produced, to check a migration on live traffic.
 """
 

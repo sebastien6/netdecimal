@@ -204,6 +204,7 @@ pub fn loads<'a>(
     env: &'a Env,
     data: Either<String, Buffer>,
     as_float: bool,
+    stj: bool,
     decimal: Function<'a, BigInt, Unknown<'a>>,
     big: Function<'a, String, Unknown<'a>>,
     map: Option<Function<'a, Array<'a>, Unknown<'a>>>,
@@ -214,5 +215,5 @@ pub fn loads<'a>(
             Error::from_reason(format!("ND_JSON invalid UTF-8 at byte {}", e.valid_up_to()))
         })?,
     };
-    dec::loads(env, text, as_float, decimal, big, map)
+    dec::loads(env, text, as_float, stj, decimal, big, map)
 }

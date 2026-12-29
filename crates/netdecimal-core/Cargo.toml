@@ -37,6 +37,10 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 name = "stj_replay"
 required-features = ["json"]
 
+[[example]]
+name = "stj_read_replay"
+required-features = ["json"]
+
 [[bench]]
 name = "ops"
 harness = false

@@ -1,6 +1,6 @@
 //! `loads`: JSON text to Python objects. The scanner is the core's; this file only builds the Python values.
 use crate::NetDecimal;
-use netdecimal_core::json::{parse, Error, ParseError, ReadOptions, Visitor};
+use netdecimal_core::json::{parse, parse_stj, Error, ParseError, ReadOptions, Visitor};
 use netdecimal_core::Decimal;
 use pyo3::exceptions::{PyOverflowError, PyValueError};
 use pyo3::prelude::*;
@@ -100,12 +100,18 @@ impl<'a, 'py> Visitor<'a> for Builder<'a, 'py> {
 }
 
 /// Reads `text` into Python objects.
-pub fn loads<'py>(py: Python<'py>, text: &str, floats: bool) -> PyResult<Bound<'py, PyAny>> {
+pub fn loads<'py>(
+    py: Python<'py>,
+    text: &str,
+    floats: bool,
+    stj: bool,
+) -> PyResult<Bound<'py, PyAny>> {
     let mut builder = Builder {
         py,
         keys: HashMap::new(),
     };
-    match parse(text, ReadOptions { floats }, &mut builder) {
+    let read = if stj { parse_stj } else { parse };
+    match read(text, ReadOptions { floats }, &mut builder) {
         Ok(v) => Ok(v),
         Err(Error::Visitor(e)) => Err(e),
         Err(Error::Parse(e)) => Err(match e {

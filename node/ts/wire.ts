@@ -123,6 +123,11 @@ export interface LoadsOptions {
   numbers?: "decimal" | "float";
   /** JSON objects as plain objects (default) or as `Map`, which keeps the order of integer-like keys. */
   objects?: "object" | "map";
+  /**
+   * `"newtonsoft"` (default) reads what Newtonsoft.Json reads; `"stj"` what `Utf8JsonReader` reads with its default options: a byte order mark is refused,
+   * at most 64 nested arrays or objects, a lone surrogate in a string is refused, and a number with a fraction or exponent is rounded as `GetDecimal` rounds.
+   */
+  style?: "newtonsoft" | "stj";
 }
 
 let unknownTypes = 0;
@@ -208,7 +213,8 @@ const toMap = (pairs: unknown[]): Map<unknown, unknown> => new Map(pairs as [unk
  * `NetDecimal`. `NaN` and `Infinity` are refused, a repeated key keeps the last value, dates stay strings.
  */
 export function loads(data: string | Uint8Array, options: LoadsOptions = {}): unknown {
-  const { numbers = "decimal", objects = "object" } = options;
+  const { numbers = "decimal", objects = "object", style = "newtonsoft" } = options;
+  if (style !== "newtonsoft" && style !== "stj") throw new RangeError("style must be 'newtonsoft' or 'stj'");
   if (numbers !== "decimal" && numbers !== "float") throw new RangeError("numbers must be 'decimal' or 'float'");
   if (objects !== "object" && objects !== "map") throw new RangeError("objects must be 'object' or 'map'");
   let input: string | Buffer;
@@ -216,7 +222,7 @@ export function loads(data: string | Uint8Array, options: LoadsOptions = {}): un
   else if (data instanceof Uint8Array) input = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   else throw new TypeError("loads() takes a string or bytes");
   try {
-    return native.loads(input, numbers === "float", fromBits, toBigInt, objects === "map" ? toMap : undefined);
+    return native.loads(input, numbers === "float", style === "stj", fromBits, toBigInt, objects === "map" ? toMap : undefined);
   } catch (error) {
     throw translate(error);
   }

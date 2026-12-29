@@ -1,7 +1,7 @@
 // The same recorded answers of the real .NET as the Python tests (testdata/dotnet, no .NET needed).
 import { describe, expect, test } from "vitest";
 import { NetDecimal, OverflowError } from "../ts/index.ts";
-import { Double, dumps } from "../ts/wire.ts";
+import { Double, dumps, loads } from "../ts/wire.ts";
 import { build, doubleFromHex, evaluate, lines } from "./helpers.ts";
 
 // Remainder of extreme operands: .NET itself is inexact there (documented, not reproduced).
@@ -132,6 +132,43 @@ test("documents recorded from System.Text.Json on .NET 8", () => {
     else if (!ok) wrong.push("");
   }
   expect(replayed).toBeGreaterThan(150_000);
+  expect(wrong.slice(0, 3)).toEqual([]);
+});
+
+test("documents read by Utf8JsonReader on .NET 8", () => {
+  const rows = lines("read-stj-dotnet.tsv.gz");
+  expect(rows.length).toBeGreaterThan(57_000);
+  const wrong: string[] = [];
+  for (const row of rows) {
+    const [, input, want] = row.split("\t") as [string, string, string];
+    const data = Buffer.from(input, "base64");
+    let tree: unknown;
+    let got: "OK" | "ERR" = "OK";
+    try {
+      tree = loads(data, { style: "stj" });
+    } catch (error) {
+      if (!(error instanceof SyntaxError || error instanceof OverflowError)) throw error;
+      got = "ERR";
+    }
+    const events = want.startsWith("OK:") ? Buffer.from(want.slice(3), "base64").toString().split(";") : [];
+    if (got === "ERR" && want.startsWith("OK:")) {
+      // .NET read it but could not convert a string, a name or a number (lone surrogate, not UTF-8, beyond a decimal)
+      if (!events.some((e) => e === "Sx" || e === "Px" || (e.startsWith("N") && e.includes("|d=x")))) wrong.push(`refused ${data.subarray(0, 60)}`);
+    } else if (got === "OK" && !want.startsWith("OK:")) wrong.push(`accepted ${data.subarray(0, 60)}`);
+    else if (got === "OK") {
+      const theirs = events.filter((e) => e.startsWith("N")).map((e) => e.split("|d=")[1]!.split("|")[0]!);
+      const ours: string[] = [];
+      const walk = (v: unknown): void => {
+        if (Array.isArray(v)) v.forEach(walk);
+        else if (v instanceof NetDecimal) ours.push(v.toString());
+        else if (typeof v === "number" || typeof v === "bigint") ours.push(String(v));
+        else if (v !== null && typeof v === "object") Object.values(v).forEach(walk);
+      };
+      walk(tree);
+      if (theirs.length === ours.length && theirs.some((t, i) => t !== "x" && t !== ours[i]))
+        wrong.push(`number ${data.subarray(0, 60)} ${theirs.slice(0, 3)} ${ours.slice(0, 3)}`);
+    }
+  }
   expect(wrong.slice(0, 3)).toEqual([]);
 });
 
