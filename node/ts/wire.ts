@@ -108,6 +108,14 @@ export interface DumpsOptions {
    * (between 1e16 and 1e25, about 1 in 300) with 16 or 17 digits where every later version writes the shortest text.
    */
   dotnet?: number;
+  /**
+   * `"newtonsoft"` (default) writes what Newtonsoft.Json writes; `"stj"` what System.Text.Json writes with its default encoder (ASCII only,
+   * a double without `.0`). In that style a value .NET refuses (NaN, an infinity, an integer of more than 64 bits, 64 levels of nesting)
+   * throws a `RangeError`.
+   */
+  style?: "newtonsoft" | "stj";
+  /** `JsonNumberHandling.WriteAsString`: every number is written as a string (`style: "stj"` only). */
+  numbersAsStrings?: boolean;
 }
 
 export interface LoadsOptions {
@@ -178,13 +186,15 @@ function lower(value: unknown): unknown {
   return unknown(`value of type ${typeof value}`);
 }
 
-/** The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order). */
+/** The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order); with `style: "stj"` the bytes System.Text.Json writes. */
 export function dumps(tree: unknown, options: DumpsOptions = {}): Buffer {
-  const { dates = "datetime", dotnet = 9 } = options;
+  const { dates = "datetime", dotnet = 9, style = "newtonsoft", numbersAsStrings = false } = options;
+  if (style !== "newtonsoft" && style !== "stj") throw new RangeError("style must be 'newtonsoft' or 'stj'");
+  if (numbersAsStrings && style !== "stj") throw new RangeError("numbersAsStrings needs style: 'stj'");
   if (dates !== "datetime" && dates !== "date") throw new RangeError("dates must be 'datetime' or 'date'");
   if (!Number.isInteger(dotnet) || dotnet < 1) throw new RangeError("dotnet is a major version number (4 for .NET Framework, 6, 8, 9, 10...)");
   try {
-    return native.dumps(tree, dates === "date", dotnet === 3, lower);
+    return native.dumps(tree, dates === "date", dotnet === 3, style === "stj", numbersAsStrings, lower);
   } catch (error) {
     throw translate(error);
   }

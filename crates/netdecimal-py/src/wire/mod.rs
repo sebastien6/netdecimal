@@ -4,6 +4,7 @@
 mod dec;
 mod enc;
 
+use netdecimal_core::json::StjOptions;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyString};
@@ -33,19 +34,24 @@ impl Raw {
     }
 }
 
-/// `dumps(tree, *, dates="datetime") -> bytes`: the JSON Newtonsoft.Json writes by default (compact, UTF-8, keys in insertion order).
+/// `dumps(tree, *, dates="datetime", dotnet=9, style="newtonsoft", numbers_as_strings=False) -> bytes`: the JSON Newtonsoft.Json writes by
+/// default (compact, UTF-8, keys in insertion order); with `style="stj"` the JSON `System.Text.Json` writes with its default encoder
+/// (ASCII only: every other character is `\uXXXX`), `numbers_as_strings=True` being `JsonNumberHandling.WriteAsString`. In that style a value
+/// .NET refuses (NaN, an infinity, an integer of more than 64 bits, more than 63 levels of nesting) raises `ValueError`.
 ///
 /// Supported: dict (str keys), list, tuple, str, int (any size), bool, None, float, NetDecimal (exact text, scale kept),
 /// datetime, date (`dates="datetime"`: midnight datetime; `"date"`: `YYYY-MM-DD`) and Raw. `dotnet` is the major version of the .NET
 /// runtime to imitate (default 9): only 3 (.NET Core 3.0 and 3.1) writes some large doubles differently, with 16 or 17 digits. Any other type raises `TypeError`
 /// and increments `unknown_type_count()`.
 #[pyfunction]
-#[pyo3(signature = (tree, *, dates = "datetime", dotnet = 9))]
+#[pyo3(signature = (tree, *, dates = "datetime", dotnet = 9, style = "newtonsoft", numbers_as_strings = false))]
 fn dumps<'py>(
     py: Python<'py>,
     tree: &Bound<'py, PyAny>,
     dates: &str,
     dotnet: i64,
+    style: &str,
+    numbers_as_strings: bool,
 ) -> PyResult<Bound<'py, PyBytes>> {
     crate::check_dotnet(dotnet)?;
     let date_only = match dates {
@@ -53,9 +59,31 @@ fn dumps<'py>(
         "date" => true,
         _ => return Err(PyValueError::new_err("dates must be 'datetime' or 'date'")),
     };
-    let mut e = enc::Enc::new(date_only, dotnet == 3);
-    e.value(tree, 0)?;
-    Ok(PyBytes::new(py, e.w.bytes()))
+    match style {
+        "newtonsoft" => {
+            if numbers_as_strings {
+                return Err(PyValueError::new_err(
+                    "numbers_as_strings needs style='stj'",
+                ));
+            }
+            let mut e = enc::Enc::new(date_only, dotnet == 3);
+            e.value(tree, 0)?;
+            Ok(PyBytes::new(py, e.w.bytes()))
+        }
+        "stj" => {
+            let mut e = enc::Enc::stj(StjOptions {
+                date_only,
+                core3: dotnet == 3,
+                numbers_as_strings,
+            });
+            e.value(tree, 0)?;
+            match e.w.finish() {
+                Ok(bytes) => Ok(PyBytes::new(py, &bytes)),
+                Err(why) => Err(PyValueError::new_err(why.to_string())),
+            }
+        }
+        _ => Err(PyValueError::new_err("style must be 'newtonsoft' or 'stj'")),
+    }
 }
 
 /// `loads(data, *, numbers="decimal")`: bytes or str to a tree. Integers become `int` (any size); numbers with a fraction or an

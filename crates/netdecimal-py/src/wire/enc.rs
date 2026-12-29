@@ -1,7 +1,9 @@
 //! `dumps`: a tree of Python objects to the JSON bytes Newtonsoft.Json writes (compact, UTF-8, no ASCII escaping).
 use super::{Raw, UNKNOWN};
 use crate::NetDecimal;
-use netdecimal_core::json::{key_to_text, DateTime, WriteOptions, Writer, Zone, MAX_DEPTH};
+use netdecimal_core::json::{
+    key_to_text, key_to_text_stj, DateTime, StjOptions, WriteOptions, Writer, Zone, MAX_DEPTH,
+};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyAnyMethods;
@@ -20,6 +22,8 @@ pub struct Enc {
     keys: Vec<(usize, u32, u32)>,
     key_bytes: Vec<u8>,
     held: Vec<Py<PyAny>>,
+    /// The `System.Text.Json` style (keys are escaped by its encoder).
+    stj: bool,
 }
 
 fn unknown(o: &Bound<'_, PyAny>, what: &str) -> PyErr {
@@ -100,11 +104,24 @@ impl Enc {
     }
 
     pub fn new(date_only: bool, core3: bool) -> Self {
+        Self::with(
+            Writer::new(WriteOptions { date_only, core3 }, 1 << 16),
+            false,
+        )
+    }
+
+    /// The writer of the `System.Text.Json` style.
+    pub fn stj(options: StjOptions) -> Self {
+        Self::with(Writer::stj(options, 1 << 16), true)
+    }
+
+    fn with(w: Writer, stj: bool) -> Self {
         Enc {
-            w: Writer::new(WriteOptions { date_only, core3 }, 1 << 16),
+            w,
             keys: vec![(0, 0, 0); KEY_SLOTS],
             key_bytes: Vec::new(),
             held: Vec::new(),
+            stj,
         }
     }
 
@@ -206,9 +223,14 @@ impl Enc {
             return Err(unknown(k, "dict key"));
         };
         let mut text = Vec::new();
+        let to_text = if self.stj {
+            key_to_text_stj
+        } else {
+            key_to_text
+        };
         match s.to_str() {
-            Ok(t) => key_to_text(t, &mut text),
-            Err(_) => key_to_text(&lossy(s)?, &mut text),
+            Ok(t) => to_text(t, &mut text),
+            Err(_) => to_text(&lossy(s)?, &mut text),
         }
         self.w.key_text(&text);
         if self.key_bytes.len() < (1 << 20) {

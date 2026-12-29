@@ -5,7 +5,7 @@ use crate::unpack;
 use napi::bindgen_prelude::*;
 use napi::{Env, JsString, ValueType};
 use napi_derive::napi;
-use netdecimal_core::json::{DateTime, WriteOptions, Writer, Zone, MAX_DEPTH};
+use netdecimal_core::json::{DateTime, StjOptions, WriteOptions, Writer, Zone, MAX_DEPTH};
 
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
@@ -164,20 +164,35 @@ impl<'a> Enc<'a> {
     }
 }
 
-/// The bytes Newtonsoft.Json writes for the tree.
+/// The bytes Newtonsoft.Json writes for the tree, or with `stj` the bytes `System.Text.Json` writes (its default encoder;
+/// `numbers_as_strings` is `JsonNumberHandling.WriteAsString`). `ND_REFUSED` when `System.Text.Json` would refuse a value.
 #[napi]
 pub fn dumps<'a>(
     tree: Unknown<'a>,
     date_only: bool,
     core3: bool,
+    stj: bool,
+    numbers_as_strings: bool,
     lower: Function<'a, Unknown<'a>, Unknown<'a>>,
 ) -> Result<Buffer> {
-    let mut e = Enc {
-        w: Writer::new(WriteOptions { date_only, core3 }, 1 << 12),
-        lower,
+    let w = if stj {
+        Writer::stj(
+            StjOptions {
+                date_only,
+                core3,
+                numbers_as_strings,
+            },
+            1 << 12,
+        )
+    } else {
+        Writer::new(WriteOptions { date_only, core3 }, 1 << 12)
     };
+    let mut e = Enc { w, lower };
     e.value(tree, 0)?;
-    Ok(e.w.into_bytes().into())
+    match e.w.finish() {
+        Ok(bytes) => Ok(bytes.into()),
+        Err(why) => Err(Error::from_reason(format!("ND_REFUSED {why}"))),
+    }
 }
 
 mod dec;

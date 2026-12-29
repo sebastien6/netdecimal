@@ -5,6 +5,9 @@ dates as ISO 8601 and strings with the Newtonsoft escaping. An unknown type rais
 (``unknown_type_count()``); there is no silent fallback. ``loads(data)`` reads integers as ``int`` and every number with a
 fraction or an exponent as a ``NetDecimal`` from the exact text (``numbers="float"`` for ``float``).
 
+``dumps(tree, style="stj")`` writes what System.Text.Json writes (default encoder; ``numbers_as_strings=True`` is
+``JsonNumberHandling.WriteAsString``) and raises ``ValueError`` for what .NET refuses (NaN, infinities, integers beyond 64 bits).
+
 ``shadow(old_bytes, tree)`` compares ``dumps`` with the bytes another encoder produced, to check a migration on live traffic.
 """
 
@@ -30,14 +33,22 @@ def reset_shadow_mismatch_count() -> None:
     _mismatches = 0
 
 
-def shadow(old_bytes: bytes, tree: Any, *, dates: str = "datetime", dotnet: int = 9) -> bool:
+def shadow(
+    old_bytes: bytes,
+    tree: Any,
+    *,
+    dates: str = "datetime",
+    dotnet: int = 9,
+    style: str = "newtonsoft",
+    numbers_as_strings: bool = False,
+) -> bool:
     """Encode ``tree`` with ``dumps`` and compare with ``old_bytes``; log and count a difference. True when identical.
 
     An exception of ``dumps`` counts as a difference too (and is logged), so a shadow call never breaks the request.
     """
     global _mismatches
     try:
-        new = dumps(tree, dates=dates, dotnet=dotnet)
+        new = dumps(tree, dates=dates, dotnet=dotnet, style=style, numbers_as_strings=numbers_as_strings)
     except Exception:
         _mismatches += 1
         _log.exception("wire shadow: dumps failed")

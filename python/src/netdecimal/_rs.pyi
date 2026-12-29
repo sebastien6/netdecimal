@@ -172,10 +172,20 @@ class Raw:
     text: str
     def __init__(self, text: str) -> None: ...
 
-def dumps(tree: object, *, dates: str = "datetime", dotnet: int = 9) -> bytes:
+def dumps(
+    tree: object,
+    *,
+    dates: str = "datetime",
+    dotnet: int = 9,
+    style: str = "newtonsoft",
+    numbers_as_strings: bool = False,
+) -> bytes:
     """The bytes Newtonsoft.Json writes (compact, UTF-8, insertion order); ``TypeError`` for an unknown type (counted).
 
-    ``dotnet=3`` writes doubles as .NET Core 3.0 and 3.1 do.
+    ``dotnet=3`` writes doubles as .NET Core 3.0 and 3.1 do. ``style="stj"`` writes what System.Text.Json writes with its
+    default encoder (ASCII only, a double without ``.0``); ``numbers_as_strings=True`` is ``JsonNumberHandling.WriteAsString``.
+    In that style a value .NET refuses (NaN, an infinity, an integer of more than 64 bits, 64 levels of nesting) raises
+    ``ValueError``.
     """
 
 def loads(data: bytes | str, *, numbers: str = "decimal") -> object:
