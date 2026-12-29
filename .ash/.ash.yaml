@@ -10,6 +10,10 @@ global_settings:
       reason: >-
         False positive. System.Text.Json oracle data: base64 of the JSON .NET wrote and hex bit patterns of test values.
         ASH unpacks the archive and detect-secrets flags every high-entropy string.
+    - path: "testdata/dotnet/read-stj-dotnet.tsv.gz"
+      reason: >-
+        False positive. System.Text.Json reader oracle data: base64 of the input bytes and of the events .NET read (random numbers,
+        escapes, damaged documents). ASH unpacks the archive and gitleaks and detect-secrets flag high-entropy strings.
     - path: "sonar-project.properties"
       reason: >-
         False positive. Holds the public SonarQube organization and project key; the
