@@ -86,16 +86,22 @@ fn dumps<'py>(
     }
 }
 
-/// `loads(data, *, numbers="decimal")`: bytes or str to a tree. Integers become `int` (any size); numbers with a fraction or an
+/// `loads(data, *, numbers="decimal", style="newtonsoft")`: bytes or str to a tree. Integers become `int` (any size); numbers with a fraction or an
 /// exponent become `NetDecimal` from the exact text (`numbers="float"`: `float`). `NaN` and `Infinity` are refused; a repeated key
-/// keeps the last value. Raises `ValueError` (with the byte offset) on invalid JSON, `OverflowError` for a number beyond 96 bits.
+/// keeps the last value. `style="stj"` reads as `Utf8JsonReader` does (no byte order mark, at most 64 levels, a lone surrogate escape refused, a decimal rounded as `GetDecimal` does). Raises `ValueError` (with the byte offset) on invalid JSON, `OverflowError` for a number beyond 96 bits.
 #[pyfunction]
-#[pyo3(signature = (data, *, numbers = "decimal"))]
+#[pyo3(signature = (data, *, numbers = "decimal", style = "newtonsoft"))]
 fn loads<'py>(
     py: Python<'py>,
     data: &Bound<'py, PyAny>,
     numbers: &str,
+    style: &str,
 ) -> PyResult<Bound<'py, PyAny>> {
+    let stj = match style {
+        "newtonsoft" => false,
+        "stj" => true,
+        _ => return Err(PyValueError::new_err("style must be 'newtonsoft' or 'stj'")),
+    };
     let as_float = match numbers {
         "decimal" => false,
         "float" => true,
@@ -114,7 +120,7 @@ fn loads<'py>(
     } else {
         return Err(PyTypeError::new_err("loads() takes bytes or str"));
     };
-    dec::loads(py, text, as_float)
+    dec::loads(py, text, as_float, stj)
 }
 
 /// Number of values `dumps` refused because of their type, since the start (or the last reset).

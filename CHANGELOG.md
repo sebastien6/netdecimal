@@ -6,6 +6,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **`loads(data, style="stj")` in Python and `loads(data, { style: "stj" })` in TypeScript, and `netdecimal_core::json::parse_stj`**: the JSON that `Utf8JsonReader` / `JsonDocument` accept with
+  their default options. The syntax is the strict one already in use (no comments, no trailing comma, no `NaN`); the differences from `loads` are a byte order mark that is refused, at most
+  64 levels of nesting (the 65th container is refused even when empty), and a decimal rounded the way `GetDecimal` rounds it: when 29 digits fit and more follow the first dropped digit
+  decides (half up), when the 29th does not fit or the scale is above 28 a tie goes to the even digit (`decimal.Parse` rounds every tie to even). A lone surrogate escape and bytes that are not UTF-8 are
+  refused (`GetString` throws for them). Checked against real .NET Core 3.1, 5, 6, 7, 8, 9, 10 and 11 on 11,554,962 cases of the reader oracle of netdecimal-bench (9,024,324 compared, the rest
+  read comments or trailing commas, which the core reader refuses): 0 differences on every runtime (`cargo run --release --example stj_read_replay`), and 57,994 recorded answers
+  (`testdata/dotnet/read-stj-dotnet.tsv.gz`) replayed by the tests of the core, of Python and of TypeScript. With `numbers="float"` the double is the correctly rounded one: .NET Core 3.1 to 6 are one
+  unit in the last place away for some 16 to 17 digit numbers, and every .NET up to 11 for `-9777243666452067328.0`. Not imitated: comments, trailing commas, a depth other than 64.
 - **`dumps(tree, style="stj", numbers_as_strings=False)` in Python and `dumps(tree, { style: "stj", numbersAsStrings })` in TypeScript**: the JSON `System.Text.Json` writes (default
   encoder, `JsonNumberHandling.WriteAsString`), through the core writer below. A value .NET refuses (NaN, an infinity, an integer beyond 64 bits, 64 levels of nesting) raises
   `ValueError` (Python) or `RangeError` (TypeScript). `shadow` takes the same arguments. Additions only: the default style is still Newtonsoft and nothing else changes. Both

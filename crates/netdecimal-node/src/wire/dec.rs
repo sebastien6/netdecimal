@@ -3,7 +3,9 @@ use super::MAX_SAFE_INTEGER;
 use crate::pack;
 use napi::bindgen_prelude::*;
 use napi::Env;
-use netdecimal_core::json::{parse, Error as ReadError, ParseError, ReadOptions, Visitor};
+use netdecimal_core::json::{
+    parse, parse_stj, Error as ReadError, ParseError, ReadOptions, Visitor,
+};
 use netdecimal_core::Decimal;
 use std::borrow::Cow;
 
@@ -136,6 +138,7 @@ pub fn loads<'a>(
     env: &'a Env,
     text: &str,
     floats: bool,
+    stj: bool,
     decimal: Function<'a, BigInt, Unknown<'a>>,
     big: Function<'a, String, Unknown<'a>>,
     map: Option<Function<'a, Array<'a>, Unknown<'a>>>,
@@ -146,7 +149,8 @@ pub fn loads<'a>(
         big,
         map,
     };
-    match parse(text, ReadOptions { floats }, &mut builder) {
+    let read = if stj { parse_stj } else { parse };
+    match read(text, ReadOptions { floats }, &mut builder) {
         Ok(v) => Ok(v),
         Err(ReadError::Visitor(e)) => Err(e),
         Err(ReadError::Parse(e)) => Err(Error::from_reason(match e {
